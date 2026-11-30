@@ -58,7 +58,14 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
     }
     const toolbox = element<HTMLDetailsElement>('drawing-toolbox');
     const directory = find('.exercise-directory') as HTMLDetailsElement;
+    const directoryMenu = find('.exercise-directory .exercise-links');
+    const directoryTitle = directory.querySelector('summary')!;
     const files = find('.model-files') as HTMLDetailsElement;
+    const freeBody = element<HTMLDetailsElement>('section-free-body');
+    const preset = element('preset').closest('label')!;
+    const presetLabel = preset.firstChild!;
+    const presets = document.createElement('div');
+    presets.className = 'sandbox-presets';
     const compact = matchMedia('(max-width:750px)');
     let active = false;
     function arrangeInspector() {
@@ -80,7 +87,11 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
     document.addEventListener('click', event => {
         const command = (event.target as Element).closest('button,a');
         if (active && command) for (const menu of menus)
-            if (menu.contains(command)) menu.open = false;
+            if (menu.contains(command)) {
+                menu.open = false;
+                if (menu === directory && command instanceof HTMLButtonElement && command.id === 'load-preset')
+                    directoryTitle.focus();
+            }
     });
     document.addEventListener('pointerdown', event => {
         if (!active) return;
@@ -103,12 +114,23 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
             for (const [node, marker] of origins) marker.replaceWith(node);
             origins.clear();
             editor.remove();
+            presets.remove();
+            directoryTitle.textContent = 'Course exercises';
+            presetLabel.textContent = 'Start from ';
+            freeBody.open = true;
             emptyActions.remove(); document.body.classList.remove('empty-drawing');
             rail.remove(); cutReadout.remove(); title.remove(); sectionTitle.remove(); utilities.remove();
             for (const disclosure of [directory, files, toolbox]) disclosure.open = !matchMedia('(max-width:750px)').matches;
             return;
         }
         const panel = find('.canvas-panel');
+        const modelbar = find('.modelbar');
+        presetLabel.textContent = 'Starter model ';
+        directoryTitle.textContent = 'Examples';
+        directoryMenu.querySelector('strong')!.before(presets);
+        move(preset, presets);
+        move(element('load-preset'), presets);
+        move(modelbar, find('.workspace-actions'), directory);
         const actions = find('.header-actions');
         actions.before(utilities);
         move(actions, utilities);
@@ -123,8 +145,9 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         move(response, rail);
         response.prepend(sectionTitle);
         const note = document.getElementById('frame-overview-convention');
-        if (note) move(note, response);
-        move(element('section-free-body'), panel);
+        if (note) move(note, element('worked-panel'));
+        freeBody.open = false;
+        move(freeBody, panel);
         move(find('.support-reactions'), rail);
         arrangeInspector();
         directory.open = files.open = false;

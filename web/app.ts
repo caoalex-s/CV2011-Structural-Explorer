@@ -28,6 +28,9 @@ import { createLearningSession } from './learning-session.js';
 import { createEvidenceEnvelope, EvidenceRequests, parseDrawing } from './model-evidence.js';
 import type { Attempt } from './learning-session.js';
 import { lessonContext } from './lesson-beam.js';
+import { courseDrawingContext } from './course-drawings.js';
+import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
+import { mountSandboxSolution } from './sandbox-solution.js';
 import { createPortalPanel, isPortalWorkspace, isCheckedWorkspace, portalStorageKey } from './portal-live.js';
 import { boundaryStation, stationLabel } from './load-stations.js';
 import { createMomentExercise, portalExercise, exerciseStorage, exerciseStep } from './portal-exercise.js';
@@ -49,17 +52,29 @@ function arrangeWorkspace() {
 }
 arrangeWorkspace();
 narrowWorkspace.addEventListener('change', arrangeWorkspace);
-const lesson = lessonContext(location.search);
+const drawingLesson = !isPortalWorkspace && courseDrawingContext(location.search);
+const lesson = drawingLesson || lessonContext(location.search);
 if (isPortalWorkspace) {
     const exerciseLink = $('portal-exercise-link').querySelector('a')!;
     exerciseLink.href = '../?exercise=portal-absolute-moment#sandbox';
 }
 const modelStorageKey = portalExercise ? exerciseStorage : isPortalWorkspace ? portalStorageKey : lesson?.storageKey || 'cv2011-model';
 if (lesson) {
-    $('workspace').insertAdjacentHTML('afterbegin', '<p class="lesson-banner"><a href="learn/beam-basics/">← Back to the beam lesson</a> · Lesson workspace · <a href="./#sandbox">Return to your saved sandbox</a> · <button id="restart-lesson" class="quiet">Restart lesson example</button></p>');
-    $('restart-lesson').onclick = () => { commit(() => { model = clone(lesson.model); }); fit(); render(); };
+    const lessonLink = drawingLesson ? '' : '<a href="learn/beam-basics/">← Back to the beam lesson</a> · ';
+    $('workspace').insertAdjacentHTML('afterbegin', `<p class="lesson-banner">${lessonLink}<a href="./#sandbox">Return to your saved sandbox</a> · <button id="restart-lesson" class="quiet">Restart lesson example</button></p>`);
+    $('restart-lesson').onclick = () => {
+        commit(() => {
+            model = clone(lesson.model);
+            if (drawingLesson) {
+                currentMember = drawingLesson.member; sectionT = drawingLesson.station;
+                layer = drawingLesson.layer; controls.showLayer(layer);
+            }
+        });
+        fit(); render();
+    };
 }
-let model: Model = portalExercise ? { nodes:[], members:[], supports:[], loads:[] } : isPortalWorkspace ? example('frame') : lesson?.model || example();
+let model: Model = portalExercise ? { nodes:[], members:[], supports:[], loads:[] } : isPortalWorkspace
+    ? example('frame') : lesson ? clone(lesson.model) : example();
 try {
     const saved = localStorage.getItem(modelStorageKey);
     if (saved) {
@@ -75,8 +90,32 @@ try {
 }
 catch { /* Recover from stale browser storage with the default model. */ }
 assignLoadLabels(model);
+const originalLessonDrawing = drawingLesson ? clone(drawingLesson.model) : undefined;
+if (originalLessonDrawing) assignLoadLabels(originalLessonDrawing);
+const sandboxMethods = !isPortalWorkspace && !portalExercise;
+const workedPanel = $('worked-panel');
+const courseGuide = isPortalWorkspace ? undefined : mountSandboxCourse(originalLessonDrawing, sandboxMethods ? {
+    picker: document.querySelector('.exercise-directory .exercise-links')!,
+    before: workedPanel,
+} : undefined);
+const activeExample = sandboxExample(location.search)?.example;
+const exampleName = $('active-sandbox-example');
+if (activeExample) exampleName.textContent = activeExample.title;
+if (drawingLesson && courseGuide) {
+    const notes = courseGuide.host.querySelector('details');
+    const lessonBanner = document.querySelector('.lesson-banner');
+    if (notes && lessonBanner) notes.append(lessonBanner);
+}
+const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
+const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel, activeExample?.sandbox.id ?? '');
+const solutionAction = $('sandbox-solution-action');
+if (courseMethodPanel) {
+    (courseGuide?.host ?? workedPanel).before(courseMethodPanel);
+    solutionAction.onclick = courseSolution!.focus;
+    courseMethodPanel.ontoggle = () => solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
+}
 let analysis: Analysis = analyse(model);
-let tool = 'select', layer = 'M', mode = 'sandbox', side = 'tension';
+let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox', side = 'tension';
 const diagramPin = createDiagramPin(modelStorageKey + '/pinned-diagram');
 $('pin-diagram').onclick = () => { diagramPin.toggle(model,layer); renderCanvas(); };
 let selected: Selection | null = null;
@@ -92,7 +131,8 @@ let drag: {
     cy: number;
 } | null = null;
 const history: Model[] = [], future: Model[] = [];
-let currentMember = isPortalWorkspace ? 'BC' : model.members[0]?.id || '', sectionT = 0.5;
+let currentMember = isPortalWorkspace ? 'BC' : (drawingLesson ? drawingLesson.member : model.members[0]?.id) || '';
+let sectionT = drawingLesson ? drawingLesson.station : 0.5;
 let restoredPortalView = false;
 let restoreCheckerControls: (() => void) | undefined;
 function preserveCheckerView() {
@@ -731,6 +771,7 @@ function sectionSample(): Sample | undefined {
     return sampleSection(analysis, currentMember, sectionT, cutSide(), model);
 }
 function render(keepInspector = false, previewCut = false) {
+    courseGuide?.update(model);
     const member = model.members.find(m => m.id === currentMember) ?? model.members[0];
     currentMember = member?.id ?? '';
     // The course verifier grades the right-hand limit except at the member end.
@@ -749,6 +790,7 @@ function render(keepInspector = false, previewCut = false) {
         }
     }
     document.body.classList.toggle('practice-predicting', mode === 'practice' && !!problem() && !practiceResultsVisible);
+    if (mode === 'sandbox') courseSolution?.update({ model, member: currentMember, station: sectionT, side: cutSide(), analysis });
     const section = renderResponses({ model, analysis, currentMember, sectionT, layer, cutSide: cutSide(),
         resultsVisible: responsesVisible() });
     drawingWorkspace.update(model, selected, section.sample, section.stationMath, section.face);
@@ -1048,6 +1090,13 @@ function setMode(next: string) {
     $('page-title').textContent = mode === 'sandbox' ? sandboxTitle : mode === 'practice' ? 'Practice problems' : 'Review learning progress';
     $('page-description').innerHTML = mode === 'sandbox' && portalExercise ? `Draw the three-member portal, then predict every location where ${math('|M|')} is greatest on BC.` : mode === 'sandbox' ? 'Draw a structure or open a model to inspect its response.' : mode === 'practice' ? 'Build the model, submit a step, and examine the reasoning.' : 'Review submitted steps and the evidence behind recurring errors.';
     $('page-description').hidden = mode === 'sandbox' && !portalExercise;
+    if (courseGuide) {
+        courseGuide.host.hidden = mode !== 'sandbox' || (sandboxMethods && !activeExample);
+        if (sandboxMethods) courseGuide.form.hidden = mode !== 'sandbox';
+    }
+    exampleName.hidden = !sandboxMethods || !activeExample || mode !== 'sandbox';
+    solutionAction.hidden = !sandboxMethods || mode !== 'sandbox';
+    if (courseMethodPanel) courseMethodPanel.hidden = mode !== 'sandbox';
     $('practice-panel').hidden = mode !== 'practice';
     $('insights-panel').hidden = mode !== 'insights';
     $('portal-exercise').hidden = !portalExercise || mode === 'insights';

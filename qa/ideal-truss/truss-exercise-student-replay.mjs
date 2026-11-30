@@ -299,7 +299,7 @@ try {
     assert.deepEqual(networkPosts, mode === 'pilot' ? events.map(() => '/api/attempts') : []);
     await page.screenshot({ path: join(directory, 'learning-insights.png'), fullPage: true });
     await page.getByRole('link', { name: 'Sandbox', exact: true }).click();
-    await page.getByRole('button', { name: 'Show worked solution', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Show computational analysis', exact: true }).waitFor();
     assert.equal(await canvas.count(), 0);
     assert.deepEqual(errors, []);
     await writeFile(join(directory, 'truss-exercise-replay.json'),

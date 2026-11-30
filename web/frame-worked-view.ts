@@ -65,7 +65,7 @@ export function renderFrameWorked(report: FrameWorkedSolution): string {
     }).join('');
     const motionRows = values.points.map(point => `<tr><td>${escape(pointName(point))}</td>${point.motion.map(value => `<td>${math('\\approx ' + rounded(value))}</td>`).join('')}</tr>`).join('');
     const operands = Object.entries(interval.values).map(([key, value]) => `${symbols[key]}\\approx ${rounded(value)}`).join(',\\quad ');
-    return `<p class="worked-evidence-summary">The current drawing has a unique linear equilibrium solution. Returned displacements, grouped reactions, and selected section values are checked. Method rules and intermediate substitutions explain these results and are not separately Lean-checked.</p>
+    return `<p class="worked-evidence-summary">This derivation uses the matrix stiffness method. The current drawing has a unique linear equilibrium solution. Returned displacements, grouped reactions, and selected section values are checked. Method rules and intermediate substitutions explain these results and are not separately Lean-checked.</p>
       <h3>1. Drawing and selected section</h3>
       <p>Member ${escape(memberName(query.member))} runs from ${escape(nodeNames.get(selected.a)!)} to ${escape(nodeNames.get(selected.b)!)}. Evaluate ${math('t = ' + numberLatex(query.parameter, 17))} using the ${query.cutSide} limit along that direction. Local ${math('x')} follows the member and local ${math('y')} is its counterclockwise normal.</p>
       <p>Axial force ${math('N')} is positive in tension. Bending moment ${math('M')} is positive in sagging with ${math(String.raw`\mathrm{d}M/\mathrm{d}x = V`)}. Global ${math('y')} is upward and positive rotation is counterclockwise.</p>

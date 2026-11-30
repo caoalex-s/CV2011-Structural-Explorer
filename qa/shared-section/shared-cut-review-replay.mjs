@@ -60,6 +60,7 @@ async function review(size, viewport) {
         });
     }
     async function matchesFigure(expected) {
+        if (!await fbd.isVisible()) await page.locator('#section-free-body > summary').click();
         await fbd.waitFor({state:'visible'});
         assert.equal(await fbd.getAttribute('data-member'),expected.member);
         assert.equal(Number(await fbd.getAttribute('data-parameter')),expected.parameter);
@@ -190,7 +191,7 @@ async function review(size, viewport) {
         assert.equal(new URL(page.url()).searchParams.get('exercise'),'simple-beams');
         await page.getByRole('link',{name:'Sandbox',exact:true}).click();
         await ready();
-        assert.equal(await page.getByRole('button',{name:'Show worked solution',exact:true}).count(),1);
+        assert.equal(await page.getByRole('button',{name:'Show computational analysis',exact:true}).count(),1);
         assert.equal(await page.locator('#portal-activate').isVisible(),false);
         await slider.focus();
         await page.keyboard.press('Home');
