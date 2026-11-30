@@ -6,6 +6,7 @@ import { isolateForCheck } from './truss-check.js';
 import { createLearningSession } from './learning-session.js';
 import { showTrussNavigation } from './truss-navigation.js';
 import { element as el, escapeHtml } from './ui.js';
+import { mountSandboxCourse } from './sandbox-course.js';
 
 showTrussNavigation('simple-beams');
 document.body.classList.add('truss-workspace', 'section-workspace', 'simple-beams');
@@ -23,6 +24,7 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 <button id="beam-record" disabled>Record prediction</button> <button id="beam-reveal" disabled>Check this cut</button>
 <p id="beam-status" role="status"></p><p id="beam-storage"></p></section></div>
 <section id="beam-answer" class="panel" hidden></section><section id="history" class="panel" hidden></section><section id="insights-panel" class="panel" hidden></section>`;
+mountSandboxCourse();
 const load = el<HTMLInputElement>('beam-load'), cut = el<HTMLInputElement>('beam-cut');
 const shear = el<HTMLSelectElement>('beam-predict-v'), moment = el<HTMLSelectElement>('beam-predict-m');
 const record = el<HTMLButtonElement>('beam-record'), reveal = el<HTMLButtonElement>('beam-reveal');

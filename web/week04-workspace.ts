@@ -6,6 +6,7 @@ import { element as el, escapeHtml } from './ui.js';
 import { diagram } from './week04-figures.js';
 import { solution } from './week04-solution.js';
 import { checkedSection, crossed, invalidateSection, members, type Query } from './week04-section.js';
+import { mountSandboxCourse } from './sandbox-course.js';
 showTrussNavigation('week04-truss-sections');
 document.body.classList.add('truss-workspace', 'section-workspace');
 const fixture: Drawing = await (await fetch('./week04-section-truss.json')).json();
@@ -19,6 +20,7 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 <section class="section-prediction"><h2>Predict the force in each cut member</h2><div class="section-controls">${members.map(m => `<label>${m} <select id="predict-${m}"><option value="">Choose</option><option value="T">Tension</option><option value="C">Compression</option><option value="zero">Zero force</option></select></label>`).join('')}</div>
 <button id="record-section">Record prediction</button> <button id="reveal-section" disabled>Reveal worked solution</button><p id="section-check" role="status"></p></section></div>
 <section class="panel" id="section-response" hidden></section><section class="panel" id="history" hidden></section><section class="panel" id="insights-panel" hidden></section>`;
+const courseGuide = mountSandboxCourse(fixture);
 const field = (id: string) => el<HTMLInputElement | HTMLSelectElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
 const prediction = () => Object.fromEntries(members.map(m => [m, field('predict-' + m).value]));
@@ -45,6 +47,7 @@ function refresh() {
     const valid = input.value !== '' && input.validity.valid;
     if (valid)
         drawing.joints.find(j => j.id === 'A')!.fy = -input.valueAsNumber;
+    courseGuide.update(drawing);
     const q = query(), crossings = crossed(drawing, q.cut);
     el('section-figure').innerHTML = valid ? diagram(drawing, q) : '';
     const target = valid && crossings.join(',') === members.join(',');

@@ -13,6 +13,7 @@ try {
         await page.goto(base + '#sandbox');
         await page.waitForFunction(() => !document.querySelector('#workspace')?.inert);
         await page.locator('#frame-parameter').fill('0.653');
+        await page.locator('#section-free-body > summary').click();
         await page.locator('#frame-generate').click();
         await page.locator('#frame-worked-output h3').first().waitFor({ timeout: 120000 });
         await page.evaluate(() => document.fonts.ready);

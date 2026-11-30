@@ -1400,6 +1400,20 @@ button:hover,.tools button:not(.active):hover { background:var(--paper-deep); bo
 .exercise-intro { max-width:72ch; color:var(--muted); margin:.65rem 0 1.35rem; }
 .course-reference { margin:0 0 .6rem; }
 .truss-workspace .work-grid>.panel { background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; padding:.85rem 0; }
+
+.sandbox-course { margin: .8rem 0 1rem; padding: .7rem 0; border-block: 1px solid var(--line); min-width: 0; }
+.sandbox-course-picker { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem 1rem; }
+.sandbox-course-picker[hidden] { display: none; }
+.sandbox-course-picker label { display: grid; gap: .2rem; min-width: 0; max-width: 100%; }
+.sandbox-course-picker select { width: min(36rem, 100%); min-width: 0; }
+.sandbox-course-task, .sandbox-course-state { margin: .65rem 0 0; }
+.sandbox-course-reference { margin-top: .65rem; max-width: 52rem; }
+.sandbox-course-reference > summary { cursor: pointer; font-weight: 600; }
+.sandbox-course-reference ol { padding-inline-start: 1.8rem; }
+.sandbox-course-reference li + li { margin-top: .85rem; }
+.sandbox-course-reference .katex-display { text-align: left; }
+.sandbox-course-method { min-width: 0; max-width: 100%; }
+.sandbox-course-method > h2 + p, .sandbox-course-method .sandbox-course-picker { margin-top: .55rem; }
 .truss-workspace #truss-canvas, #section-figure, #section-fbd { background:white; border:1px solid var(--line); border-radius:var(--radius-control); }
 #workspace:has(#section-cut) { max-width:82rem; }
 .section-task { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(16rem,1fr); gap:clamp(1.25rem,4vw,4rem); align-items:start; border-top:1px solid var(--line); padding-top:1.1rem; }

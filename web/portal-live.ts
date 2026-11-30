@@ -20,6 +20,7 @@ import { frameDescriptions, frameStatus } from './frame-display.js';
 import type { EvidenceQuery } from './model-evidence.js';
 import { createFrameWorked } from './frame-worked.js';
 import { renderFrameWorked } from './frame-worked-view.js';
+import { courseStatics, renderCourseStatics } from './course-statics.js';
 import { decodeAcceptedIntervalReport } from './frame-interval-result.js';
 import { bindIntervalDisplay, renderIntervalValues } from './frame-interval-display.js';
 import { validateIntervalFrame } from './frame-interval-model.js';
@@ -67,16 +68,17 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     const host = document.createElement('section');
     host.className = 'portal-certificate';
     host.innerHTML = `<h2>Worked solution</h2>
-      <p id="portal-introduction">Generate a solution for the current drawing and selected section. Local checking supports rigid frames with horizontal and vertical members.</p>
-      <p id="checked-section"></p><button id="frame-generate" aria-controls="frame-worked-output">Show worked solution</button>
-      <button id="frame-collapse" hidden aria-expanded="true">Collapse solution</button>
+      <p id="portal-introduction">For a determinate beam or rigid frame, start with the support reactions and equilibrium at the selected cut. Local checking also provides a computational derivation.</p>
+      <p id="checked-section"></p><button id="frame-generate" aria-controls="frame-course-output frame-worked-output">Show worked solution</button>
+      <button id="frame-collapse" hidden aria-expanded="true" aria-controls="frame-course-output frame-computation">Collapse solution</button>
       <label hidden>Uniform load (kN/m) <input id="portal-amplitude" type="number" step="any" value="-5"></label>
       <button id="portal-activate">Enable local checking</button><button id="portal-reset" hidden>Reset checker</button>
       <button id="portal-deactivate" hidden>Disable local checking</button>
       <label id="frame-side-label">Cut face <select id="frame-side"><option value="right">Just right</option><option value="left">Just left</option></select></label>
-      <label id="frame-parameter-label">Member parameter ${math('t')} <input id="frame-parameter" type="number" min="0" max="1" step="any" value="0.5"></label>
-      <p id="portal-status" role="status">Show worked solution enables local checking and reloads this workspace once.</p>
-      <div id="frame-worked-output"></div>
+      <label id="frame-parameter-label"><span>Member parameter ${math('t')}</span> <input id="frame-parameter" type="number" min="0" max="1" step="any" value="0.5"></label>
+      <div id="frame-course-output"></div>
+      <p id="portal-status" role="status">The first local check may reload this workspace.</p>
+      <details id="frame-computation" open><summary hidden>Computational derivation and checked diagrams</summary><div id="frame-worked-output"></div></details>
       <details><summary>Verification, scope, and exact certificate</summary><div id="portal-readouts"></div>
       <button id="frame-export" hidden>Export exact certificate</button>
       <p id="portal-scope">The main canvas draws numerical curves. Acceptance uses a compiled Lean checker and relies on its compiler, runtime, decoder, and input binding. Each edit does not invoke the Lean kernel.</p><pre id="portal-certificate"></pre></details>`;
@@ -100,13 +102,18 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     const sectionParameter = host.querySelector<HTMLInputElement>('#frame-parameter')!;
     const exportButton = host.querySelector<HTMLButtonElement>('#frame-export')!;
     const generate = host.querySelector<HTMLButtonElement>('#frame-generate')!;
+    const heading = host.querySelector('h2')!;
     const collapse = host.querySelector<HTMLButtonElement>('#frame-collapse')!;
+    const courseOutput = host.querySelector<HTMLElement>('#frame-course-output')!;
+    const computation = host.querySelector<HTMLDetailsElement>('#frame-computation')!;
+    const computationSummary = computation.querySelector('summary')!;
     const workedOutput = host.querySelector<HTMLElement>('#frame-worked-output')!;
     sectionControls.append(sectionParameter.closest('label')!, cutSide.closest('label')!);
     const proofDetails = certificate.closest('details')!;
     proofDetails.append(reset, deactivate);
     activate.hidden = !isPortalWorkspace;
     const requests = new EvidenceRequests();
+    const hasCourseGenerator = !isPortalWorkspace && !portalExercise;
     let runtime: PortalRuntime | null = null;
     let debounce: ReturnType<typeof setTimeout> | undefined;
     let member = 'BC', parameter = 0.5;
@@ -115,6 +122,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     let exportText = '';
     let checkFailed = false;
     let acceptedGeneration: (() => void) | null = null;
+    let courseSolutionKey = '';
     const generationStorage = storageKey + '/generate';
     let pendingGeneration = sessionStorage.getItem(generationStorage);
     sessionStorage.removeItem(generationStorage);
@@ -123,6 +131,23 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     // a newly selected checker is still starting and the selector is updating.
     const generationKey = () => JSON.stringify({ model: modelAtPresent(), member, parameter,
         side: parameter === 0 ? 'right' : parameter === 1 ? 'left' : cutSide.value });
+    function showCourseSolution() {
+        if (hasCourseGenerator) return;
+        const face = parameter === 0 ? 'right' : parameter === 1 ? 'left' : cutSide.value as 'left' | 'right';
+        courseOutput.innerHTML = renderCourseStatics(modelAtPresent(), member, parameter, face);
+        const hasCourseSolution = courseOutput.childElementCount > 0;
+        courseSolutionKey = hasCourseSolution ? generationKey() : '';
+        computationSummary.hidden = !hasCourseSolution;
+        if (!hasCourseSolution) computation.open = true;
+        courseOutput.hidden = false;
+        computation.hidden = false;
+        workedOutput.hidden = false;
+        if (hasCourseSolution) {
+            collapse.hidden = false;
+            collapse.textContent = 'Collapse solution';
+            collapse.setAttribute('aria-expanded', 'true');
+        }
+    }
     try {
         const saved = JSON.parse(sessionStorage.getItem(sideStorage) || 'null');
         if (saved?.model === JSON.stringify(modelAtPresent()) && ['left', 'right'].includes(saved.side)) cutSide.value = saved.side;
@@ -162,7 +187,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         kinematicsRuntime?.dispose(); kinematicsRuntime = null;
         status.textContent = message; readouts.replaceChildren(); certificate.textContent = '';
         exportText = ''; exportButton.hidden = true;
-        acceptedGeneration = null; workedOutput.replaceChildren(); collapse.hidden = true;
+        acceptedGeneration = null; workedOutput.replaceChildren(); collapse.hidden = !courseSolutionKey;
         workedOutput.hidden = false;
     }
     function stop() { clearTimeout(debounce); requests.invalidate(); runtime?.dispose(); runtime = null; enabled = false; }
@@ -190,7 +215,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
                 sectionParameter.closest('label')!.hidden = false;
                 host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')}, fixed or pin supports, and rollers at 0, 90, 180, or 270 degrees. Point forces, couples, and linearly varying vertical loads may act over partial or overlapping member intervals. Distributed loads may change sign. Drawing labels are downward positive; the stored global-y forces are upward positive. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are supported within the arithmetic and one-second limits. Inputs retain their exact parsed binary64 values. Source and certificate rationals allow 128 digits, with 256 digits for normalized candidate intermediates and 513 before reduction. The packet limit is 1 MiB. A limit or timeout is inconclusive. ${math('N')} is positive in tension, ${math('M')} is positive in sagging, ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is counterclockwise. The main canvas draws numerical curves. In the whole-member worked solution, the sketch uses the checked polynomial coefficients. The tables give the checked section values and extrema. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding. Edits are checked locally without invoking the Lean kernel.`;
                 if (starting.supportsInclinedFrames) {
-                    host.querySelector('#portal-introduction')!.textContent = 'Generate a solution for the current rigid frame and selected section. For inclined members and rollers at arbitrary finite angles, the worked solution gives checked intervals for the selected section and whole-member shear and moment extrema.';
+                    host.querySelector('#portal-introduction')!.textContent = 'For a determinate beam or rigid frame, start with the support reactions and equilibrium at the selected cut. Local checking gives checked values or intervals for supported drawings.';
                     host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')} and rigid joints. Supports may be fixed, pinned, or rollers at arbitrary finite degree angles. Point forces, couples, and linearly varying vertical loads may act over partial or overlapping member intervals. Original parsed binary64 coordinates, angles, and actions define the real model. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are admitted within the arithmetic budget and 1 MiB packet limit. The exact-cardinal route has a one-second deadline. Inclined requests have a ${inclinedDeadlineMilliseconds / 1000}-second deadline and original-coordinate partial-load checks allow up to 150 seconds per worker. Requests are cancelled when the drawing or selected section changes. A timeout or failed enclosure check is inconclusive and does not establish a mechanism. ${math('N')} is positive in tension, ${math('M')} is positive in sagging with ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is counterclockwise. The main canvas draws numerical curves. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding.`;
                 }
             }
@@ -500,6 +525,12 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     }
     function update(nextMember: string, nextParameter: number, preview = false) {
         member = nextMember; parameter = nextParameter;
+        if (courseSolutionKey && courseSolutionKey !== generationKey()) {
+            courseSolutionKey = '';
+            courseOutput.replaceChildren();
+            computation.open = true;
+            computationSummary.hidden = true;
+        }
         if (pendingGeneration !== generationKey()) pendingGeneration = null;
         sectionParameter.value = String(parameter);
         generate.disabled = document.getElementById('workspace')!.inert;
@@ -507,9 +538,14 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         if (parameter === 1) cutSide.value = 'left';
         cutSide.options[0].disabled = parameter === 1;
         cutSide.options[1].disabled = parameter === 0;
+        const courseMethodAvailable = !hasCourseGenerator &&
+            courseStatics(modelAtPresent(), member, parameter, cutSide.value as 'left' | 'right');
+        heading.textContent = courseMethodAvailable ? 'Worked solution' : 'Section analysis';
+        generate.textContent = courseMethodAvailable ? 'Show worked solution' : 'Show computational analysis';
         clearTimeout(debounce); runtime?.invalidate(); requests.invalidate();
         if (preview) { clear('Numerical section preview. Release the cut to finish inspecting this station.'); return; }
         clear(enabled ? 'Checking current drawing…' : 'This section has not been checked. The first check may reload the workspace.');
+        if (pendingGeneration && !courseSolutionKey) showCourseSolution();
         if (modelAtPresent().loads.some(load => load.direction !== undefined)) {
             clear('Numerical analysis. The compiled checker covers distributed loads entered along global downward only.');
             return;
@@ -575,6 +611,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     generate.onclick = () => {
         if (generate.disabled) return;
         const drawing = modelAtPresent();
+        showCourseSolution();
         if (drawing.loads.some(load => load.direction !== undefined)) {
             workedOutput.innerHTML = directedLoadWorked(drawing, member, parameter, cutSide.value as 'left' | 'right');
             workedOutput.hidden = false;
@@ -595,9 +632,12 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         if (portalExercise || checkFailed) update(member, parameter);
     };
     collapse.onclick = () => {
-        workedOutput.hidden = !workedOutput.hidden;
-        collapse.textContent = workedOutput.hidden ? 'Expand solution' : 'Collapse solution';
-        collapse.setAttribute('aria-expanded', String(!workedOutput.hidden));
+        const hidden = !computation.hidden;
+        workedOutput.hidden = hidden;
+        courseOutput.hidden = hidden;
+        computation.hidden = hidden;
+        collapse.textContent = hidden ? 'Expand solution' : 'Collapse solution';
+        collapse.setAttribute('aria-expanded', String(!hidden));
     };
     sectionParameter.oninput = () => {
         const value = sectionParameter.valueAsNumber;

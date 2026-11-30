@@ -26,7 +26,12 @@ Open `learn/` from the workspace navigation. The first unit connects support
 restraints, equilibrium, and internal-force diagrams for one simply supported
 beam. Students make predictions, vary the load and span, read symbolic formulas
 with numerical substitutions, and open a separate practice problem. The course
-map follows the Week 1 roadmap and marks the remaining teaching units as planned.
+map follows the 13-week teaching outline. Each week includes a problem and a
+worked derivation using its course methods. The sandbox course selector opens
+every example with its own saved drawing and reference solution. In the free
+sandbox or a course example, choose a CV2011 method and generate a derivation
+for the current structure and section. Open the ideal-truss sandbox for the
+methods of joints and sections and for truss virtual work.
 
 The section activity keeps its controls beside the diagrams and includes a
 changing retained free body with explicit equilibrium equations. Diagram scales

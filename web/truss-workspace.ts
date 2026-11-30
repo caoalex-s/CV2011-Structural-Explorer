@@ -4,7 +4,13 @@ import { checkDrawing, invalidateCheck, isolateForCheck } from './truss-check.js
 import { rectangle, rectangleCase, joint, solve, validate, exact, number } from './ideal-truss.js';
 import type { Drawing, Joint } from './ideal-truss.js';
 import { element as el, escapeHtml as esc, downloadJson } from './ui.js';
-const storage = 'cv2011-ideal-truss-v1';
+import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
+import { courseTrussDrawing } from './truss-virtual-work.js';
+import { mountTrussSolution } from './truss-sandbox-solution.js';
+const activeExample = sandboxExample(location.search)?.example;
+const lessonName = activeExample?.sandbox.id ?? null;
+const starter = courseTrussDrawing(lessonName);
+const storage = starter ? 'cv2011-course-truss:' + lessonName : 'cv2011-ideal-truss-v1';
 type Event = {
     courseId: string;
     time: string;
@@ -16,7 +22,8 @@ showTrussNavigation('ideal-planar-truss');
 document.body.classList.add('truss-workspace');
 let drawingRevision = 0;
 let pendingRecord: Promise<unknown> = Promise.resolve();
-let drawing = rectangle(), events: Event[] = [], chosen = 'A', tool = 'edit', start = '', predicted = false, revealed = false;
+let drawing = starter ? structuredClone(starter) : rectangle();
+let events: Event[] = [], chosen = 'A', tool = 'edit', start = '', predicted = false, revealed = false;
 try {
     const saved = JSON.parse(localStorage.getItem(storage) || 'null');
     if (saved) {
@@ -38,6 +45,19 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 <label>Stability <select name="state" required><option value="">Choose</option><option>Stable and determinate</option><option>Stable and indeterminate</option><option>Mechanism</option></select></label>
 <label>Permitted joint motion <input name="motion" required></label><button>Record prediction</button></form><p id="feedback" role="status"></p><button id="reveal" disabled>Reveal equilibrium</button></section></div>
 <section id="response" class="panel" hidden></section><section id="history" class="panel" hidden></section><section id="insights-panel" class="panel" hidden></section>`;
+const courseGuide = mountSandboxCourse(starter);
+if (activeExample && starter) {
+    el('workspace').querySelector('h1')!.textContent = activeExample.title;
+    el('workspace').querySelector('.course-reference')!.textContent =
+        lessonName === 'truss-virtual-work' ? 'Week 12 · Virtual work' : 'Week 3 · Method of joints';
+    el('workspace').querySelector<HTMLElement>('.exercise-intro')!.hidden = true;
+    el('rectangle').textContent = 'Restart lesson example';
+}
+const methodPanel = document.createElement('section');
+el('response').before(methodPanel);
+const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virtual-work');
+trussSolution.update(drawing);
+courseGuide.update(drawing);
 const session = createLearningSession({ exercise: 'ideal_planar_truss', notify: message => { el('hint').textContent = message; }, onConnectionChange: () => session.updateStatus() });
 session.updateStatus();
 el('instructor').onclick = async () => { await pendingRecord; el('insights-panel').hidden = false; await session.renderInsights(); el('insights-panel').scrollIntoView(); };
@@ -57,6 +77,8 @@ function change(edit: (copy: Drawing) => void, selectAfter?: string) {
         drawingRevision++;
         invalidateCheck();
         drawing = copy;
+        courseGuide.update(drawing);
+        trussSolution.update(drawing);
         if (selectAfter) chosen = selectAfter;
         predicted = false;
         revealed = false;
@@ -205,7 +227,9 @@ svg.onclick = e => {
     }
 };
 el('blank').onclick = () => change(copy => { copy.joints = []; copy.bars = []; });
-el('rectangle').onclick = () => change(copy => Object.assign(copy, rectangle()));
+el('rectangle').onclick = () => {
+    if (change(copy => Object.assign(copy, starter ? structuredClone(starter) : rectangle()))) trussSolution.update(drawing, true);
+};
 el('diagonal').onclick = () => change(copy => {
     const i = copy.bars.findIndex(pair => [...pair].sort().join('') === 'AC');
     if (i < 0)
