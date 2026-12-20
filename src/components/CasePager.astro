@@ -1,0 +1,31 @@
+---
+import CourseProse from './CourseProse.astro';
+interface Props {
+  kind: 'case' | 'question';
+  items: { id: string; title: string }[];
+  index: number;
+}
+const { kind, items, index } = Astro.props;
+const before = items[index - 1];
+const after = items[index + 1];
+---
+{items.length > 1 && (
+  <nav class="case-pager" aria-label={kind === 'case' ? 'Beam cases' : 'Practice questions'}>
+    {before && <a href={'#' + before.id}><span>← Previous {kind}</span><CourseProse text={before.title} /></a>}
+    <span>{index + 1} of {items.length}</span>
+    {after && <a href={'#' + after.id}><span>Next {kind} →</span><CourseProse text={after.title} /></a>}
+  </nav>
+)}
+<style>
+  .case-pager { display:grid; grid-template-columns:1fr auto 1fr; align-items:start; gap:.8rem; padding-block:1rem; border-top:1px solid var(--line); font:600 .98rem/1.35 var(--font-ui); }
+  .case-pager > span { grid-column:2; color:var(--muted); font-size:.9rem; }
+  .case-pager a { text-decoration:none; color:var(--ink); text-wrap:balance; }
+  .case-pager a span { display:block; color:var(--accent); font-size:.9rem; margin-bottom:.25rem; }
+  .case-pager a:hover span { text-decoration:underline; }
+  .case-pager span + a { text-align:right; }
+  @media (max-width:480px) {
+    .case-pager { gap:.3rem; font-size:.9rem; }
+    .case-pager a span { font-size:.83rem; }
+  }
+  @media print { .case-pager { display:none; } }
+</style>

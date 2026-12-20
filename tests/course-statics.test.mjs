@@ -12,7 +12,7 @@ registerHooks({ resolve(specifier, context, next) {
 const { courseStatics, renderCourseStatics } = await import('../web/course-statics.ts');
 const { analyse, example } = await import('../web/engine.ts');
 const { sampleSection } = await import('../web/responses.ts');
-const { courseDrawingContext } = await import('../web/course-drawings.ts');
+const { courseDrawingContext, lessonBeamCut } = await import('../web/course-drawings.ts');
 const { curriculum } = await import('../web/curriculum.ts');
 const { referenceSolution, sandboxExample, sandboxExamplePath } = await import('../web/sandbox-course.ts');
 const { beamUnitLoadIntegrals, hasLiveCourseMethod, renderLiveCourseMethod } = await import('../web/sandbox-methods.ts');
@@ -122,7 +122,7 @@ test('the course drawing links open the same cases used in the weekly worked exa
     assert.equal(courseDrawingContext('?lesson=beam-basics'), null);
 });
 
-test('each weekly example opens in the sandbox with its own reference work and model route', () => {
+test('each weekly example opens in the sandbox with its own reference work and model route', async () => {
     const ids = new Set();
     for (const unit of curriculum) {
         for (const example of unit.examples) {
@@ -145,7 +145,8 @@ test('each weekly example opens in the sandbox with its own reference work and m
             }
         }
     }
-    assert.equal(ids.size, 18);
+    const { week04WorkshopCases } = await import('../web/week04-workshop.ts');
+    assert.equal(ids.size, 18 + week04WorkshopCases.length + 1);
     assert.equal(sandboxExample('?lesson=truss-virtual-work'), undefined);
 });
 
@@ -284,4 +285,182 @@ test('joint and section methods solve the current truss geometry and load', () =
         assert.doesNotMatch(renderTrussSection(model, 1, 'x', side, 'C'), /math-error/);
     }
     assert.equal(trussBySection(model, 2, 'x', 'left', 'C'), undefined);
+});
+
+test('the Week 4 worksheet opens the stated beam, cut, and plotting convention', () => {
+    const cases = [
+        ['midspan', 3, 'left', 4, 12],
+        ['midspan', 3, 'right', -4, 12],
+        ['concentrated', 2, 'left', 8, 16],
+        ['concentrated', 2, 'right', -4, 16],
+        ['distributed', 2, 'right', 6, -3],
+        ['equivalent', 2, 'right', 0, 0],
+        ['tip', 2, 'right', 8, -8],
+        ['superposition', 2, 'right', 14, -11],
+        ['mixed', 4, 'right', -75, 300],
+        ['couple', 4, 'left', -5, 4], ['couple', 4, 'right', -5, 10],
+        ['triangle', 3, 'right', 4.5, 40.5], ['right-fixed', 2, 'right', -7, -38 / 3],
+    ];
+    for (const [name, x, side, shear, moment] of cases) {
+        const search = '?lesson=week04-' + name;
+        const { member, model, station, momentSide } = courseDrawingContext(search);
+        assert.equal(station * model.nodes[1].x, x, name);
+        assert.equal(momentSide, 'compression', name);
+        assert.ok(sandboxExample(search).example.sandbox.anchor, name);
+        const result = courseStatics(model, member, station, side);
+        assert.ok(Math.abs(result.V - shear) < 1e-9, name + ' shear');
+        assert.ok(Math.abs(result.M - moment) < 1e-9, name + ' moment');
+        const numerical = sampleSection(analyse(model), member, station, side, model);
+        assert.ok(Math.abs(numerical.V - shear) < 1e-7, name + ' numerical shear');
+        // The drawing interpolates the quadratic moment between its sampled stations.
+        assert.ok(Math.abs(numerical.M - moment) < 0.005, name + ' numerical moment to two decimal places');
+    }
+    assert.equal(courseDrawingContext('?lesson=beam-internal-forces').momentSide, 'compression');
+});
+
+
+test('Week 4 loading and response diagrams use the same labelled stations as the cuts', async () => {
+    const { beamStations, week04WorkshopCases } = await import('../web/week04-workshop.ts');
+    const stations = name => {
+        const beam = week04WorkshopCases.find(item => item.sandbox.id === 'week04-' + name).create();
+        return beamStations(beam).map(point => [point.name, point.t * beam.nodes[1].x]);
+    };
+    for (const name of ['concentrated', 'moving-peak']) assert.deepEqual(stations(name), [['C', 2]]);
+    for (const name of ['equal', 'unequal', 'interchanged']) assert.deepEqual(stations(name), [['C', 2], ['D', 4]]);
+    for (const name of ['overhang', 'moved-load']) assert.deepEqual(stations(name), [['C', 2], ['B', 4]]);
+});
+
+
+test('Week 4 carries the cut from the lesson into the correct Sandbox member', () => {
+    const beam = courseDrawingContext('?lesson=week04-reversed').model;
+    const cut = lessonBeamCut(beam, 2.1);
+    assert.equal(cut.member, 'AB');
+    assert.ok(Math.abs(cut.station - 0.7) < 1e-12);
+    const overhang = courseDrawingContext('?lesson=week04-overhang').model;
+    for (const [distance, member, station] of [[0,'AC',0], [2,'CB',0], [3,'CB',0.5], [4,'BD',0], [6,'BD',1]]) {
+        assert.deepEqual(lessonBeamCut(overhang, distance), {member, station});
+    }
+    for (const distance of [-0.1, 6.1, NaN]) assert.equal(lessonBeamCut(overhang, distance), undefined);
+});
+
+test('Week 4 adds the component diagrams at each cut, including both limits of every jump', async () => {
+    const { week04Workshop, superpositionPractice, threeLoads, optionalPractice } = await import('../web/week04-workshop.ts');
+    const cases = [week04Workshop.superposition, threeLoads, ...superpositionPractice, ...optionalPractice];
+    assert.equal(cases.length, 13);
+    for (const beam of cases) {
+        const model = beam.create();
+        const components = model.loads.map(load => ({ ...model, loads: [load] }));
+        const intervals = model.nodes[1].x * 10;
+        for (let i = 0; i <= intervals; i++) {
+            for (const side of ['left', 'right']) {
+                const total = courseStatics(model, 'AB', i / intervals, side);
+                const parts = components.map(part => courseStatics(part, 'AB', i / intervals, side));
+                for (const field of ['V', 'M']) {
+                    const sum = parts.reduce((value, part) => value + part[field], 0);
+                    assert.ok(Math.abs(sum - total[field]) < 1e-8,
+                        [beam.title, i / 10, side, field].join(' '));
+                }
+            }
+        }
+    }
+});
+
+test('Week 4 reflection preserves moment and reverses shear at corresponding sections', async () => {
+    const { superpositionPractice } = await import('../web/week04-workshop.ts');
+    const model = name => superpositionPractice.find(beam => beam.sandbox.id === 'week04-' + name).create();
+    const original = model('unequal');
+    const reflected = model('interchanged');
+    for (const i of [0, 10, 20, 30, 40, 50, 60]) {
+        const a = courseStatics(original, 'AB', i / 60, 'left');
+        const b = courseStatics(reflected, 'AB', (60 - i) / 60, 'right');
+        assert.ok(Math.abs(a.V + b.V) < 1e-8);
+        assert.ok(Math.abs(a.M - b.M) < 1e-8);
+    }
+});
+
+test('Week 4 preserves the worksheet labels and the two limits at the interior roller', () => {
+    for (const [lesson, leftShear, reaction] of [['overhang', -6, 10], ['moved-load', -14, 18]]) {
+        const { model, member, station } = courseDrawingContext('?lesson=week04-' + lesson);
+        assert.deepEqual(model.nodes.map(node => [node.id, node.x]), [['A',0], ['B',4], ['C',2], ['D',6]]);
+        assert.equal(member, 'BD');
+        assert.equal(station, 0);
+        const left = courseStatics(model, 'CB', 1, 'left');
+        const right = courseStatics(model, member, station, 'right');
+        assert.equal(left.V, leftShear);
+        assert.equal(right.V - left.V, reaction);
+        assert.equal(left.M, -8);
+        assert.equal(right.M, -8);
+    }
+});
+
+
+test('Week 04 comparison preserves the shear jump at each distinct load', async () => {
+    const { week04Workshop } = await import('../web/week04-workshop.ts');
+    const midspan = week04Workshop.midspan.create();
+    const offset = week04Workshop.concentrated.create();
+    // Calculate the expected limits from the right segment at every slider station.
+    for (const [model, force, position] of [[midspan, 8, 3], [offset, 12, 2]]) {
+        for (let i = 1; i < 60; i++) {
+            const x = i / 10;
+            for (const side of ['left', 'right']) {
+                const cut = courseStatics(model, 'AB', x / 6, side);
+                const include = x < position || (x === position && side === 'left');
+                const moment = 4 * (6 - x) - force * Math.max(0, position - x);
+                assert.ok(Math.abs(cut.V - (include ? force - 4 : -4)) < 1e-8);
+                assert.ok(Math.abs(cut.M - moment) < 1e-8);
+            }
+        }
+    }
+});
+
+const { shapeCases, shapeAt } = await import('../web/beam-shapes.ts');
+const { transferBeams, endActions } = await import('../web/beam-transfer.ts');
+
+test('local shapes obey the load and shear slope relations on each open interval', () => {
+    const h = 1e-5;
+    for (const row of shapeCases) {
+        assert.deepEqual(shapeAt(row, 0), { q: row.triangular ? 0 : row.intensity, shear: 1, moment: 0 });
+        for (const x of [.1, .49, .51, .9]) {
+            const a = shapeAt(row, x - h);
+            const b = shapeAt(row, x + h);
+            const { shear, q } = shapeAt(row, x);
+            assert.ok(Math.abs((b.shear - a.shear) / (2*h) + q) < 1e-7);
+            assert.ok(Math.abs((b.moment - a.moment) / (2*h) - shear) < 1e-7);
+        }
+        const left = shapeAt(row, .5, 'left');
+        const right = shapeAt(row, .5);
+        assert.equal(right.shear - left.shear, row.point ? -2 : 0);
+        assert.equal(right.moment - left.moment, row.couple ? .5 : 0);
+    }
+});
+
+test('independent beams reproduce the support limits, point forces and critical moments', () => {
+    const [point, cantilever, mixed] = transferBeams.map(beam => beam.intervals);
+    for (const intervals of [point, cantilever, mixed]) {
+        for (const [index, segment] of intervals.entries()) {
+            const right = intervals[index+1];
+            assert.equal(endActions(segment).moment, right?.moment ?? 0);
+        }
+    }
+    assert.equal(point[1].shear - endActions(point[0]).shear, -16);
+    assert.deepEqual(endActions(point[1]), { shear: -6, moment: 0 });
+    assert.deepEqual(endActions(cantilever[0]), { shear: -6, moment: 0 });
+    assert.deepEqual(endActions({ ...cantilever[0], end: 1 }), { shear: 6, moment: 0 });
+    assert.deepEqual(endActions({ ...cantilever[0], end: 2.5 }), { shear: 0, moment: 4.5 });
+    assert.deepEqual(endActions({ ...mixed[0], end: 3.5 }), { shear: 0, moment: 24.5 });
+    assert.equal(endActions(mixed[0]).shear, mixed[1].shear);
+    assert.equal(mixed[2].shear - endActions(mixed[1]).shear, -8);
+    assert.deepEqual(endActions(mixed[2]), { shear: -10, moment: 0 });
+});
+
+test('the longer practice overhang preserves both section limits at the roller', () => {
+    const { model } = courseDrawingContext('?lesson=week01-overhang');
+    const left = courseStatics(model, 'DB', 1, 'left');
+    const right = courseStatics(model, 'BC', 0, 'right');
+    assert.deepEqual([left.V, left.M, right.V, right.M], [-6, -12, 4, -12]);
+});
+
+test('the previous truss example now belongs to Week 03 and Week 04 contains only beams', () => {
+    assert.equal(sandboxExample('?lesson=truss-section&exercise=week04-truss-sections').week, 3);
+    assert.ok(curriculum[3].examples.every(item => !item.sandbox.exercise && item.sandbox.anchor));
 });

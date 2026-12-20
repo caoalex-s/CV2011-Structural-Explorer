@@ -1,0 +1,131 @@
+---
+import WeekFourFigure from './WeekFourFigure.astro';
+import BeamBalances from './BeamBalances.astro';
+import Formula from './Math.astro';
+import CourseProse from './CourseProse.astro';
+import { balance, check } from '../../web/beam-equilibrium';
+import { courseColors } from '../../web/symbols';
+import { transferBeams, endActions } from '../../web/beam-transfer';
+
+const tasks = [
+  {
+    title: 'Point force',
+    question: 'Find the shear and moment just to either side of $C$. Explain which diagram jumps and which fibres are in tension at $C$.',
+    hint: 'Take moments about one support. As the cut crosses $C$, what happens to the lever arm of the point force?',
+    whole: [balance('M_A','8B_y-16(3)','B_y=6'), balance('F_y','A_y+6-16','A_y=10'), check('M_B','16(5)-10(8)')],
+    segment: 'Retain the left segment on both sides of $C$. Take moments about the cut in the limit.',
+    cuts: [balance('F_y','10-V^-','V^-=10'), balance('F_y','10-16-V^+','V^+=-6'),
+      balance('M_C','-10(3)+M^-','M^-=30'), balance('M_C','-10(3)+16(0)+M^+','M^+=30')],
+    reason: String.raw`The point force gives $\Delta V=-16\,\mathrm{kN}$. Its lever arm at $C$ is zero and no couple acts there. The moment is continuous and positive, so the lower fibres are in tension. The shear areas give $10(3)-6(5)=0$, as required by the end moments.`,
+    marks: [0,3,8],
+  },
+  {
+    title: 'Cantilever',
+    question: 'Locate the change from hogging to sagging, the greatest positive moment and the greatest moment magnitude. Explain why the three locations differ.',
+    hint: 'Work from the free end. Which condition determines zero curvature? Which condition determines a horizontal tangent to the moment diagram?',
+    whole: [],
+    segment: 'Retain the right segment of length $s=4-x$. The downward resultant $4s$ acts at a distance $s/2$ from the cut.',
+    cuts: [balance('F_y','V-4s+6','V=4s-6'), balance('M_cut','-M-4s(s/2)+6s','M=2s(3-s)')],
+    reason: String.raw`The interior root $s=3\,\mathrm m$ gives $x=1\,\mathrm m$. There $M$ changes sign and so does the curvature. At $s=1.5\,\mathrm m$, $V=0$ and $M$ peaks at $+4.5\,\mathrm{kN\,m}$, $2.5\,\mathrm m$ from the wall. Comparing with $M(B)=0$ and $M(A)=-8\,\mathrm{kN\,m}$ gives the largest $|M|$ at the wall. Just inside the tip $V=-6\,\mathrm{kN}$ balances the upward force.`,
+    marks: [0,1,2.5,4],
+  },
+  {
+    title: 'Part-span loading',
+    question: 'Choose the cut intervals. Derive the shear and moment equations throughout the span and locate the maximum moment. Explain what changes at $C$ and at $D$.',
+    hint: 'At which section does the retained distributed load stop growing? Is there a concentrated force at that section?',
+    whole: [balance('M_A','8B_y-16(2)-8(6)','B_y=10'), balance('F_y','A_y+10-16-8','A_y=14'), check('M_B','16(6)+8(2)-14(8)')],
+    segment: 'Use left segments on $AC$ and $CD$, then the right segment on $DB$. Measure $x$ from $A$ throughout.',
+    cuts: [balance('F_y','14-4x-V','V=14-4x'), balance('M_cut','-14x+4x(x/2)+M','M=14x-2x^2'),
+      balance('F_y','14-16-V','V=-2'), balance('M_cut','-14x+16(x-2)+M','M=32-2x'),
+      balance('F_y','V+10','V=-10'), balance('M_cut','-M+10(8-x)','M=80-10x')],
+    reason: String.raw`The shear changes sign at $x=14/4=3.5\,\mathrm m$. The maximum moment is $14(3.5)-2(3.5)^2=24.5\,\mathrm{kN\,m}$. At $C$ the shear stays at $-2\,\mathrm{kN}$ as its slope changes. At $D$ it drops by $8\,\mathrm{kN}$. The moment is continuous at both sections. Check the last two areas using $M(B)=24-2(2)-10(2)=0$.`,
+    marks: [0,3.5,4,6,8],
+  },
+];
+const levels = ['Unaided', 'After a hint', 'After the solution', 'Still practising'];
+const { member, force, muted } = courseColors;
+function diagrams(index: number) {
+  const segments = transferBeams[index].intervals;
+  const x = (value:number) => 45 + value * 405 / segments[segments.length-1].end;
+  const v = (value:number) => 59 - 3.5 * value;
+  const m = (value:number) => 179 - (index === 1 ? 6 : 2) * value;
+  let shear = '';
+  let moment = '';
+  for (const segment of segments) {
+    const end = endActions(segment);
+    const { start, end: limit } = segment;
+    shear += `${shear ? 'L' : 'M'}${x(start)} ${v(segment.shear)}L${x(limit)} ${v(end.shear)}`;
+    const control = segment.moment + segment.shear * (limit - start) / 2;
+    moment += `M${x(start)} ${m(segment.moment)}Q${x((start+limit)/2)} ${m(control)} ${x(limit)} ${m(end.moment)}`;
+  }
+  return { shear, moment, x };
+}
+---
+<div id="transfer">
+  <h3>Three new beams</h3>
+  <p>For each beam, draw the free bodies and sketch both diagrams before checking your work. Measure <Formula tex="x" /> from <Formula tex="A" /> in metres. Use <Formula tex={String.raw`\mathrm{kN}`} /> for forces and <Formula tex={String.raw`\mathrm{kN\,m}`} /> for moments. All loads act vertically, so <Formula tex={String.raw`\sum F_x=0`} /> gives <Formula tex="N=0" />.</p>
+  <p class="small">Record separately how you obtained the values and how you explained the diagrams. Your choices last until you reset or reload this page.</p>
+  {tasks.map((task, index) => {
+    const { shear, moment, x } = diagrams(index);
+    return <article data-transfer>
+      <h4>{index+1} · {task.title}</h4>
+      <WeekFourFigure name={transferBeams[index].name} />
+      <p><CourseProse text={task.question} /></p>
+      <details class="derivation"><summary>Hint</summary><p><CourseProse text={task.hint} /></p></details>
+      <details class="derivation" data-solution>
+        <summary>Worked solution</summary>
+        {task.whole.length > 0 && <BeamBalances rows={task.whole} />}
+        <p><CourseProse text={task.segment} /></p>
+        {index === 2 ? ['0<x<4','4<x<6','6<x<8'].map((interval, i) => (
+          <div><Formula tex={interval} /><BeamBalances rows={task.cuts.slice(2*i, 2*i+2)} /></div>
+        )) : <BeamBalances rows={task.cuts} />}
+        <svg viewBox="0 0 500 262" fill="none" role="img" aria-label={task.title + '. Signed shear and moment diagrams. Positive moment is above the axis.'}>
+          {task.marks.map(value => (
+            <path d={`M${x(value)} 5V233`} stroke={muted} opacity=".65" stroke-dasharray="4 4"/>
+          ))}
+          <path d="M40 59H456 M40 179H456" stroke={muted} stroke-width="1.5"/>
+          <path d={shear} stroke={member} stroke-width="3"/>
+          <path d={moment} stroke={force} stroke-width="3"/>
+          <g fill={member} font-size="17" text-anchor="middle">
+            <text x="17" y="65" font-style="italic">V</text><text x="17" y="185" font-style="italic">M</text>
+            {task.marks.map(value => <text x={x(value)} y="251">{value}</text>)}
+            <text x="478" y="251" font-style="italic">x</text>
+          </g>
+        </svg>
+        <p><CourseProse text={task.reason} /></p>
+      </details>
+      {['Calculation','Explanation'].map(label => (
+        <fieldset><legend>{label}</legend>
+          {levels.map(level => <button type="button" aria-pressed="false">{level}</button>)}
+        </fieldset>
+      ))}
+    </article>;
+  })}
+  <button type="button" data-clear>Reset self-checks</button>
+</div>
+<style>
+  #transfer { scroll-margin-top:6rem; }
+  [data-transfer] { margin-block:1rem 2rem; padding-top:.5rem; border-top:1px solid var(--line); }
+  [data-transfer] svg { display:block; width:min(100%,32rem); margin:auto; }
+  @container chapter (min-width:39rem) {
+    fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; }
+    legend { float:left; width:7rem; }
+  }
+  fieldset { border:none; margin:.9rem 0; padding:0; min-width:0; }
+  legend { font:600 .95rem var(--font-ui); padding:0; }
+  button { background:var(--surface); border:1px solid var(--line); border-radius:.25rem; padding:.45rem .6rem; margin:.35rem .25rem 0 0; font:500 .9rem var(--font-ui); color:var(--accent); }
+  button:hover { border-color:var(--accent); }
+  button[aria-pressed=true] { background:var(--accent); color:var(--surface); }
+  @media print { fieldset, button { display:none; } }
+</style>
+<script>
+  for (const group of document.querySelectorAll('#transfer fieldset')) {
+    const choices = group.querySelectorAll('button');
+    choices.forEach(button => button.onclick = () => {
+      choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+    });
+  }
+  document.querySelector('#transfer [data-clear]')!.addEventListener('click', () => {
+    document.querySelectorAll('#transfer fieldset button').forEach(button => button.setAttribute('aria-pressed','false'));
+  });
+</script>

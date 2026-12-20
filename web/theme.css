@@ -3,6 +3,11 @@
 @font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 600; font-display: swap; src: url('source-sans-3-semibold.ttf') format('truetype'); }
 @font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 700; font-display: swap; src: url('source-sans-3-bold.ttf') format('truetype'); }
 :root {
+    /* CV2011 handout palette for the HTML and SVG layers. See symbols.ts. */
+    --figure-member: #16334A;
+    --figure-force: #2F6F73;
+    --figure-reaction: #C9A227;
+    --figure-muted: #657177;
     --font-ui: 'Source Sans 3', 'Segoe UI', sans-serif;
     --font-math: KaTeX_Math, 'Times New Roman', serif;
     --font-math-roman: KaTeX_Main, 'Times New Roman', serif;
@@ -36,3 +41,14 @@
     color: var(--ink);
     background: var(--paper);
 }
+
+/* All interactive diagrams use the same structural notation. */
+svg .svg-variable { font-family:var(--font-math); font-style:italic; }
+svg .beam-stroke { stroke:var(--figure-member); stroke-width:3; fill:none; }
+svg .support-stroke { stroke:var(--figure-member); stroke-width:1.6; fill:none; }
+svg .axis-stroke, svg .dimension-stroke { stroke:var(--figure-muted); stroke-width:1; fill:none; }
+svg .section-line { stroke:var(--figure-muted); stroke-dasharray:5 4; stroke-width:1.5; }
+svg .section-dot { fill:var(--figure-reaction); }
+svg .moment-fill, svg .shear-fill { stroke:currentColor; stroke-width:1.8; fill:currentColor; fill-opacity:.1; }
+svg .moment-fill { color:var(--figure-force); }
+svg .shear-fill { color:var(--figure-member); }

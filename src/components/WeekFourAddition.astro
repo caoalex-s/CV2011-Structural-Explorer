@@ -1,0 +1,196 @@
+---
+import Formula from './Math.astro';
+import { courseStatics } from '../../web/course-statics';
+import { courseColors, forceSymbol, supportShape } from '../../web/symbols';
+import { beamStations, type WorkshopCase } from '../../web/week04-workshop';
+import type { Load } from '../../web/engine';
+
+interface Props { beam: WorkshopCase; }
+const { beam } = Astro.props;
+const model = beam.create();
+const stations = beamStations(model);
+const length = model.nodes[1].x;
+const overhang = stations.some(point => point.name === 'B');
+const intervals = length * 10;
+const initial = Math.round(beam.station * intervals);
+const x = (t: number) => 24 + 192 * t;
+const { member, muted, force } = courseColors;
+const fields = ['V', 'M'] as const;
+const colour = { V: member, M: force };
+const signed = (value: number) => {
+  const rounded = Number(value.toFixed(2));
+  return rounded > 0 ? '+' + rounded : String(rounded);
+};
+
+// Keep both limits at a force or roller. Drawing these at the same abscissa
+// preserves the vertical jump even when the slider moves in 0.1 m steps.
+function response(loads: Load[]) {
+  const current = { ...model, loads };
+  const stations = Array.from({length: intervals + 1}, (_, i) => {
+    const t = i / intervals;
+    const left = courseStatics(current, 'AB', t, 'left')!;
+    const right = courseStatics(current, 'AB', t, 'right')!;
+    const jump = Math.abs(left.V - right.V) > 1e-8;
+    return {
+      x: x(t), V: jump ? [left.V, right.V] : [right.V], M: [right.M],
+      values: [jump ? signed(left.V) + ' / ' + signed(right.V) : signed(right.V), signed(right.M)],
+    };
+  });
+  return { loads, stations };
+}
+const rows = [...model.loads.map(load => response([load])), response(model.loads)];
+const maxOrdinate = (field: typeof fields[number]) =>
+  Math.max(...rows.flatMap(row => row.stations.flatMap(station => station[field].map(Math.abs))));
+const scale = { V: 35 / maxOrdinate('V'), M: 35 / maxOrdinate('M') };
+const points = (row: typeof rows[number], field: typeof fields[number]) =>
+  row.stations.flatMap(station => station[field].map(value =>
+    `${station.x.toFixed(2)},${(44 - scale[field] * value).toFixed(2)}`)).join(' ');
+
+function loadLabel(load: Load) {
+  if (load.kind === 'force') {
+    const direction = load.fy > 0 ? '\\uparrow' : '\\downarrow';
+    return String.raw`${Math.abs(load.fy)}\,\mathrm{kN}\,${direction}`;
+  }
+  const intensity = load.fy === load.qEnd ? String(-load.fy) : String.raw`${-load.fy}\to${-load.qEnd}`;
+  return String.raw`${intensity}\,\mathrm{kN/m}`;
+}
+// The distributed components here share their loaded interval. Sum their
+// intensities before drawing the combined profile on that interval.
+function profile(loads: Load[]) {
+  const lines = loads.filter(load => load.kind === 'distributed');
+  if (!lines.length) return;
+  const { t, end } = lines[0];
+  const startQ = -lines.reduce((sum, line) => sum + line.fy, 0);
+  const endQ = -lines.reduce((sum, line) => sum + line.qEnd, 0);
+  const height = 34 / Math.max(startQ, endQ);
+  const count = Math.round(12 * (end - t));
+  const arrows = Array.from({ length: count + 1 }, (_, i) => {
+    const at = t + (end - t) * i / count;
+    const size = height * (startQ + (endQ - startQ) * i / count);
+    if (size < 1 || loads.some(load => load.kind === 'force' && Math.abs(load.t - at) < 0.03)) return '';
+    const factor = Math.min(1, size / 11);
+    return `<g transform="translate(${x(at)} 49) scale(${factor})">${forceSymbol(0,0,0,-1,force,'',size / factor,0)}</g>`;
+  });
+  return `<path d="M${x(t)} ${49 - startQ * height} L${x(end)} ${49 - endQ * height}" stroke="${force}" stroke-width="2"/>` + arrows.join('');
+}
+---
+<figure class="addition" data-beam={beam.sandbox.id}>
+  <figcaption>Load contributions</figcaption>
+  {beam.sandbox.id === 'week04-trapezoid' && <div class="unsplit" hidden>
+    <svg viewBox="0 0 240 86" fill="none" role="img" aria-label="Cantilever with a downward load increasing from 2 at the wall to 8 kilonewtons per metre at the tip">
+      <path d="M24 52H216" stroke={member} stroke-width="4"/>
+      <g transform="translate(24 52)" stroke={member} stroke-width="2" set:html={supportShape('fixed')} />
+      <g set:html={profile(model.loads)} />
+      <g fill={member} text-anchor="middle" font-size="14">
+        <text x="24" y="23">2</text><text x="230" y="18">8</text>
+        <text x="35" y="70" font-style="italic">A</text><text x="216" y="70" font-style="italic">B</text>
+      </g>
+    </svg>
+    <button type="button">Show components</button>
+  </div>}
+  <label><span>Distance <Formula tex="x" /> from <Formula tex="A" /></span>
+    <input type="range" min="0" max={intervals} step="1" value={initial} />
+    <output><Formula tex={String.raw`${initial / 10}\,\mathrm{m}`} /></output>
+  </label>
+  <div class="comparison-scroll">
+    <div class="columns headers"><span>Load</span><span><Formula tex={String.raw`V\;(\mathrm{kN})`} /></span><span><Formula tex={String.raw`M\;(\mathrm{kN\,m})`} /></span></div>
+    {rows.map((row, index) => (
+      <div class:list={['columns', { total: index === rows.length - 1 }]} data-values={JSON.stringify(row.stations.map(p => p.values))}>
+        <div>
+          <svg viewBox="0 0 240 88" fill="none" aria-hidden="true">
+            <path class="station" transform={`translate(${x(beam.station)} 0)`} d="M0 2V86" stroke={muted} stroke-width="1.7" stroke-dasharray="5 4" />
+            <path d="M24 52H216" stroke={member} stroke-width="4"/>
+            {model.supports.map(support => <g transform={`translate(${x(support.t)} 52) scale(.84)`} stroke={member} stroke-width="2.4" set:html={supportShape(support.kind)} />)}
+            <g set:html={profile(row.loads) ?? ''} />
+            {row.loads.filter(load => load.kind === 'force').map(load =>
+              <g data-point-load={load.id} set:html={forceSymbol(x(load.t),52,0,load.fy,force,'',45,4,load.fy > 0)} />)}
+            <g fill={member} font-size="19" font-style="italic" text-anchor="middle">
+              <text x="10" y="42">A</text>
+              {stations.map(({ name, t }) => <text x={x(t) + 10} y={name === 'B' ? 42 : 77}>{name}</text>)}
+              <text x="230" y="42">{overhang ? 'D' : 'B'}</text>
+            </g>
+          </svg>
+          <span>{row.loads.length === 1 ? <Formula tex={loadLabel(row.loads[0])} /> : 'Combined'}</span>
+        </div>
+        {fields.map((field, i) => (
+          <div>
+            <svg viewBox="0 0 240 88" fill="none" aria-hidden="true">
+              <path d="M14 44H226" stroke={muted} stroke-width="1.5" />
+              <polyline points={points(row, field)} stroke={colour[field]} stroke-width="3.3" stroke-linejoin="round" />
+              <path class="station" transform={`translate(${x(beam.station)} 0)`} d="M0 2V86" stroke={muted} stroke-width="2" stroke-dasharray="6 4" />
+            </svg>
+            <span data-reading><Formula tex={row.stations[initial].values[i]} /></span>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+  <button type="button" class="sum" aria-expanded="false" hidden>Show sum</button>
+  <p>The load sketches are schematic. Each column of response diagrams has a common scale. At the dashed cut, paired values give the left and right limits.</p>
+</figure>
+<style>
+  .addition { background:var(--surface); border-block:1px solid var(--line); margin:1rem 0; padding:.85rem clamp(.25rem,1vw,1rem); font:400 .96rem/1.4 var(--font-ui); }
+  .addition figcaption, .headers, .total { font-weight:600; }
+  .addition label { display:flex; gap:.34rem; align-items:center; margin:1rem auto; max-width:34rem; flex-wrap:wrap; }
+  .addition input { flex:1; min-width:4rem; width:auto; accent-color:var(--accent); }
+  .addition output { min-width:3.4rem; text-align:right; }
+  .columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; align-items:end; padding:.45rem 0; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  .columns svg { display:block; width:100%; margin:0 auto .2rem; }
+  .comparison-scroll { overflow-x:auto; }
+  :global(.figure-stage.zoomed) .columns { min-width:max(38rem, 150%); }
+  .total { background:var(--paper-deep); }
+  .addition p { color:var(--muted); margin:.65rem 0 0; font-size:.9rem; }
+  @media screen {
+    .addition button { border:1px solid var(--line); background:var(--surface); color:var(--accent); padding:.45rem .8rem; font:600 .95rem var(--font-ui); border-radius:.25rem; }
+    .addition button:hover { border-color:var(--accent); }
+    .unsplit { text-align:center; }
+    .unsplit svg { width:min(100%,23rem); display:block; margin:auto; }
+    .unsplit:not([hidden]) ~ *, .addition:has(.sum[aria-expanded=false]:not([hidden])) .total { display:none; }
+  }
+  @media print { .unsplit, .sum { display:none; } }
+  @media (max-width:520px) { .columns { font-size:.8rem; } }
+</style>
+<script>
+  import { math, measureUnits, quantity } from '../../web/math';
+  for (const figure of document.querySelectorAll<HTMLElement>('.addition')) {
+    const slider = figure.querySelector('input')!;
+    const sum = figure.querySelector<HTMLButtonElement>('.sum')!;
+    const unsplit = figure.querySelector<HTMLElement>('.unsplit');
+    if (unsplit) {
+      unsplit.hidden = false;
+      unsplit.querySelector('button')!.onclick = () => {
+        unsplit.hidden = true;
+        slider.focus({ preventScroll:true });
+      };
+    }
+    function showSum(expanded: boolean) {
+      sum.setAttribute('aria-expanded', String(expanded));
+      sum.textContent = expanded ? 'Hide sum' : 'Show sum';
+    }
+    sum.hidden = false;
+    sum.onclick = () => showSum(sum.getAttribute('aria-expanded') !== 'true');
+    const solution = figure.closest('.case-content')!.querySelector<HTMLDetailsElement>('[data-solution]')!;
+    solution.addEventListener('toggle', () => {
+      if (!solution.open) return;
+      if (unsplit) unsplit.hidden = true;
+      showSum(true);
+    });
+    const rows = [...figure.querySelectorAll<HTMLElement>('[data-values]')].map(row => ({
+      values: JSON.parse(row.dataset.values!) as string[][],
+      cells: row.querySelectorAll('[data-reading]'),
+      cuts: row.querySelectorAll('.station'),
+    }));
+    function readCut() {
+      const index = slider.valueAsNumber;
+      const distance = index / 10 + ' m';
+      figure.querySelector('output')!.innerHTML = math(quantity(String(index / 10), measureUnits.length));
+      slider.setAttribute('aria-valuetext', distance);
+      for (const row of rows) {
+        row.cells.forEach((cell, i) => cell.innerHTML = math(row.values[index][i]));
+        row.cuts.forEach(cut => cut.setAttribute('transform', `translate(${24 + 192 * index / Number(slider.max)} 0)`));
+      }
+    }
+    slider.addEventListener('input', readCut);
+    readCut();
+  }
+</script>

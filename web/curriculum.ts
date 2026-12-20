@@ -1,10 +1,13 @@
 /** The AY 2026–27 course outline sets the teaching order. Examples use the
  * lecture and tutorial methods and the Explorer's internal-force convention. */
+import { balance, check, type Balance } from './beam-equilibrium.js';
+import { week04WorkshopCases, rollerExample } from './week04-workshop.js';
+
 export interface WorkedExample {
     title: string;
     problem: string;
-    steps: { title: string; text: string; equations?: string[] }[];
-    sandbox: { id: string; task: string; exercise?: 'ideal-planar-truss' | 'week04-truss-sections' };
+    steps: { title: string; text: string; balances?: Balance[]; equations?: string[] }[];
+    sandbox: { id: string; task: string; anchor?: string; exercise?: 'ideal-planar-truss' | 'week04-truss-sections' };
 }
 
 interface CourseWeek {
@@ -19,7 +22,7 @@ interface CourseWeek {
 const beamActivity = { label: 'Explore beam reactions and diagrams', path: 'learn/beam-basics/' };
 const beamCut = { label: 'Practise at a point load', path: '?exercise=simple-beams' };
 const joints = { label: 'Build and analyse an ideal truss', path: '?exercise=ideal-planar-truss' };
-const sections = { label: 'Try the Week 4 truss section', path: '?exercise=week04-truss-sections' };
+const sections = { label: 'Try the method of sections', path: '?exercise=week04-truss-sections' };
 
 export const curriculum: CourseWeek[] = [
     {
@@ -58,10 +61,10 @@ export const curriculum: CourseWeek[] = [
         }],
     },
     {
-        week: 3, title: 'Planar trusses and the method of joints',
-        methods: 'Check the truss geometry and solve one joint at a time.',
+        week: 3, title: 'Planar trusses, joints and sections',
+        methods: 'Use joint equilibrium and the method of sections to find member forces.',
         source: 'Week 3 lecture on truss stability, determinacy, and the method of joints.',
-        activities: [joints],
+        activities: [joints, sections],
         examples: [{
             title: 'Forces in a three-member triangular truss',
             sandbox: { id: 'triangle-truss', exercise: 'ideal-planar-truss', task: 'Edit the load at C, then use the free bodies of joints A and B to find the bar forces.' },
@@ -81,17 +84,10 @@ export const curriculum: CourseWeek[] = [
                 { title: 'Resolve forces perpendicular to the two collinear bars', text: String.raw`Only $DC$ has a vertical component. If it makes a nonzero angle $\alpha$ with the horizontal, joint equilibrium requires $F_{DC}\sin\alpha=0$. Therefore $F_{DC}=0$ for this load case.` },
                 { title: 'Keep the member in the structural model', text: 'The zero result follows from equilibrium at this joint under its current loads. A load at the joint or another connected member could change the result.' },
             ],
-        }],
-    },
-    {
-        week: 4, title: 'Truss sections and beam internal forces',
-        methods: 'Choose a useful cut and use equilibrium with the course sign convention.',
-        source: 'Week 4 lecture on the method of sections and beam internal-force signs.',
-        activities: [sections, beamCut],
-        examples: [{
+        }, {
             title: 'Start with sections and continue at a joint',
             sandbox: { id: 'truss-section', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
-            problem: String.raw`Use the Week 4 truss drawing in the linked activity. The downward load at $A$ is $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
+            problem: String.raw`Use the truss drawing in the linked activity. The downward load at $A$ is $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
             steps: [
                 { title: 'Keep the section with the fewest unknowns', text: String.raw`Cut through $BC$, $GC$, and $GF$ and retain joints $A$, $B$, and $G$. Neither support is on this free body. Assume the three cut members are in tension. The lines of action of $GC$ and $GF$ pass through $G$.` },
                 { title: 'Solve one cut force at a time', text: String.raw`Take counterclockwise moments about $G$. Use vertical equilibrium for $GC$, followed by horizontal equilibrium for $GF$. Forces are in kilonewtons and lever arms are in metres.`,
@@ -100,17 +96,34 @@ export const curriculum: CourseWeek[] = [
                         String.raw`\sum F_x=0:\quad F_{BC}+F_{GC}/\sqrt2+F_{GF}=0,\qquad F_{GF}=-2\,\mathrm{kN}.`] },
                 { title: 'Use joint equilibrium for the next member', text: String.raw`Isolate joint $G$. Forces in $AG$ and $GF$ are horizontal. The upward component of the known force in $GC$ is $1\,\mathrm{kN}$. Vertical equilibrium gives $F_{BG}=-1\,\mathrm{kN}$, indicating compression. When a proposed section exposes too many unknowns, joint equilibrium can also be used before cutting to determine one of the forces.` },
             ],
-        }, {
+        }],
+    },
+    {
+        week: 4, title: 'Beam internal forces and diagrams',
+        methods: 'Cut a beam to find the internal forces, combine load cases, and relate the diagrams to the deflected shape.',
+        source: 'Beam internal forces and diagrams.',
+        activities: [beamCut],
+        examples: [{
             title: 'The two limits at a point load',
-            sandbox: { id: 'beam-internal-forces', task: 'Keep the cut at midspan and change the cut face. Compare the signed shear force and bending moment.' },
+            sandbox: { id: 'beam-internal-forces', anchor: 'example-2', task: 'At midspan, compare the left and right limits of the shear force $V$ and bending moment $M$.' },
             problem: String.raw`An $8\,\mathrm m$ simply supported beam carries a central downward force of $20\,\mathrm{kN}$. Find the signed normal force $N$, shear force $V$, and bending moment $M$ immediately to either side of the load.`,
             steps: [
-                { title: 'Find the reactions and mark the cut', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, positive $N$ points right, positive $V$ points down, and positive $M$ is counterclockwise.` },
-                { title: 'Balance the two free bodies at the same station', text: String.raw`Retain the load only for the limit just to its right. Horizontal equilibrium gives $N=0$ in both cases. The right-hand limit includes the load in vertical equilibrium, but the load has a zero moment arm about the cut.`,
-                    equations: [String.raw`V^-=10\,\mathrm{kN},\qquad V^+=10-20=-10\,\mathrm{kN}.`,
-                        String.raw`M^-=M^+=10(4)=40\,\mathrm{kN\,m}.`] },
+                { title: 'Support reactions', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, the positive normal force $N$ acts to the right, the positive shear force $V$ acts downwards, and the positive bending moment $M$ acts counterclockwise.`,
+                    balances: [
+                      balance('F_x', 'A_x'),
+                      balance('M_A', '8B_y-20(4)', String.raw`B_y=10\,\mathrm{kN}`),
+                      balance('F_y', 'A_y+10-20', String.raw`A_y=10\,\mathrm{kN}`),
+                      check('M_B', '20(4)-10(8)'),
+                    ] },
+                { title: 'One-sided limits', text: String.raw`Horizontal equilibrium gives a normal force $N=0$ on both sides of the load. The retained left segment includes the force only for the section immediately to its right. The shear force $V$ therefore decreases by $20\,\mathrm{kN}$. The bending moment $M$ remains continuous because the lever arm tends to zero.`,
+                    balances: [
+                      balance('F_x', 'N'),
+                      balance('F_y', '10-V^-', String.raw`V^-=10\,\mathrm{kN}`),
+                      balance('F_y', '10-20-V^+', String.raw`V^+=-10\,\mathrm{kN}`),
+                      balance('M_cut', 'M-10(4)', String.raw`M^-=M^+=40\,\mathrm{kN\,m}`),
+                    ] },
             ],
-        }],
+        }, ...week04WorkshopCases, rollerExample],
     },
     {
         week: 5, title: 'Beam shear and moment functions',

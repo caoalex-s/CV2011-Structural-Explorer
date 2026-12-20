@@ -1,0 +1,165 @@
+---
+import { shapeCases as cases, shapeAt } from '../../web/beam-shapes';
+import Formula from './Math.astro';
+import { courseColors, forceSymbol, momentSymbol } from '../../web/symbols';
+
+// Unit interval with V(0) = 1 and M(0) = 0. Both response columns use
+// fixed scales. At a discontinuity include both limits at the same x.
+const { force, member, muted } = courseColors;
+function curves(row: typeof cases[number]) {
+  const shear: string[] = [];
+  const moment: string[] = [];
+  for (let i = 0; i <= 80; i++) {
+    const x = i / 80;
+    const sides = i === 40 && (row.point || row.couple) ? ['left', 'right'] as const : ['right'] as const;
+    for (const side of sides) {
+      const value = shapeAt(row, x, side);
+      shear.push((10 + 160 * x) + ',' + (29 - 19 * value.shear).toFixed(2));
+      moment.push((10 + 160 * x) + ',' + (67 - 40 * value.moment).toFixed(2));
+    }
+  }
+  return [shear.join(' '), moment.join(' ')];
+}
+function loading(row: typeof cases[number]) {
+  if (row.point) return forceSymbol(90, 57, 0, -1, force, '', 48, 0);
+  if (row.couple) return momentSymbol(90, 40, -1, force, '', 23);
+  if (!row.intensity) return '';
+  const height = 8 * row.intensity;
+  const triangular = row.triangular;
+  const arrows = Array.from({ length: 9 }, (_, i) => {
+    const size = triangular ? height * i / 8 : height;
+    const scale = Math.min(1, size / 16);
+    if (!size) return '';
+    return `<g transform="translate(${10 + 20 * i} 57) scale(${scale})">${forceSymbol(0, 0, 0, -1, force, '', size / scale, 0)}</g>`;
+  });
+  return `<path d="M10 ${triangular ? 57 : 57 - height}L170 ${57 - height}" stroke="${force}" stroke-width="2"/>` + arrows.join('');
+}
+const loadLabels = [
+  'q=0', String.raw`q=2\,\mathrm{kN/m}`, String.raw`q=6x\,\mathrm{kN/m}`,
+  String.raw`P=2\,\mathrm{kN}`, String.raw`C=0.5\,\mathrm{kN\,m}`,
+];
+---
+<div class="construction">
+  <div class="shape-tools" hidden>
+    <label>Cut <output></output><input type="range" min="0" max="100" value="25" aria-label="Cut position along the five segments" /></label>
+    <button type="button" data-all>Show all</button><button type="button" data-reset>Start again</button>
+  </div>
+  <div class="week-four-table shape-comparison">
+    <table>
+      <caption>Diagram shapes over a beam segment</caption>
+      <thead><tr><th scope="col">Loading</th><th scope="col">Shear <Formula tex="V" /></th><th scope="col">Moment <Formula tex="M" /></th></tr></thead>
+      <tbody>
+        {cases.map((row, index) => (
+          <tr>
+            <th scope="row">
+              <svg viewBox="0 0 180 76" aria-hidden="true" fill="none">
+                <path d={row.couple ? 'M10 40H170' : 'M10 57H170'} stroke={member} stroke-width="3" />
+                <g set:html={loading(row)} />
+                <path class="cursor" d="M0 2V74" />
+              </svg>
+              {row.load}<br /><Formula tex={loadLabels[index]} />
+            </th>
+            {curves(row).map((points, i) => (
+              <td>
+                <button type="button" hidden aria-label={'Show ' + (i ? 'moment' : 'shear') + ' for ' + row.load.toLowerCase()}>Show {i ? 'moment' : 'shear'}</button>
+                <div class="response">
+                  <svg viewBox="0 0 180 76" aria-hidden="true" fill="none">
+                    <path d={i ? 'M4 67H176' : 'M4 29H176'} stroke={muted} stroke-width="1.5" />
+                    {(row.point || row.couple) && <path d="M90 2V74" stroke={muted} stroke-dasharray="4 4" />}
+                    <polyline points={points} stroke={i ? force : member} stroke-width="3.5" stroke-linejoin="round" />
+                    <path class="cursor" d="M0 2V74" />
+                    <g class="local-slope"></g>
+                  </svg>
+                  {i ? row.moment : row.shear}
+                  <output></output>
+                </div>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Read shear in <Formula tex={String.raw`\mathrm{kN}`} /> and moment in <Formula tex={String.raw`\mathrm{kN\,m}`} />. The dots mark the values at the cut. The short gold lines show the slopes on either side of the cut. At a jump, read the left limit first.</p>
+</div>
+<style>
+  .shape-comparison table { table-layout:fixed; font:400 .94rem/1.3 var(--font-ui); }
+  .construction .shape-comparison :is(th,td) { text-align:center; vertical-align:middle; padding:.55rem .25rem; }
+  .shape-comparison svg { display:block; width:100%; max-width:14rem; margin:0 auto .25rem; }
+  .cursor { stroke:var(--muted); stroke-dasharray:4 3; stroke-width:1.6; }
+  .construction output { display:block; min-height:1.45em; }
+  .shape-tools:not([hidden]), .shape-tools label { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+  .shape-tools label { flex:1 1 14rem; font:.95rem var(--font-ui); }
+  .shape-tools input { flex:1; width:7rem; accent-color:var(--accent); }
+  .construction button { padding:.4rem .55rem; min-height:2.3rem; font:600 .9rem var(--font-ui); background:var(--surface); color:var(--accent); border:1px solid var(--line); border-radius:.25rem; }
+  .construction button[hidden] { display:none; }
+  .construction button:hover { border-color:var(--accent); }
+  .construction button:disabled { opacity:.55; cursor:default; }
+  @container chapter (max-width:28rem) {
+    .shape-tools label { flex-basis:100%; }
+    .shape-comparison table,.construction button { font-size:.8rem; }
+    .shape-comparison button { padding:.35rem .1rem; max-width:100%; }
+  }
+  @media print {
+    .shape-tools, .cursor, .local-slope, .construction button, .construction output { display:none !important; }
+    .response[hidden] { display:block !important; }
+  }
+</style>
+<script>
+  import { courseColors } from '../../web/symbols';
+  import { shapeCases, shapeAt } from '../../web/beam-shapes';
+  import { math } from '../../web/math';
+  for (const panel of document.querySelectorAll<HTMLElement>('.construction')) {
+    const slider = panel.querySelector('input')!;
+    const rows = [...panel.querySelectorAll('tbody tr')];
+    panel.querySelector<HTMLElement>('.shape-tools')!.hidden = false;
+    function setStage(row: Element, count: number) {
+      row.querySelectorAll<HTMLButtonElement>('td button').forEach((button, i) => {
+        button.hidden = i < count;
+        button.disabled = i > count;
+        button.parentElement!.querySelector<HTMLElement>('.response')!.hidden = i >= count;
+      });
+    }
+    function move() {
+      const x = slider.valueAsNumber / 100;
+      panel.querySelector('output')!.innerHTML = math(String.raw`x=${x.toFixed(2)}\,\mathrm{m}`);
+      slider.setAttribute('aria-valuetext', x + ' metres');
+      rows.forEach((tr, index) => {
+        const row = shapeCases[index];
+        const atJump = x === .5 && (row.point || row.couple);
+        const values = atJump ? [shapeAt(row, x, 'left'), shapeAt(row, x)] : [shapeAt(row, x)];
+        const cx = 10 + 160 * x;
+        tr.querySelectorAll('.cursor').forEach(line => line.setAttribute('transform', `translate(${cx} 0)`));
+        tr.querySelectorAll('td').forEach((td, field) => {
+          const readings = values.map(value => field ? value.moment : value.shear);
+          const label = readings.map(v => String(Number(v.toFixed(3))));
+          td.querySelector('output')!.innerHTML = math([...new Set(label)].join(String.raw`,\;`));
+          // Different one-sided tangents at a point load. Never bridge the jump.
+          td.querySelector('.local-slope')!.innerHTML = values.map((value, i) => {
+            const cy = field ? 67 - 40 * value.moment : 29 - 19 * value.shear;
+            const slope = field ? -40 * value.shear / 160 : 19 * value.q / 160;
+            const left = Math.min(19, cx - 10, (row.point || row.couple) && (x > .5 || (atJump && i === 1)) ? cx - 90 : Infinity);
+            const right = Math.min(19, 170 - cx, (row.point || row.couple) && (x < .5 || (atJump && i === 0)) ? 90 - cx : Infinity);
+            return `<g transform="translate(${cx} ${cy})"><path d="M${-left} ${-left*slope}L${right} ${right*slope}" stroke="${courseColors.reaction}" stroke-width="2.5"/><circle r="4" fill="${courseColors.reaction}"/></g>`;
+          }).join('');
+        });
+      });
+    }
+    rows.forEach(row => {
+      setStage(row, 0);
+      row.querySelectorAll('td button').forEach((button, i) => button.addEventListener('click', () => {
+        setStage(row, i + 1);
+        const next = row.querySelector<HTMLButtonElement>('button:not([hidden])');
+        next?.focus({ preventScroll:true });
+      }));
+    });
+    panel.querySelector('[data-all]')!.addEventListener('click', () => rows.forEach(row => setStage(row, 2)));
+    panel.querySelector('[data-reset]')!.addEventListener('click', () => {
+      rows.forEach(row => setStage(row, 0));
+      slider.value = '25';
+      move();
+    });
+    slider.addEventListener('input', move);
+    move();
+  }
+</script>

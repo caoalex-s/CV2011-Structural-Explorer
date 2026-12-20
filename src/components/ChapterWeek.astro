@@ -1,0 +1,218 @@
+---
+interface Props {
+  week: number;
+  title: string;
+  chapters: [string, string][];
+  groups?: Record<string, string>;
+}
+const { week, title, chapters, groups = {} } = Astro.props;
+const weekName = 'Week ' + String(week).padStart(2, '0');
+const base = import.meta.env.BASE_URL;
+---
+<div class="unit-shell chapter-week" data-week={week}>
+  <aside class="unit-nav" aria-label="In this week">
+    <a class="back-link" href={base + 'learn/#week-' + week}>← Contents</a>
+    {week === 4 && <a class="back-link practice-return" hidden></a>}
+    <button class="chapter-toggle" aria-expanded="false" aria-controls="chapter-list" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" stroke="currentColor" stroke-width="1.5">
+        <path d="M1 4h2m3 0h11M1 9h2m3 0h11M1 14h2m3 0h11" />
+      </svg>
+      {weekName} sections
+    </button>
+    <p class="eyebrow">{weekName}</p>
+    <h1>{title}</h1>
+    <nav id="chapter-list" aria-label={weekName + ' sections'}>
+      {chapters.map(([anchor, label], index) => (
+        <>
+        {groups[anchor] && <strong class="chapter-group">{groups[anchor]}</strong>}
+        <a href={'#' + anchor} title={label}><span>{week}.{index + 1}</span> <span class="chapter-label">{label}</span></a>
+        </>
+      ))}
+    </nav>
+    {Astro.slots.has('intro') && <div class="study-note"><slot name="intro" /></div>}
+  </aside>
+  <article class="unit-content course-worked">
+    <nav class="reading-trail" aria-label="Breadcrumb" hidden>
+      <a href={base + 'learn/'}>Course</a><span aria-hidden="true">/</span>
+      <a href={base + 'learn/#week-' + week}>{weekName}</a><span aria-hidden="true">/</span>
+      <span aria-current="page"></span>
+    </nav>
+    <slot />
+    <nav class="next-actions actions" aria-label="Previous and next lesson">
+      {week === 1 ? <a class="text-link" href={base + 'learn/'}>← Course map</a> :
+        <a class="text-link" href={base + 'learn/week-' + (week - 1) + '/'}>← Week {week - 1}</a>}
+      <a class="text-link" href={base + 'learn/week-' + (week + 1) + '/'}>Week {week + 1} →</a>
+    </nav>
+  </article>
+</div>
+
+<script>
+  // Keep ordinary links for bookmarks, Sandbox returns, printing and offline reading.
+  const root = document.querySelector<HTMLElement>('.chapter-week')!;
+  const links = [...root.querySelectorAll<HTMLAnchorElement>('.unit-nav nav a')];
+  const chapters = links.map(link => document.getElementById(link.hash.slice(1))!);
+  const pager = root.querySelector<HTMLElement>('.next-actions')!;
+  const [previousWeek, nextWeek] = [...pager.querySelectorAll('a')];
+
+  const toggle = root.querySelector<HTMLButtonElement>('.chapter-toggle')!;
+  const sidebar = root.querySelector<HTMLElement>('.unit-nav')!;
+  const trail = root.querySelector<HTMLElement>('.reading-trail')!;
+  toggle.hidden = false;
+  trail.hidden = false;
+  const readingLink = document.createElement('a');
+  readingLink.className = 'reading-link';
+  readingLink.textContent = 'Reading ↓';
+  readingLink.setAttribute('aria-label', 'Optional reading for this section');
+  trail.append(readingLink);
+  function menu(open: boolean) {
+    toggle.setAttribute('aria-expanded', String(open));
+    sidebar.classList.toggle('show-list', open);
+  }
+  toggle.addEventListener('click', () => menu(!sidebar.classList.contains('show-list')));
+  document.addEventListener('click', event => {
+    if (!toggle.contains(event.target as Node)) menu(false);
+  });
+  sidebar.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      menu(false);
+      toggle.focus();
+    }
+  });
+  sidebar.addEventListener('focusout', event => {
+    if (!sidebar.contains(event.relatedTarget as Node | null)) menu(false);
+  });
+
+  // Keep the original worked-example and tutorial bookmarks after moving lessons.
+  const moved: Record<string, string> = {
+    '1#truss-introduction': '../week-2/#truss-introduction',
+    '2#example-1': '../week-1/#beam-equilibrium',
+    '3#example-1': '../week-2/#method-of-joints',
+    '4#example-1': '../week-3/#example-3',
+    '3#tutorial-04': '#section-practice',
+    '4#tutorial-04': '../week-3/#example-3',
+    '4#worksheet': '#internal-actions',
+  };
+  // Preserve bookmarks to individual practice questions as well as their headings.
+  for (const [oldId, newId] of [['1#tutorial-01', '#reaction-practice'], ['4#tutorial-05', '#cut-practice']]) {
+    moved[oldId] = newId;
+    for (let i = 1; i <= 8; i++) moved[oldId + '-q' + i] = newId + '-q' + i;
+  }
+
+  // Keep the actions in one place when a long solution opens. Native details
+  // still work without JavaScript and keep the mechanism controls in sync.
+  for (const group of root.querySelectorAll<HTMLElement>('.study-actions')) {
+    const panels = [...group.querySelectorAll<HTMLDetailsElement>(':scope > details')];
+    const row = document.createElement('div');
+    row.className = 'study-toolbar';
+    const caseId = group.closest('.case-content')!.id;
+    panels.forEach((panel, index) => {
+      const summary = panel.querySelector('summary')!;
+      const button = document.createElement('button');
+      button.type = 'button';
+      panel.id = caseId + '-panel-' + index;
+      button.setAttribute('aria-controls', panel.id);
+      const updateButton = () => {
+        button.setAttribute('aria-expanded', String(panel.open));
+        button.textContent = panel.open && panel.hasAttribute('data-solution')
+          ? 'Hide worked solution' : summary.textContent;
+      };
+      updateButton();
+      button.addEventListener('click', () => {
+        const show = !panel.open;
+        for (const item of panels) item.open = show && item === panel;
+      });
+      panel.addEventListener('toggle', updateButton);
+      summary.hidden = true;
+      row.append(button);
+    });
+    row.append(group.querySelector(':scope > a')!);
+    group.prepend(row);
+  }
+
+  // Resolve the visible problem before following a practice or Sandbox link.
+  // With scripting disabled all examples are available in reading order.
+  function selectCases(target: HTMLElement | null) {
+    for (const study of root.querySelectorAll('[data-study]')) {
+      const picker = study.querySelector<HTMLElement>('.case-picker');
+      if (!picker) continue;
+      picker.hidden = false;
+      const cases = [...study.querySelectorAll<HTMLElement>('.case-content')];
+      const choices = picker.querySelectorAll('a');
+      const first = root.dataset.week !== '4' && target === study.closest('section');
+      const current = cases.find(item => !item.hidden);
+      const selected = cases.find(item => item.contains(target)) ?? (first ? cases[0] : current ?? cases[0]);
+      cases.forEach((item,i) => {
+        item.hidden = item !== selected;
+        if (item === selected) choices[i].setAttribute('aria-current','true');
+        else choices[i].removeAttribute('aria-current');
+      });
+    }
+  }
+  // While consulting a method, keep a direct route back to the originating question.
+  const practiceReturn = sidebar.querySelector<HTMLAnchorElement>('.practice-return');
+  function updatePracticeReturn(active: HTMLElement) {
+    if (!practiceReturn) return;
+    const question = root.querySelector<HTMLElement>('.practice-study .case-content:not([hidden])');
+    const method = question?.querySelector<HTMLAnchorElement>('.study-actions a');
+    const reference = method && document.getElementById(method.hash.slice(1));
+    const show = question && reference && active.contains(reference) && question.dataset.consulting === 'true';
+    practiceReturn.hidden = !show;
+    if (show) {
+      practiceReturn.href = '#' + question.id;
+      practiceReturn.textContent = '← Return to ' + question.querySelector('h4')!.textContent!.split(' · ')[0];
+    }
+    if (question && active.contains(question)) delete question.dataset.consulting;
+  }
+  root.querySelector('.practice-study')?.addEventListener('click', event => {
+    const link = (event.target as Element).closest('.study-actions a');
+    if (link) link.closest<HTMLElement>('.case-content')!.dataset.consulting = 'true';
+  });
+  function showChapter(event?: HashChangeEvent) {
+    const redirect = moved[root.dataset.week + location.hash];
+    if (redirect) {
+      location.replace(redirect);
+      return;
+    }
+    const target = document.getElementById(location.hash.slice(1));
+    selectCases(target);
+    const active = chapters.find(chapter => chapter.contains(target)) ?? chapters[0];
+    updatePracticeReturn(active);
+    const reading = active.querySelector<HTMLElement>('.book-reading');
+    readingLink.hidden = !reading;
+    if (reading) readingLink.href = '#' + reading.id;
+    const index = chapters.indexOf(active);
+    menu(false);
+    trail.querySelector('[aria-current]')!.textContent = 'Section ' + root.dataset.week + '.' + (index + 1);
+    for (const [i, chapter] of chapters.entries()) {
+      chapter.hidden = chapter !== active;
+      if (chapter === active) links[i].setAttribute('aria-current', 'step');
+      else links[i].removeAttribute('aria-current');
+    }
+    function pageLink(i: number, arrow: string) {
+      const link = document.createElement('a');
+      link.href = links[i].hash;
+      link.className = 'text-link';
+      const direction = document.createElement('small');
+      direction.textContent = arrow === '←' ? '← Previous section' : 'Next section →';
+      link.append(direction, links[i].text);
+      return link;
+    }
+    pager.replaceChildren(index ? pageLink(index - 1, '←') : previousWeek,
+      index < chapters.length - 1 ? pageLink(index + 1, '→') : nextWeek);
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    if (target?.id === 'example-2' && root.dataset.week === '4') target.querySelector('details')!.open = true;
+    if ((target && active.contains(target)) || (event && !location.hash)) {
+      const destination = target?.matches('.case-content') ?
+        (active.id === 'compound-beam' ? active : target.parentElement!) : (target ?? active);
+      destination.tabIndex = -1;
+      destination.focus({ preventScroll: true });
+      if (destination === active) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else {
+        destination.scrollIntoView({ behavior: 'instant' });
+      }
+    }
+  }
+  showChapter();
+  window.addEventListener('hashchange', showChapter);
+</script>

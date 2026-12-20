@@ -1,3 +1,4 @@
+import { week04WorkshopCases } from './week04-workshop.js';
 /** Starting drawings for the matching problems on the weekly Learn pages. */
 import { example, type Model } from './engine.js';
 import { lessonBeam } from './lesson-beam.js';
@@ -96,9 +97,48 @@ const examples = new Map([
 /** Each lesson uses its own resumable drawing and leaves the main sandbox separate. */
 export function courseDrawingContext(search: string) {
     const lesson = new URLSearchParams(search).get('lesson') ?? '';
+    const workshop = week04WorkshopCases.find(entry => entry.sandbox.id === lesson);
+    const storageKey = 'cv2011-course-drawing:' + lesson;
+    if (lesson === 'week01-overhang' || lesson === 'week04-overhang' || lesson === 'week04-moved-load') {
+        // Node order determines the letters shown in the editor.
+        const practice = lesson === 'week01-overhang';
+        const beam = practice ? example() : workshop!.create();
+        const span = practice ? 3 : 2;
+        const order = practice ? ['AD', 'DB', 'BC'] : ['AC', 'CB', 'BD'];
+        beam.nodes = [{ id: 'A', x: 0, y: 0 }, { id: 'B', x: 2*span, y: 0 },
+            { id: 'C', x: practice ? 3*span : span, y: 0 }, { id: 'D', x: practice ? span : 3*span, y: 0 }];
+        beam.members = order.map(id => ({ ...beam.members[0], id, a: id[0], b: id[1] }));
+        beam.supports[0].member = order[0];
+        beam.supports[1] = { ...beam.supports[1], member: order[1], t: 1 };
+        if (practice) {
+            beam.loads = [8, 4].map((force, index) => ({ id: 'P' + (index+1), member: order[index*2],
+                kind: 'force', t: 1, end: 1, fx: 0, fy: -force, mz: 0, qEnd: 0 }));
+        } else {
+            beam.loads = beam.loads.map(load => load.kind === 'distributed'
+                ? { ...load, member: load.t === 0 ? 'AC' : 'CB', t: 0, end: 1 }
+                : { ...load, member: 'BD' });
+        }
+        return { week: 4, member: order[2], station: 0, layer: 'M', model: beam,
+            storageKey: storageKey + ':' + order.join('-'), momentSide: 'compression' as const };
+    }
+    if (workshop) return { week: 4, member: 'AB', layer: 'M', station: workshop.station,
+        model: workshop.create(), storageKey, momentSide: 'compression' as const };
+
     const drawing = examples.get(lesson);
     if (!drawing) return null;
     return { week: drawing.week, member: drawing.member, layer: drawing.layer, station: drawing.station ?? 0.5,
-        model: drawing.create(),
-        storageKey: 'cv2011-course-drawing:' + lesson };
+        model: drawing.create(), storageKey, momentSide: drawing.week === 4 ? 'compression' : 'tension' };
+}
+
+/** Week 04 uses one global coordinate even on the three-member overhang.
+ * At an interior joint, start on the member immediately to the right. */
+export function lessonBeamCut(model: Model, distance: number) {
+    if (!Number.isFinite(distance) || distance < 0) return;
+    for (const [index, member] of model.members.entries()) {
+        const start = model.nodes.find(node => node.id === member.a)!.x;
+        const end = model.nodes.find(node => node.id === member.b)!.x;
+        if (distance < start || distance > end || end <= start) continue;
+        if (distance === end && index < model.members.length - 1) continue;
+        return { member: member.id, station: (distance - start) / (end - start) };
+    }
 }

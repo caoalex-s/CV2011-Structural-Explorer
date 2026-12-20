@@ -1,3 +1,5 @@
+import { readPlace, readingPath } from './reading-place.js';
+import { balanceParts } from './beam-equilibrium.js';
 /** Course navigation and the reference derivation shared by all sandbox editors. */
 import { curriculum, type WorkedExample } from './curriculum.js';
 import { math } from './math.js';
@@ -26,6 +28,9 @@ function courseProse(text: string): string {
 export function referenceSolution(example: WorkedExample): string {
     return example.steps.map(step =>
         '<li><h3>' + escapeHtml(step.title) + '</h3><p>' + courseProse(step.text) + '</p>' +
+            (step.balances ?? []).map(row => '<div class="reference-balance">' +
+                (row.check ? '<strong>Check</strong>' : '') +
+                balanceParts(row).map(part => math(part)).join('') + '</div>').join('') +
             (step.equations ?? []).map(tex => '<div class="worked-equation">' + math(tex, true) + '</div>').join('') + '</li>',
     ).join('');
 }
@@ -60,12 +65,21 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
     }
     let state: HTMLElement | null = null;
     if (active) {
-        const reference = '<p class="sandbox-course-task">' + escapeHtml(active.example.sandbox.task) +
+        const place = new URLSearchParams(location.search).has('fromCourse') ? readPlace(active.example.sandbox.id) : undefined;
+        const anchor = active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
+        const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + active.week + '/#' + anchor;
+        if (active.week === 4) {
+            const back = document.createElement('a');
+            back.href = lessonPath;
+            back.textContent = '← Return to ' + (place?.section ?? 'Week 04');
+            host.append(back);
+        }
+        const reference = '<p class="sandbox-course-task">' + courseProse(active.example.sandbox.task) +
             '</p><p class="sandbox-course-state small" role="status" hidden></p>' +
             '<details class="sandbox-course-reference"><summary>' +
             (placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
             courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol>' +
-            '<a href="learn/week-' + active.week + '/#example-' + (active.index + 1) + '">Open the Week ' +
+            '<a href="' + escapeHtml(lessonPath) + '">Open the Week ' +
             active.week + ' lesson</a></details>';
         host.insertAdjacentHTML('beforeend', placement
             ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);

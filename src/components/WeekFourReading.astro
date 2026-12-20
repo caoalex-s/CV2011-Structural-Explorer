@@ -1,0 +1,113 @@
+---
+// Use the printed page numbers. A section or example can move between editions.
+const readings = {
+  'internal-actions': {
+    main: 'Positive directions on the two cut faces',
+    eighth: '§4.1, pp. 134–135',
+    ninth: '§4.1, pp. 140–141',
+    supporting: 'How the shear force and bending moment deform a beam element',
+    gere: '§4.3, pp. 270–271',
+  },
+  'concentrated-load': {
+    main: 'Changes in shear force and bending moment across a point force or a couple',
+    eighth: '§4.3, p. 152',
+    ninth: '§4.3, p. 152',
+    supporting: 'Equilibrium of a short element containing a force or a couple',
+    gere: '§4.4, pp. 278–281',
+  },
+  'distributed-load': {
+    main: 'Resultants of the rectangular and triangular parts of a trapezoidal load',
+    eighth: '§4.2, Example 4.6, p. 143',
+    ninth: '§4.2, Example 4.6, p. 149',
+    supporting: 'How the resultant and its lever arm vary as the cut moves',
+    gere: '§4.3, Example 4-2, pp. 273–274',
+  },
+  diagrams: {
+    main: 'Slopes and signed areas of the shear force and bending moment diagrams',
+    eighth: '§4.3, pp. 150–152',
+    ninth: '§4.3, pp. 150–152',
+    supporting: 'Derivation with downward load intensity taken as positive',
+    gere: '§4.4, pp. 276–281',
+  },
+  superposition: {
+    main: 'Conditions for adding the responses to separate loads',
+    eighth: '§2.2, p. 46 and §4.5, pp. 168–170',
+    ninth: '§2.3, p. 49 and §4.5, pp. 165–167',
+    supporting: 'Addition of shear force and bending moment diagrams',
+    gere: '§4.5, p. 286',
+  },
+  'simple-spans': {
+    main: 'Construction of a moment diagram from simply supported beams',
+    eighth: '§4.5, p. 170',
+    ninth: '§4.5, p. 167',
+    supporting: 'Locating the maximum bending moment under several point loads',
+    gere: '§4.5, pp. 284–286',
+  },
+  'tip-and-overhang': {
+    main: 'Bending moment at the roller of an overhanging beam',
+    eighth: '§4.3, Example 4.11, p. 158',
+    ninth: '§4.3, Example 4.10, p. 158',
+    supporting: 'Cantilevers under concentrated forces and a uniform load',
+    gere: '§4.5, Examples 4-5 and 4-6, pp. 288–290',
+  },
+  'mixed-load': {
+    main: 'Separate section equations where the distributed load ends',
+    eighth: '§4.2, Example 4.5, p. 142',
+    ninth: '§4.2, Example 4.5, p. 148',
+    supporting: 'A uniform load over part of a simply supported span',
+    gere: '§4.5, Example 4-4, pp. 287–288',
+  },
+  'independent-practice': {
+    main: 'Choosing a free body and taking moments about the cut',
+    eighth: '§4.1, pp. 135–137',
+    ninth: '§4.1, pp. 141–143',
+    supporting: 'Comparing the left and right segments at the same cut',
+    gere: '§4.5, p. 283',
+  },
+};
+interface Props { topic: keyof typeof readings; }
+const { topic } = Astro.props;
+const { main, eighth, ninth, supporting, gere } = readings[topic];
+---
+<aside class="book-reading" id={topic + '-reading'} aria-labelledby={topic + '-reading-title'}>
+  <header>
+    <h3 id={topic + '-reading-title'}>Optional reading</h3>
+    <a href={'#' + topic}>Back to section ↑</a>
+  </header>
+  <div>
+    <span>Main text</span>
+    <div>
+      <strong>Hibbeler</strong> · <cite>Structural Analysis</cite>
+      <p>{main}</p>
+      {eighth === ninth
+        ? <small>8th and 9th editions · {eighth}</small>
+        : <><small>8th edition · {eighth}</small><small>9th edition · {ninth}</small></>}
+    </div>
+  </div>
+  <div>
+    <span>Supporting text</span>
+    <div>
+      <strong>Gere</strong> · <cite>Mechanics of Materials</cite>
+      <p>{supporting}</p>
+      <small>6th edition · {gere}</small>
+    </div>
+  </div>
+</aside>
+<style>
+  .book-reading { margin-top:2.25rem; padding-top:1.15rem; border-top:1px solid var(--line); scroll-margin-top:5rem; font:400 .99rem/1.45 var(--font-ui); }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .book-reading header h3 { margin:0; font-size:1.4rem; }
+  header a { font-size:.92rem; font-weight:600; text-decoration:none; }
+  header a:hover { text-decoration:underline; }
+  .book-reading > div { display:grid; grid-template-columns:8.75rem minmax(0,1fr); align-items:baseline; }
+  .book-reading span { font-weight:600; color:var(--accent); }
+  .book-reading div + div { margin-top:1rem; }
+  .book-reading > div + div span { color:var(--muted); }
+  .book-reading p { margin:.15rem 0; }
+  .book-reading small { display:block; color:var(--muted); font-size:.93rem; }
+  @container chapter (max-width:36rem) {
+    .book-reading > div { display:block; }
+    .book-reading span { display:block; font-size:.9rem; }
+  }
+  @media print { header a { display:none; } .book-reading { break-inside:avoid; } }
+</style>

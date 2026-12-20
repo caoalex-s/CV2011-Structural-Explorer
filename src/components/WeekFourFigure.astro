@@ -1,0 +1,211 @@
+---
+import CourseProse from './CourseProse.astro';
+
+// Static views come from figures/week04/sections.tex. Keep the prose outside the graphic.
+const figures = {
+  'cut-triangle': {
+    alt: 'The pin reaction is 12 kN upwards. The triangular resultant acts downwards one third of the retained length from the cut.',
+    caption: 'Left segment of length $x$.',
+  },
+  'cut-roller': {
+    alt: 'On the right of D the vertical roller reaction has a lever arm of 3 m. The clockwise couple acts at the roller.',
+    caption: 'Right segment at $D$.',
+  },
+  'girder-first': {
+    alt: 'The reaction at A is 4.5 kN upwards. No floor beam acts on the retained segment.',
+    caption: 'Left segment for $0<x<1$.',
+  },
+  'girder-middle': {
+    alt: 'The left segment carries 4.5 kN upwards at A and 4 kN downwards one metre from A.',
+    caption: 'Left segment for $1<x<3$.',
+  },
+  'girder-last': {
+    alt: 'The 5.5 kN upward roller reaction is the only external force on the right segment.',
+    caption: 'Right segment for $3<x<4$.',
+  },
+  'tip-outer': {
+    alt: 'The right segment carries a downward tip force of 40 kN and a clockwise couple of 100 kN m.',
+    caption: 'Right segment for $3<x<5$.',
+  },
+  'tip-inner': {
+    alt: 'The right segment also carries 50 kN at distance s and the retained uniform load resultant midway along s.',
+    caption: 'Right segment for $0<x<3$, with $s=3-x$.',
+  },
+  'cut-free': {
+    alt: 'The left segment carries a downward tip force, a counterclockwise tip couple and a triangular resultant a distance x over three from the cut.',
+    caption: 'Free end and retained load.',
+  },
+  'jump-force': {
+    alt: 'A downward force P acts midway between two cuts. Positive shear acts up on the left and down on the right.',
+    caption: 'Downward force $P$.',
+  },
+  'jump-couple': {
+    alt: 'The clockwise applied couple C acts between a clockwise left end moment and a counterclockwise right end moment.',
+    caption: 'Clockwise couple $C$.',
+  },
+  'transfer-point': {
+    alt: 'An 8 m simply supported beam has a pin at A and roller at B. A downward force of 16 kN acts at C, 3 m from A.',
+    caption: 'Point force at $C$.',
+  },
+  'transfer-cantilever': {
+    alt: 'A 4 m cantilever fixed at A carries 4 kN/m downwards throughout and 6 kN upwards at the free end B.',
+    caption: 'Cantilever with an upward tip force.',
+  },
+  'transfer-mixed': {
+    alt: 'An 8 m simply supported beam carries 4 kN/m downwards over the first 4 m to C and 8 kN downwards at D, 6 m from A.',
+    caption: 'Partial loading and a point force.',
+  },
+  'element-normal': {
+    alt: 'The normal force points outwards on each face.',
+    caption: 'Tension, $N>0$.',
+  },
+  'element-shear': {
+    alt: 'The shear force acts upwards on the left face and downwards on the right.',
+    caption: 'Clockwise tendency, $V>0$.',
+  },
+  'element-moment': {
+    alt: 'The bending moment acts clockwise on the left face and counterclockwise on the right.',
+    caption: 'Sagging, $M>0$.',
+  },
+  'element-load': {
+    alt: 'A uniform load q acts downwards over length h. Shear acts up on the left and down on the right. The left moment acts clockwise and the right one counterclockwise.',
+    caption: 'Beam element of length $h$ under a uniform load $q$.',
+  },
+  'two-segments': {
+    alt: 'A cut 2 m from A separates the two upward reactions of 4 kN. The 8 kN force acts 1 m to the right of the cut and 3 m from B.',
+    caption: String.raw`Free bodies at $x=2\,\mathrm{m}$.`,
+  },
+  'elastic-curve': {
+    alt: 'The deflected axis lies below the original axis. The tangent rises to the right at the marked section and the beam curves upwards.',
+    caption: 'Deflection, tangent and curvature.',
+  },
+  'equivalent-cut': {
+    alt: 'The dashed cut is 2 m from the fixed end. The upper beam carries 6 kN/m across all 3 m. The lower beam carries 18 kN at 1.5 m.',
+    caption: 'The same cut under the two loads.',
+  },
+  'retained-load': {
+    alt: 'The centroid of the rectangle is x over two from the cut. The centroid of the triangular part is x over three from the cut.',
+    caption: 'Centroids of the rectangular and triangular loads.',
+  },
+  'practice-triangle': {
+    alt: 'A pin at A and roller at B support a 6 m beam. The downward load increases from zero at A to 12 kN/m at B.',
+    caption: 'Triangular load.',
+  },
+  'practice-roller': {
+    alt: 'A 6 m span has a pin at A, a roller at B and midpoint D. A clockwise couple of 20 kN m acts at B.',
+    caption: 'End couple.',
+  },
+  'practice-couples': {
+    alt: 'The pin at A and roller at B are 6 m apart. The 12 kN m couples act clockwise at A and counterclockwise at B. A 50 kN force acts downwards at D, 4 m from A.',
+    caption: 'Opposing end couples.',
+  },
+  'practice-trapezoid': {
+    alt: 'A cantilever is free at A and fixed at B. The downward intensity increases from 0.5 to 3.5 kN/m over 9 m. C lies 3 m from A.',
+    caption: 'Trapezoidal load.',
+  },
+  'practice-girder': {
+    alt: 'Two floor beams exert downward forces of 4 and 6 kN at 1 and 3 m from the pin A on a 4 m girder with roller B.',
+    caption: 'Floor beam reactions on the girder.',
+  },
+  'practice-tip': {
+    alt: 'A 5 m cantilever fixed at A carries 10 kN/m downwards over the first 3 m and 50 kN downwards at 3 m. A downward force of 40 kN and a clockwise couple of 100 kN m act at the tip.',
+    caption: 'Part-span load and tip actions.',
+  },
+  'practice-free': {
+    alt: 'A 5 m cantilever is fixed at B. A downward force of 4 kN and a counterclockwise couple of 2 kN m act at the free end A. The downward intensity rises from zero at A to 1.5 kN/m at B.',
+    caption: 'Loads on the cantilever.',
+  },
+  'practice-resultants': {
+    alt: 'On the left segment the rectangle and triangle each give 1.5 kN downwards, at 1.5 m and 1 m from C, respectively.',
+    caption: 'Resultants on $AC$.',
+  },
+  'girder-transfer': {
+    alt: 'Each panel carries 12 kN in total. Half goes to the adjacent wall and half to the common secondary beam.',
+    caption: 'Floor panels.',
+  },
+  'girder-beam': {
+    alt: 'The secondary beam carries 12 kN in total. Each girder supplies an upward reaction of 6 kN.',
+    caption: 'Secondary beam.',
+  },
+  'right-couple': {
+    alt: 'The right segment from D to B carries the roller reaction and a 12 kN m counterclockwise couple. The point force is outside this free body.',
+    caption: 'Right segment at $D^+$.',
+  },
+  'central-equilibrium': {
+    alt: 'A horizontal reaction at A and upward reactions at A and B balance an 8 kN downward force at midspan.',
+    caption: 'Free body of the simply supported beam.',
+  },
+  'offset-first': {
+    alt: 'The left segment carries the 8 kN upward reaction at A and the internal actions at the cut.',
+    caption: String.raw`Left segment for $0<x<2\,\mathrm{m}$.`,
+  },
+  'offset-second': {
+    alt: 'The left segment now includes the 12 kN downward force at C, a distance x minus 2 metres from the cut.',
+    caption: String.raw`Left segment for $2<x<6\,\mathrm{m}$.`,
+  },
+  'uniform-beam': {
+    alt: 'The beam is fixed at A and free at B. The uniform load extends over the full 3 m.',
+    caption: 'Uniformly loaded cantilever.',
+  },
+  'tip-check': {
+    alt: 'The 6 kN resultant acts 0.5 m from the cut and the 8 kN tip force acts 1 m from the cut.',
+    caption: String.raw`Right segment at $x=2\,\mathrm{m}$.`,
+  },
+  'mixed-beam': {
+    alt: 'The uniform load covers the first 4 m from pin A. A 90 kN downward force acts where the load ends, 4 m from roller B.',
+    caption: 'Simply supported beam under combined loading.',
+  },
+  'mixed-first': {
+    alt: 'The left reaction is 135 kN. The resultant of the retained load is 30 times x in kN and acts midway along the segment.',
+    caption: String.raw`Left segment for $0<x<4\,\mathrm{m}$.`,
+  },
+  'mixed-second': {
+    alt: 'The left reaction is 135 kN. The lever arms of the 120 and 90 kN forces are x minus 2 and x minus 4 metres, respectively.',
+    caption: String.raw`Left segment for $4<x<8\,\mathrm{m}$.`,
+  },
+  transition: {
+    alt: 'The cut through a truss member carries only an axial force. The beam cut also carries a transverse force and a moment.',
+    caption: String.raw`Internal actions in (a) a truss member and (b) a beam.`,
+  },
+  faces: {
+    alt: 'On the left segment the normal force points right, the shear force points down, and the moment acts counterclockwise. All three directions reverse on the right segment.',
+    caption: String.raw`Positive internal actions at one cut.`,
+  },
+  'off-centre': {
+    alt: 'A 12 kN downward force acts 2 m from the pin at A and 4 m from the roller at B.',
+    caption: String.raw`Point load at $C$.`,
+  },
+  before: {
+    alt: 'The upward reaction of 4 kN at A acts a distance x from the cut. The retained segment excludes the midspan load.',
+    caption: String.raw`Left segment for $0<x<3\,\mathrm{m}$.`,
+  },
+  after: {
+    alt: 'The left segment carries 4 kN upwards at A and 8 kN downwards at midspan.',
+    caption: String.raw`Left segment for $3<x<6\,\mathrm{m}$.`,
+  },
+  cantilever: {
+    alt: 'The right segment carries a downward resultant midway between the cut and the free end B.',
+    caption: String.raw`Right segment of length $3-x$.`,
+  },
+  couple: {
+    alt: 'The left segment carries an upward reaction of 7 kN, a downward force of 12 kN, and a clockwise couple of 6 kN m.',
+    caption: String.raw`Left segment for $4<x<6\,\mathrm{m}$.`,
+  },
+  triangle: {
+    alt: 'The upward reaction at A is 18 kN. The triangular load on the left segment has a downward resultant one third of the retained length from the cut.',
+    caption: String.raw`Resultant of the triangular load on the left segment.`,
+  },
+  'right-fixed': {
+    alt: 'A force of 3 kN acts downwards and a couple of 4 kN m acts counterclockwise at A. The resultant of the triangular load acts downwards.',
+    caption: String.raw`Left segment of the cantilever fixed at $B$.`,
+  },
+};
+export type BeamView = keyof typeof figures;
+interface Props { name: BeamView; }
+const { name } = Astro.props;
+const { alt, caption } = figures[name];
+---
+<figure class="cut-figure">
+  <img src={import.meta.env.BASE_URL + 'week04/' + name + '.svg'} alt={alt} />
+  <figcaption><CourseProse text={caption} /></figcaption>
+</figure>

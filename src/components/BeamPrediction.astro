@@ -1,0 +1,162 @@
+---
+import CourseProse from './CourseProse.astro';
+interface Props { topic: string; }
+const { topic } = Astro.props;
+interface Prediction {
+  prompt: string;
+  answers: [string, string][];
+  correct: number;
+}
+const raw = String.raw;
+const predictions: Record<string, Prediction> = {
+  'week04-concentrated': {
+    prompt: 'Which vertical reaction stays the same?', correct: 1,
+    answers: [
+      ['$A_y$', 'Take moments about $B$. Both the force and its distance from $B$ increase.'],
+      ['$B_y$', raw`Both forces give $8(3)=12(2)=24\,\mathrm{kN\,m}$ clockwise about $A$. Hence $\sum M_A=0$ gives the same $B_y$.`],
+      ['Both', raw`Check $\sum F_y=0$. The total vertical load increases.`],
+    ],
+  },
+  'week04-superposition': {
+    prompt: 'Which slope changes when you add the tip force?', correct: 1,
+    answers: [
+      ['Shear only', raw`The intensity $q$ in the span is unchanged. What determines $\mathrm dV/\mathrm dx$?`],
+      ['Moment only', raw`The tip force adds $8\,\mathrm{kN}$ to $V$ and hence to $\mathrm dM/\mathrm dx$. The shear diagram shifts vertically.`],
+      ['Both', 'Sketch the shear due to the tip force alone. Does it vary along the beam?'],
+    ],
+  },
+  'week04-three-loads': {
+    prompt: 'Largest contribution to the magnitude of the wall moment', correct: 0,
+    answers: [
+      ['Uniform load', raw`The moment magnitudes are $18(1.5)=27$, $4(3)=12$ and $9(1)=9\,\mathrm{kN\,m}$ for the uniform, tip and triangular loads respectively.`],
+      ['Tip force', 'Compare the product of force and lever arm for each load.'],
+      ['Triangular load', 'Its centroid is closer to the wall than that of the uniform load. Compare the two areas.'],
+    ],
+  },
+  'week04-equal': {
+    prompt: 'Where is the maximum bending moment?', correct: 2,
+    answers: [
+      ['At $C$ only', 'Check the shear just beyond the first force. What slope does that give?'],
+      ['At midspan only', 'Symmetry locates the centre. Can a whole interval have zero shear?'],
+      ['Throughout $CD$', raw`Between the forces $V=12-12=0$. The moment stays at $12(2)=24\,\mathrm{kN\,m}$ until $D$.`],
+    ],
+  },
+  'week04-unequal': {
+    prompt: 'Halve the force at $D$. Where is the maximum now?', correct: 0,
+    answers: [
+      ['At $C$', raw`On $CD$, $V=10-12=-2\,\mathrm{kN}$. The plateau now slopes down to the right.`],
+      ['Throughout $CD$', 'The force at $C$ stays the same. Does the reaction at $A$?'],
+      ['At $D$', 'Check the sign of $A_y-12$ between the loads.'],
+    ],
+  },
+  'week04-interchanged': {
+    prompt: 'Interchange the two forces. Where is the maximum now?', correct: 2,
+    answers: [
+      ['At $C$', 'Reflection interchanges the two reactions. Recalculate the shear just beyond $C$.'],
+      ['Throughout $CD$', 'A plateau requires zero shear. Compare $A_y$ with the first force.'],
+      ['At $D$', raw`On $CD$, $V=8-6=+2\,\mathrm{kN}$. The maximum moves from $C$ to $D$ as the slope reverses.`],
+    ],
+  },
+  'week04-triangles': {
+    prompt: 'What is the combined intensity at midspan?', correct: 1,
+    answers: [
+      ['$0$', 'The intensities vary in opposite directions. Both loads act downwards.'],
+      [raw`$6\,\mathrm{kN/m}$`, raw`Each contributes $3\,\mathrm{kN/m}$. The sum is uniform, so $V$ varies linearly and $M$ quadratically.`],
+      [raw`$12\,\mathrm{kN/m}$`, 'The two peaks occur at opposite ends. Add the ordinates at the same cut.'],
+    ],
+  },
+  'week04-moving-peak': {
+    prompt: 'Where does the moment stop increasing?', correct: 2,
+    answers: [
+      ['Before $C$', 'Check the shear just before the point force. Has the uniform load exhausted the reaction?'],
+      ['At $C$', 'A downward jump can leave the shear positive. Check both limits.'],
+      ['Beyond $C$', raw`The jump takes $V$ from $+16$ to $+4\,\mathrm{kN}$. It takes another $4/8=0.5\,\mathrm m$ for $V$ to reach zero.`],
+    ],
+  },
+  'week04-trapezoid': {
+    prompt: raw`Choose a uniform intensity plus a triangular variation, in $\mathrm{kN/m}$.`, correct: 1,
+    answers: [
+      [raw`$2+(0\to8)$`, raw`This gives $10\,\mathrm{kN/m}$ at the tip. Subtract the rectangle first.`],
+      [raw`$2+(0\to6)$`, raw`At $A$ the sum is $2+0=2$, and at $B$ it is $2+6=8\,\mathrm{kN/m}$. Compare the two centroids.`],
+      [raw`$2+(6\to0)$`, 'This places the larger intensity at the wall. Check the direction of the ramp.'],
+    ],
+  },
+  'week04-downward': {
+    prompt: 'Which fibres are in tension inside the span?', correct: 0,
+    answers: [
+      ['Upper', 'Both forces on the right segment act clockwise about the cut. The balancing moment is counterclockwise, so $M<0$.'],
+      ['Lower', 'Isolate the tip. Which way must the moment on the exposed left face act?'],
+    ],
+  },
+  'week04-reversed': {
+    prompt: 'Moving from the wall, which sign change occurs first?', correct: 1,
+    answers: [
+      ['Shear', 'The resultant of the distributed load acts halfway along the retained segment. Compare its lever arm with that of the tip force.'],
+      ['Moment', raw`At $x=1\,\mathrm m$ the moments cancel while $V=+6\,\mathrm{kN}$. At $x=2\,\mathrm m$ the forces cancel and $M$ peaks.`],
+      ['Both together', 'Equal and opposite forces at different points still form a couple.'],
+    ],
+  },
+  'week04-larger-tip': {
+    prompt: 'Where does the beam hog?', correct: 2,
+    answers: [
+      ['Near the wall', 'Check the sign of the wall section moment after doubling the upward force.'],
+      ['Near the tip', 'Near the tip the upward force has the longer lever arm and exceeds the retained downward force.'],
+      ['Nowhere', raw`For a retained length $0<s\le3$ in metres, $M=3s(4-s)>0$ in $\mathrm{kN\,m}$. The upper fibres are in compression.`],
+    ],
+  },
+  'week04-overhang': {
+    prompt: 'What is the sign of $M(B)$?', correct: 0,
+    answers: [
+      ['Negative', raw`On the overhang $\sum M_B=0$ gives $-M(B)-4(2)=0$, hence $M(B)=-8\,\mathrm{kN\,m}$.`],
+      ['Zero', 'The roller supplies no external couple. Does the continuous beam transmit a moment across the support?'],
+      ['Positive', 'Draw the positive moment on the left face of the overhang. Does it balance the tip force?'],
+    ],
+  },
+  'week04-moved-load': {
+    prompt: 'How does $M(B)$ change?', correct: 1,
+    answers: [
+      ['More negative', 'The reaction at $B$ increases. What is its lever arm about $B$?'],
+      ['Unchanged', raw`The right segment $BD$ still carries only $4\,\mathrm{kN}$ at $2\,\mathrm m$. Thus $M(B)=-8\,\mathrm{kN\,m}$.`],
+      ['Less negative', 'Check whether any part of the distributed load acts on the overhang.'],
+    ],
+  },
+  'week04-mixed': {
+    prompt: 'Which diagram jumps at midspan?', correct: 0,
+    answers: [
+      ['Shear only', raw`The point force gives $\Delta V=-90\,\mathrm{kN}$. The end of the distributed load changes the slope of $V$. No couple acts there.`],
+      ['Moment only', 'What happens to the lever arm of the point force as the cut approaches midspan?'],
+      ['Both', 'Draw a short element centred at midspan. Which applied action would cause a jump in moment?'],
+    ],
+  },
+};
+const { prompt, answers, correct } = predictions[topic];
+---
+<div class="prediction" data-prediction={topic} hidden>
+  <p><CourseProse text={prompt} /></p>
+  <div class="choices">
+    {answers.map(([label]) => <button type="button" aria-pressed="false"><CourseProse text={label} /></button>)}
+  </div>
+  <div aria-live="polite">
+    {answers.map(([, feedback], i) => <p hidden><strong>{i === correct ? 'Correct.' : 'Try again.'}</strong> <CourseProse text={feedback} /></p>)}
+  </div>
+</div>
+<style>
+  .prediction { margin-block:1rem; padding-left:1rem; border-left:3px solid var(--accent); }
+  .prediction p { margin-block:.55rem; }
+  .choices { display:flex; flex-wrap:wrap; gap:.45rem; }
+  .choices button { background:var(--surface); border:1px solid var(--line); border-radius:.25rem; font:600 .93rem var(--font-ui); color:var(--accent); padding:.48rem .8rem; }
+  .choices button:hover { border-color:var(--accent); }
+  .choices button[aria-pressed=true] { color:var(--surface); background:var(--accent); }
+  @media print { .prediction { display:none; } }
+</style>
+<script>
+  for (const block of document.querySelectorAll<HTMLElement>('[data-prediction]')) {
+    block.hidden = false;
+    const buttons = block.querySelectorAll('button');
+    const feedback = block.querySelectorAll<HTMLElement>('[aria-live] p');
+    buttons.forEach((button, index) => button.onclick = () => {
+      buttons.forEach((choice, i) => choice.setAttribute('aria-pressed', String(i === index)));
+      feedback.forEach((message, i) => message.hidden = i !== index);
+    });
+  }
+</script>

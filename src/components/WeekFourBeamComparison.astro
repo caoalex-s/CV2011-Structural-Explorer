@@ -1,0 +1,14 @@
+---
+const base = import.meta.env.BASE_URL + 'course/';
+const loadCases = [{label:'Uniform load',style:'uniform'}, {label:'Tip load',style:'tip'}, {label:'Combined',style:'sum'}];
+---
+<figure class="week-four-comparison">
+  <div class="week-four-curves">
+    <img src={base + 'superposition-shear.svg'} alt="Shear at A is 18 kN from the uniform load and 8 kN from the tip force, giving 26 kN."/>
+    <img src={base + 'superposition-moment.svg'} alt="The two moments at A are −27 and −24 kN m. Their sum is −51 kN m."/>
+  </div>
+  <figcaption>
+    <ul>{loadCases.map(loadCase => <li class={loadCase.style}>{loadCase.label}</li>)}</ul>
+    Shear and moment diagrams on common scales for each action.
+  </figcaption>
+</figure>

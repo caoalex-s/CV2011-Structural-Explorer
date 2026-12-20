@@ -1,0 +1,84 @@
+---
+import Formula from './Math.astro';
+import { courseColors, forceSymbol, supportShape } from '../../web/symbols';
+const { force, member, muted, reaction } = courseColors;
+---
+<p>On a <Formula tex={String.raw`6\,\mathrm{m}`} /> span, the load increases from zero to <Formula tex={String.raw`18\,\mathrm{kN/m}`} />. Retain the left segment. If you double its length, what happens to the resultant and its lever arm?</p>
+<figure class="retained-load" id="retained-triangle">
+  <figcaption>Retained load and equivalent force</figcaption>
+  <svg viewBox="0 0 490 254" fill="none" role="img" aria-label="The shaded triangle ends at the cut. The equivalent downward force passes through its centroid, one third of the retained length back from the cut.">
+    <path d="M50 106L440 16V106Z" stroke={muted} stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path data-area d="M50 106L245 61V106Z" fill={force} fill-opacity=".13" stroke={force} stroke-width="2"/>
+    <g data-arrows set:html={Array.from({length:15}, (_, i) => {
+      const height = (i + 1) * 6;
+      const factor = Math.min(1,height / 15);
+      return `<g transform="translate(${50 + (i + 1) * 26} 106) scale(${factor})">${forceSymbol(0,0,0,-1,force,'',height/factor,0)}</g>`;
+    }).join('')} />
+    <g stroke={member} stroke-width="2">
+      <path d="M50 109H440" stroke-width="4"/>
+      <g transform="translate(50 109)" set:html={supportShape('pin')} />
+      <g transform="translate(440 109)" set:html={supportShape('roller')} />
+    </g>
+    <g font-size="19" fill={member} font-style="italic">
+      <text x="23" y="104">A</text><text x="457" y="104">B</text>
+    </g>
+    <path data-cut d="M245 18V234" stroke={member} stroke-width="1.7" stroke-dasharray="6 4" />
+    <path data-segment d="M50 202H245" stroke={member} stroke-width="4" />
+    <g data-resultant transform="translate(180 91)">
+      <path data-leader d="M0 0V111" stroke={muted} stroke-width="1.5" stroke-dasharray="4 4"/>
+      <circle r="5" fill={reaction} stroke={member} stroke-width="1"/>
+    </g>
+    <g data-force transform="translate(180 202)" set:html={forceSymbol(0,0,0,-1,force,'',48,3)} />
+    <path data-arm d="M180 226H245 M180 219V233 M245 219V233" stroke={muted} stroke-width="1.6"/>
+    <text data-label x="212.5" y="249" fill={member} font-size="18" text-anchor="middle"><tspan font-style="italic">x</tspan>/3</text>
+  </svg>
+  <label>Cut <output></output><input type="range" min="0" max="60" step="1" value="30" aria-label="Length of the retained segment" /></label>
+  <div class="values" aria-live="polite"></div>
+  <p>The dot marks the centroid. The lower sketch shows only the equivalent load. Measure the lever arm from the cut.</p>
+</figure>
+<details class="derivation"><summary>Check the scaling</summary>
+  <p>When the retained length doubles, the intensity at the cut also doubles, so the area increases fourfold. The centroid moves twice as far from the cut. The moment of the retained load about the cut therefore increases eightfold.</p>
+  <Formula display tex={String.raw`W_x=\tfrac{3}{2}x^2,\qquad W_x a=\tfrac{1}{2}x^3.`} />
+</details>
+<style>
+  .retained-load { scroll-margin-top:6rem; margin:1rem auto; max-width:38rem; padding-block:.75rem; border-block:1px solid var(--line); font:400 .95rem/1.45 var(--font-ui); }
+  .retained-load svg { display:block; width:100%; }
+  .retained-load figcaption { font-weight:600; }
+  .retained-load label,.values { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; margin-block:.7rem; }
+  .retained-load input { width:8rem; flex:1; accent-color:var(--accent); }
+  .retained-load p { color:var(--muted); margin:0; }
+  .values { justify-content:space-around; }
+</style>
+<script>
+  import { math } from '../../web/math';
+  for (const figure of document.querySelectorAll<HTMLElement>('.retained-load')) {
+    const slider = figure.querySelector('input')!;
+    const set = (name: string, key: string, value: string) => figure.querySelector('[data-' + name + ']')!.setAttribute(key, value);
+    const number = (value: number) => Number(value.toFixed(3));
+    function move() {
+      const x = slider.valueAsNumber / 10;
+      const end = 50 + 65 * x;
+      const centroid = 50 + 65 * x * 2 / 3;
+      const y = 106 - 5 * x;
+      set('area', 'd', `M50 106L${end} ${106-15*x}V106Z`);
+      set('cut','d',`M${end} 18V234`);
+      set('segment','d',`M50 202H${end}`);
+      set('resultant','transform',`translate(${centroid} ${y})`);
+      set('leader','d',`M0 0V${202-y}`);
+      set('force','transform',`translate(${centroid} 202)`);
+      set('arm','d',`M${centroid} 226H${end} M${centroid} 219V233 M${end} 219V233`);
+      set('label','x',String((centroid + end) / 2));
+      for (const name of ['area','resultant','force','arm','label']) set(name,'visibility',x ? 'visible' : 'hidden');
+      figure.querySelectorAll('[data-arrows] > g').forEach((arrow, i) => arrow.setAttribute('opacity', (i+1)*4 <= slider.valueAsNumber ? '1' : '.22'));
+      slider.setAttribute('aria-valuetext', x + ' metres');
+      figure.querySelector('output')!.innerHTML = math(String.raw`x=${x.toFixed(1)}\,\mathrm m`);
+      figure.querySelector('.values')!.innerHTML = [
+        String.raw`q_x=3x=${number(3*x)}\,\mathrm{kN/m}`,
+        String.raw`W_x=\tfrac12 q_x x=${number(1.5*x*x)}\,\mathrm{kN}`,
+        x ? String.raw`a=\tfrac{x}{3}${slider.valueAsNumber % 3 ? '\\approx' : '='}${number(x/3)}\,\mathrm m` : String.raw`W_x a=0`,
+      ].map(tex => `<span>${math(tex)}</span>`).join('');
+    }
+    slider.addEventListener('input', move);
+    move();
+  }
+</script>

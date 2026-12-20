@@ -28,7 +28,7 @@ import { createLearningSession } from './learning-session.js';
 import { createEvidenceEnvelope, EvidenceRequests, parseDrawing } from './model-evidence.js';
 import type { Attempt } from './learning-session.js';
 import { lessonContext } from './lesson-beam.js';
-import { courseDrawingContext } from './course-drawings.js';
+import { courseDrawingContext, lessonBeamCut } from './course-drawings.js';
 import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
 import { mountSandboxSolution } from './sandbox-solution.js';
 import { createPortalPanel, isPortalWorkspace, isCheckedWorkspace, portalStorageKey } from './portal-live.js';
@@ -68,6 +68,8 @@ if (lesson) {
             if (drawingLesson) {
                 currentMember = drawingLesson.member; sectionT = drawingLesson.station;
                 layer = drawingLesson.layer; controls.showLayer(layer);
+                side = drawingLesson.momentSide;
+                $<HTMLSelectElement>('moment-side').value = side;
             }
         });
         fit(); render();
@@ -115,7 +117,8 @@ if (courseMethodPanel) {
     courseMethodPanel.ontoggle = () => solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
 }
 let analysis: Analysis = analyse(model);
-let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox', side = 'tension';
+let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox', side = drawingLesson ? drawingLesson.momentSide : 'tension';
+$<HTMLSelectElement>('moment-side').value = side;
 const diagramPin = createDiagramPin(modelStorageKey + '/pinned-diagram');
 $('pin-diagram').onclick = () => { diagramPin.toggle(model,layer); renderCanvas(); };
 let selected: Selection | null = null;
@@ -133,6 +136,15 @@ let drag: {
 const history: Model[] = [], future: Model[] = [];
 let currentMember = isPortalWorkspace ? 'BC' : (drawingLesson ? drawingLesson.member : model.members[0]?.id) || '';
 let sectionT = drawingLesson ? drawingLesson.station : 0.5;
+const requestedCut = new URLSearchParams(location.search).get('cut');
+if (requestedCut && drawingLesson && drawingLesson.week === 4 &&
+    JSON.stringify(originalLessonDrawing) === JSON.stringify(model)) {
+    const cut = lessonBeamCut(model, Number(requestedCut));
+    if (cut) {
+        sectionT = cut.station;
+        currentMember = cut.member;
+    }
+}
 let restoredPortalView = false;
 let restoreCheckerControls: (() => void) | undefined;
 function preserveCheckerView() {

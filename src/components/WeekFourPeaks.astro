@@ -1,0 +1,52 @@
+---
+import Formula from './Math.astro';
+import { courseColors } from '../../web/symbols';
+const { member, force, muted, reaction } = courseColors;
+// The loads are at the third points. Taking moments about B gives the
+// reaction at A. Integrate the constant shear over each two-metre interval.
+const cases = [[12, 12], [12, 6], [6, 12]].map(([first, second]) => {
+  const reactionA = (2 * first + second) / 3;
+  const shear = reactionA - first;
+  const c = 2 * reactionA;
+  const d = c + 2 * shear;
+  return { first, second, shear, c, d };
+});
+---
+<figure class="peaks">
+  <figcaption>Maximum bending moment under two point loads</figcaption>
+  <div class="peak-row">
+    <span><Formula tex={String.raw`P_C,\ P_D`} /><br /><Formula tex={String.raw`(\mathrm{kN})`} /></span>
+    <span><Formula tex={String.raw`M\;(\mathrm{kN\,m})`} /></span>
+    <span><Formula tex="V_{CD}" /><br /><Formula tex={String.raw`(\mathrm{kN})`} /></span>
+  </div>
+  {cases.map(({ first, second, shear, c, d }) => (
+    <div class="peak-row">
+      <Formula tex={String.raw`${first},\ ${second}`} />
+      <svg viewBox="0 0 252 100" role="img" aria-label={`Moments at C and D are ${c} and ${d} kilonewton metres.`} fill="none">
+        <path d="M12 72H240 M88 8V72 M164 8V72" stroke={muted} stroke-width="1.1" stroke-dasharray="3 3"/>
+        <path d={`M12 72 L88 ${72-2*c} L164 ${72-2*d} L240 72`} stroke={force} stroke-width="2.6" />
+        {c === d && <path d="M88 24H164" stroke={reaction} stroke-width="3"/>}
+        {[c, d].map((moment,i) => (
+          <g>
+            {moment === Math.max(c,d) && <circle cx={88+76*i} cy={72-2*moment} r="4" stroke={member} fill={reaction}/>}
+            <text x={88+76*i} y={63-2*moment} fill={member} font-size="16" text-anchor="middle">{moment}</text>
+          </g>
+        ))}
+        {['A','C','D','B'].map((name,i) => (
+          <text x={12+76*i} y="92" font-style="italic" fill={member} font-size="16" text-anchor="middle">{name}</text>
+        ))}
+      </svg>
+      <Formula tex={(shear > 0 ? '+' : '') + shear} />
+    </div>
+  ))}
+  <p>All three diagrams use the same scale. Check the difference between the two ordinates using <Formula tex={String.raw`M(D)-M(C)=V_{CD}\,(2\,\mathrm m)`} />.</p>
+</figure>
+<style>
+  .peaks { margin:1rem auto; padding:.75rem 0; border-block:1px solid var(--line); max-width:35rem; }
+  .peaks figcaption { font-weight:600; margin-bottom:.65rem; }
+  .peak-row { display:grid; grid-template-columns:18% 64% 18%; text-align:center; align-items:center; padding:.25rem 0; }
+  .peak-row + .peak-row { border-top:1px solid var(--line); }
+  .peak-row svg { width:100%; }
+  .peaks p { font-size:.96rem; }
+  @container chapter (max-width:25rem) { .peak-row { font-size:.81rem; } }
+</style>

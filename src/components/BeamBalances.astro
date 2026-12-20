@@ -1,0 +1,31 @@
+---
+import { balanceParts, type Balance } from '../../web/beam-equilibrium';
+import Math from './Math.astro';
+interface Props { rows: Balance[]; }
+const { rows } = Astro.props;
+---
+<div class="beam-balances">
+  {rows.map(row => (
+    <div class:list={['balance-row', { verification: row.check }]} data-balance={row.sum}>
+      {row.check && <strong>Check</strong>}
+      {balanceParts(row).map(part => <Math tex={part} />)}
+    </div>
+  ))}
+</div>
+<style>
+  .beam-balances { margin-block:.85rem 1.2rem; break-inside:avoid; container:balances / inline-size; }
+  .balance-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:.22rem .85rem; padding-block:.24rem; }
+  .balance-row :global(.equation) { white-space:nowrap; max-width:100%; overflow-x:auto; }
+  .balance-row :global(.equation:first-of-type) { min-width:6.2em; }
+  .verification { border-top:1px solid var(--line); margin-top:.3rem; padding-top:.55rem; }
+  .verification strong { font:600 .9rem var(--font-ui); color:var(--accent); }
+  .verification + .verification { border-top:0; margin-top:0; padding-top:.24rem; }
+  @container balances (min-width:40rem) {
+    .balance-row:not(.verification) { display:grid; grid-template-columns:6.2em 14em 1fr; }
+  }
+  @container balances (max-width:27rem) {
+    .balance-row { font-size:.95rem; column-gap:.55rem; }
+    .balance-row :global(.equation:nth-of-type(3)) { flex-basis:100%; padding-left:1.3rem; }
+    .balance-row + .balance-row { margin-top:.35rem; }
+  }
+</style>

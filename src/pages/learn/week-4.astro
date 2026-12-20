@@ -1,0 +1,14 @@
+---
+import LessonLayout from '../../layouts/LessonLayout.astro';
+import WeekFourLesson from '../../components/WeekFourLesson.astro';
+import { curriculum } from '../../../web/curriculum';
+import '../../styles/textbook.css';
+
+const unit = curriculum.find(item => item.week === 4)!;
+---
+<LessonLayout title={unit.title} description={unit.methods} textbook>
+  <WeekFourLesson title={unit.title} legacyBeamExample={unit.examples[0]} />
+</LessonLayout>
+<script>
+  import '../../scripts/reading-place';
+</script>

@@ -1,0 +1,386 @@
+/* Course reading view. Keep the diagram palette and mathematical type intact. */
+body.textbook {
+  --measure:72rem; --gutter:clamp(1.25rem,5vw,4.5rem);
+  color:var(--ink); background:var(--paper); font-family:var(--font-ui);
+}
+html:has(.textbook) { scroll-behavior:auto; }
+.textbook :is(h1,h2,h3,h4) { color:var(--ink); font-family:var(--font-heading); font-weight:400; letter-spacing:-.022em; text-wrap:balance; }
+.textbook a:hover { color:var(--accent-hover); }
+.textbook .eyebrow { font:700 .795rem/1.4 var(--font-ui); color:var(--accent); letter-spacing:.095em; }
+.textbook .learn-header, .textbook .learn-footer {
+  max-width:none; padding-inline:max(var(--gutter), (100% - var(--measure))/2);
+}
+.textbook .learn-header { min-height:4.15rem; padding-block:0; gap:1rem; flex-wrap:nowrap; background:var(--paper); }
+.textbook .learn-brand { font:400 1.32rem/1.1 var(--font-heading); letter-spacing:-.025em; }
+.textbook .learn-header nav { width:auto; gap:1.8rem; align-self:stretch; }
+.textbook .learn-header nav a { display:flex; align-items:center; height:100%; font-weight:600; font-size:1rem; }
+.textbook .learn-header nav a[aria-current] { text-decoration:none; box-shadow:inset 0 -3px var(--accent); }
+.textbook .learn-footer { font-size:.91rem; }
+.textbook .course-home, .textbook .chapter-week {
+  width:min(var(--measure), 100% - 2 * var(--gutter)); margin:auto; padding:0 0 4rem;
+}
+
+/* A cover plate followed by an open table of contents. */
+.textbook .course-intro {
+  display:grid; grid-template-columns:1.2fr 1fr; gap:2rem; align-items:center;
+  max-width:none; margin:0; padding:1.65rem 0;
+  background:var(--paper-deep); box-shadow:0 0 0 100vmax var(--paper-deep); clip-path:inset(0 -100vmax);
+}
+.textbook .course-intro h1 { font-size:clamp(2.3rem,4vw,3.65rem); margin:.42rem 0 .68rem; letter-spacing:-.03em; }
+.textbook .byline { font-size:1.01rem; color:var(--muted); }
+.byline span { padding-inline:.32rem; }
+.bridge-plate { width:100%; display:block; }
+:is(.bridge-plate,.topic-mark) .hit { display:none; }
+.textbook .course-map { margin-top:1.85rem; }
+.map-heading { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1.5px solid var(--ink); padding-bottom:.7rem; }
+.map-heading h2 { font-size:1.65rem; }
+.map-heading { flex-wrap:wrap; gap:.65rem; }
+.map-heading nav { display:flex; flex-wrap:wrap; gap:.5rem 1.55rem; }
+.map-heading a, .resume-link { font-weight:600; text-decoration:none; }
+.map-heading a { font-size:.97rem; color:var(--ink); }
+.map-heading a span { margin-right:.28rem; font-family:var(--font-heading); color:var(--accent); }
+.map-heading a:hover,.resume-link:hover { text-decoration:underline; }
+.resume-link:not([hidden]) { display:inline-block; margin-top:1rem; }
+.course-part { scroll-margin-top:1rem; }
+.course-part + .course-part { margin-top:2.65rem; border-top:1.5px solid var(--ink); }
+.course-part > header { display:grid; grid-template-columns:12.55rem 1fr; align-items:baseline; padding:1.6rem 0 1.15rem; border-bottom:1px solid var(--line); }
+.course-part .part-number { font:400 1.55rem/1.2 var(--font-heading); color:var(--accent); }
+.textbook .course-part h3 { font-size:clamp(1.55rem,2.4vw,2rem); line-height:1.12; margin:0; }
+.course-part header p { margin:.45rem 0 0; color:var(--muted); max-width:66ch; line-height:1.38; }
+.textbook .course-part li:last-child { border-bottom:0; }
+@media (max-width:1000px) {
+  .course-part > header { grid-template-columns:9.45rem 1fr; }
+}
+@media (max-width:760px) {
+  .map-heading nav { gap:.45rem 1.1rem; }
+  .course-part > header { display:block; padding:1.25rem 0 1rem; }
+  .course-part .part-number { display:block; margin-bottom:.4rem; font:700 .8rem/1.25 var(--font-ui); text-transform:uppercase; letter-spacing:.09em; }
+  .course-part + .course-part { margin-top:1.25rem; }
+}
+@media (max-width:570px) {
+  .map-heading nav { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+}
+.textbook .course-map ol { margin:0; }
+.textbook .course-map li {
+  position:relative; grid-template-columns:3.9rem 5.25rem 1fr; gap:1.7rem; padding:1.1rem 3.5rem 1.1rem 0;
+  border-top:none; border-bottom:1px solid var(--line); align-items:center;
+}
+.week-number { color:var(--accent); font-size:1.75rem; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.08; }
+.week-number span { display:block; font-size:.71rem; letter-spacing:.105em; text-transform:uppercase; margin-bottom:.15rem; }
+.topic-mark { width:100%; max-height:3.4rem; }
+.textbook .course-map h4 { font-size:1.33rem; margin:0; line-height:1.22; }
+.course-map h4 a { text-decoration:none; color:inherit; }
+.course-map h4 a::after { content:""; position:absolute; inset:0; }
+.course-map h4 a svg { position:absolute; width:1.4rem; right:.6rem; top:calc(50% - .7rem); stroke:var(--accent); stroke-width:1.6; fill:none; }
+.textbook .course-map li:has(h4 a:hover) { background:var(--paper-deep); }
+.textbook .course-map li p { margin-top:.21rem; max-width:unset; font-size:1rem; line-height:1.4; }
+.textbook .lesson-links { gap:.2rem 0; margin-top:.36rem; font-size:.9rem; font-weight:600; }
+.lesson-links a { position:relative; text-decoration:none; }
+.lesson-links a:hover { text-decoration:underline; }
+.lesson-links a + a { margin-left:.85rem; padding-left:.85rem; }
+.lesson-links a + a::before { content:""; background:var(--line); width:1px; height:.85em; position:absolute; left:0; top:.35em; }
+
+/* Reading controls share the same chapter list at both breakpoints. */
+.chapter-toggle { display:none; }
+.chapter-group { color:var(--muted); text-transform:uppercase; font:600 .75rem/1.32 var(--font-ui); letter-spacing:.1em; margin:.95rem 0 .25rem; }
+.chapter-group:first-child { margin-top:0; }
+.reading-trail:not([hidden]) { display:flex; gap:.7rem; align-items:center; margin-bottom:.78rem; color:var(--muted); font:600 .94rem/1.3 var(--font-ui); }
+.reading-trail a { text-decoration:none; color:var(--muted); }
+.reading-trail a:hover { text-decoration:underline; }
+.reading-trail .reading-link { margin-left:auto; color:var(--accent); white-space:nowrap; }
+@media (max-width:440px) {
+  .reading-trail:has(.reading-link:not([hidden])) { flex-wrap:wrap; gap:.44rem; font-size:.88rem; }
+}
+.reading-trail [aria-current] { color:var(--accent); }
+@media screen {
+  .chapter-week:has(.reading-trail:not([hidden])) .lesson-section > .eyebrow:first-child { display:none; }
+}
+@media screen and (min-width:761px) {
+  .textbook .chapter-week .unit-nav { position:sticky; top:1.4rem; max-height:calc(100dvh - 2.8rem); overflow-y:auto; }
+  .chapter-week[data-week="4"] .unit-nav nav a { padding-block:.46rem; }
+  .chapter-week[data-week="4"] .unit-nav nav { margin-bottom:.35rem; }
+}
+.chapter-week .next-actions { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:1rem; }
+.chapter-week .next-actions a { font:400 1.26rem/1.24 var(--font-heading); color:var(--ink); }
+.chapter-week .next-actions a:last-child { text-align:right; }
+.chapter-week .next-actions small { display:block; margin-bottom:.45rem; color:var(--accent); font:600 .94rem/1.2 var(--font-ui); }
+/* The week supplies context in the margin. The current section leads the page. */
+.textbook .chapter-week { display:grid; grid-template-columns:15.75rem minmax(0,1fr); gap:clamp(2.5rem,5vw,5rem); padding-top:2.35rem; }
+.chapter-week .unit-nav { top:2rem; border-right:1px solid var(--line); padding-right:1.5rem; }
+.chapter-week .unit-nav h1 { font:400 1.2rem/1.32 var(--font-heading); margin:.48rem 0 1.35rem; letter-spacing:-.015em; }
+.chapter-week .back-link { margin-bottom:1.65rem; font-weight:600; font-size:1rem; }
+.textbook .chapter-week .unit-nav nav { display:grid; grid-template-columns:1fr; gap:.22rem; font-size:.98rem; margin:0 0 1.5rem; }
+.chapter-week .unit-nav nav a { display:grid; grid-template-columns:2.1rem 1fr; padding:.58rem .6rem; align-items:baseline; line-height:1.32; border-left:3px solid transparent; }
+.chapter-week .unit-nav nav a span:first-child { font-variant-numeric:tabular-nums; font-size:.9rem; }
+.textbook .chapter-week .unit-nav nav a[aria-current] { background:var(--paper-deep); border-left-color:var(--accent); text-decoration:none; }
+.chapter-week .unit-nav nav a:hover { background:var(--paper-deep); }
+.study-note { border-top:1px solid var(--line); padding-top:1.1rem; color:var(--muted); font-size:.93rem; }
+.study-note a { font-weight:600; }
+.chapter-week .unit-content { max-width:50rem; font:400 1.09rem/1.6 var(--font-ui); }
+.chapter-week .unit-content :is(.button,.small,summary,figcaption,.text-link,.plot-controls,output,.case-picker,.case-question strong,.motion-control) { font-family:var(--font-ui); }
+.textbook .chapter-week .lesson-section { margin:0; padding:0; border:0; scroll-margin-top:14rem; }
+.textbook #compound-beam .case-content { scroll-margin-top:36rem; }
+.textbook .chapter-week .case-picker[hidden] { display:none; }
+.chapter-week :is(.lesson-section,.case-content,.week-one-study,.practice-study)[tabindex="-1"]:focus { outline:none; }
+.chapter-week .lesson-section > .eyebrow { margin-bottom:.5rem; }
+.textbook .chapter-week .lesson-section > h2 { font-size:clamp(2.1rem,3.6vw,3rem); letter-spacing:-.036em; line-height:1.07; margin:.38rem 0 1.18rem; }
+.textbook .lesson-section > p { margin:0 0 1rem; }
+.textbook .lesson-section > .lead { text-wrap:balance; font-size:1.22rem; font-weight:600; line-height:1.37; color:var(--ink); margin-bottom:.65rem; }
+.textbook .lesson-section h3 { font-size:1.45rem; line-height:1.2; margin-top:1.7rem; }
+.textbook .week-one-study { margin:1.5rem 0; }
+.case-picker:not([hidden]) { display:flex; align-items:stretch; flex-wrap:wrap; gap:0 clamp(.8rem,2.3vw,2rem); border-bottom:1px solid var(--line); }
+.case-picker a { text-decoration:none; font:600 1rem/1.3 var(--font-ui); color:var(--muted); padding:.7rem 0; }
+.case-picker a[aria-current] { color:var(--accent); box-shadow:0 3px var(--accent); font-weight:700; }
+.case-content > .case-question { margin:1rem 0; font-weight:600; }
+.textbook .case-content > h3 { margin:1.4rem 0 .65rem; }
+.case-content[data-example] { container-type:inline-size; }
+.example-spread { display:grid; grid-template-columns:minmax(0,1fr); gap:.7rem 1.5rem; align-items:center; margin:1.9rem 0 1.6rem; }
+/* Use the actual reading width, which also changes when the sidebar folds. */
+@container (min-width:39rem) {
+  .example-spread { grid-template-columns:1fr minmax(0,1.32fr); }
+  .example-spread figure { grid-area:1 / 2 / 3 / 3; }
+  .example-spread h3 { align-self:end; }
+  .example-spread p { align-self:start; }
+}
+.textbook .example-spread :is(h3,p) { margin:0; }
+.textbook .chapter-week .example-spread .structure-view.wide img { max-width:26rem; }
+.textbook .chapter-week .example-spread figure { padding:.85rem; margin:0; background:var(--surface); }
+.textbook .chapter-week figcaption { text-align:center; font-size:.93rem; line-height:1.4; }
+.think, .experiment { border-left:3px solid var(--accent); background:var(--paper-deep); padding:.9rem 1.25rem; }
+.think strong { display:block; font:700 1rem/1.5 var(--font-ui); color:var(--accent); margin-bottom:.24rem; }
+.textbook .lesson-section .solution-title { font-size:1.65rem; margin:2rem 0 .9rem; }
+.textbook .solution-title + figure { margin-top:0; }
+.textbook .chapter-week .cut-figure { border-radius:.2rem; }
+.textbook .chapter-week .worked-steps { list-style:none; padding:0; counter-reset:step; }
+.textbook .chapter-week .worked-steps li { counter-increment:step; position:relative; padding-left:2.85rem; }
+.textbook .chapter-week .worked-steps li::before { content:counter(step); position:absolute; left:0; top:-.1rem; text-align:center; width:2rem; height:2rem; background:var(--paper-deep); border-radius:50%; color:var(--accent); font:700 1rem/2rem var(--font-ui); }
+.textbook .chapter-week .worked-steps h3 { font-size:1.32rem; }
+.textbook .chapter-week .equation.display .katex-display { margin:.65rem 0; }
+.textbook .chapter-week .button { background:var(--ink); color:white; border:none; font-size:1rem; font-weight:600; }
+.textbook .chapter-week .button:hover { background:var(--accent-hover); }
+.textbook .experiment { margin:2rem 0 1rem; }
+.textbook .experiment h3 { margin:0; }
+.experiment .button { margin-top:.8rem; }
+.textbook .chapter-week .derivation { padding:.75rem 0; margin:.65rem 0; }
+.textbook .chapter-week .derivation summary { list-style:none; font-size:1rem; }
+.textbook .chapter-week summary::-webkit-details-marker { display:none; }
+.textbook .chapter-week .derivation summary::before { content:"+"; display:inline-block; width:1.5rem; }
+.textbook .chapter-week .derivation[open] > summary::before { content:"−"; }
+/* Keep help, solution and the destination in a single row. */
+.study-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; margin:1.15rem 0; }
+.study-toolbar :is(button,a) { font:600 1rem/1.35 var(--font-ui); }
+.study-toolbar button { color:var(--accent); padding:.58rem 1rem; }
+.study-toolbar button[aria-expanded=true] { color:var(--accent-hover); border-color:var(--accent); background:var(--paper-deep); }
+.study-toolbar a { margin-left:auto; }
+.textbook .chapter-week .study-actions > details:not([open]):has(> summary[hidden]) { display:none; }
+.textbook .chapter-week .study-actions > details[open] { margin:0 0 1.5rem; padding:.85rem 0 1rem; }
+.textbook .study-actions > details[open] > summary[hidden] + :is(p,figure) { margin-top:0; }
+.textbook .chapter-week .practice-study { margin-block:1.25rem 2.6rem; }
+.practice-study .case-picker:not([hidden]) { gap:clamp(.15rem, 1.1vw, .7rem); }
+.practice-study .case-picker a { flex:1 1 0; text-align:center; max-width:3.1rem; padding:.55rem 0; font-size:1.06rem; }
+.practice-study .case-picker a:hover { background:var(--paper-deep); }
+.practice-study h4 { margin:1.65rem 0 .6rem; font-size:1.35rem; line-height:1.25; }
+.practice-study .case-content { scroll-margin-top:7rem; }
+.study-toolbar + details:not([data-solution])[open] > p { max-width:43rem; }
+.choice-strip { display:flex; min-width:0; border:0; margin:0; padding:0; }
+.choice-strip legend { padding:0; color:var(--muted); font:600 .94rem/1.4 var(--font-ui); margin-bottom:.35rem; }
+.textbook .choice-strip label { display:block; position:relative; flex:1; }
+.textbook .choice-strip input { position:absolute; clip-path:inset(50%); width:1px; height:1px; }
+.choice-strip span { display:block; border:1px solid var(--line); background:var(--surface); padding:.54rem .85rem; text-align:center; font:600 .95rem/1.3 var(--font-ui); cursor:pointer; white-space:nowrap; }
+.choice-strip label:first-of-type span { border-radius:.32rem 0 0 .32rem; }
+.choice-strip label:last-of-type span { border-radius:0 .32rem .32rem 0; }
+.choice-strip label + label { margin-left:-1px; }
+.choice-strip input:checked + span { background:var(--paper-deep); color:var(--accent-hover); border-color:var(--accent); position:relative; z-index:1; }
+.choice-strip input:focus-visible + span { outline:2px solid var(--focus); outline-offset:3px; }
+.plot-controls > label:first-child { grid-template-columns:1fr auto; gap:.2rem; }
+.lesson-plot :is(.plot-reading,.comparison-reading,.area-check) {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem 1.1rem;
+}
+.lesson-plot .area-check { column-gap:.35rem; }
+.plot-controls > label output { text-align:right; font-weight:600; }
+#truss-centre { max-width:13rem; margin:1rem 0; }
+.further-check { border-top:1px solid var(--line); margin-top:1.7rem; }
+@media (max-width:1000px) {
+  .textbook .chapter-week { grid-template-columns:12.8rem minmax(0,1fr); gap:1.8rem; }
+  .chapter-week .unit-nav { padding-right:1rem; }
+  .textbook .course-map li { gap:1.1rem; grid-template-columns:3.25rem 4rem 1fr; }
+}
+@media (max-width:760px) {
+  .textbook .chapter-week { display:block; padding-top:1rem; }
+  .textbook .chapter-week .unit-nav {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    padding:.4rem 0; margin:0 0 1.2rem; border:0; border-bottom:1px solid var(--line);
+    background:var(--paper); position:sticky; top:0; z-index:5;
+  }
+  .chapter-week .unit-nav h1 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .chapter-week .unit-nav .eyebrow, .chapter-week .study-note { display:none; }
+  .textbook .chapter-week .back-link { margin:0; }
+  .chapter-toggle:not([hidden]) { display:flex; align-items:center; gap:.55rem; padding:.65rem .3rem; border:none; background:transparent; color:var(--accent); font-size:1rem; font-weight:600; }
+  .textbook .chapter-week .unit-nav nav { flex-basis:100%; max-height:65dvh; overflow:auto; margin:0; padding:.55rem 0; }
+  .unit-nav:not(.show-list):has(.chapter-toggle:not([hidden])) #chapter-list { display:none; }
+  .textbook .chapter-week .lesson-section { scroll-margin-top:5rem; }
+  .chapter-week :is(.derivation,.case-content,h3[id]) { scroll-margin-top:5rem; }
+  .textbook .course-intro { gap:.6rem; grid-template-columns:1fr .7fr; }
+  .textbook .course-map li { gap:.9rem; padding-right:2rem; }
+  .course-map h4 a svg { right:0; }
+  .textbook .learn-header { min-height:3.6rem; }
+  .textbook .learn-header nav { gap:1rem; }
+}
+@media (max-width:570px) {
+  .textbook .learn-brand { font-size:1.04rem; }
+  .textbook .learn-header nav { gap:.9rem; }
+  .textbook .learn-header nav a { font-size:.9rem; }
+  .textbook .course-intro { display:block; padding:1.35rem 0 .9rem; }
+  .textbook .course-intro h1 { font-size:2.1rem; }
+  .textbook .byline { font-size:.85rem; }
+  .bridge-plate { width:86%; margin:.9rem auto 0; }
+  .textbook .course-map { margin-top:1.2rem; }
+  .textbook .course-map li { grid-template-columns:2.7rem 1fr; align-items:start; gap:.75rem; padding:1rem 1.25rem 1rem 0; }
+  .topic-mark { display:none; }
+  .textbook .course-map h4 { font-size:1.18rem; }
+  .textbook .course-map li p { font-size:.94rem; }
+  .week-number { font-size:1.4rem; }
+  .week-number span { font-size:.63rem; }
+  .lesson-links a + a { margin-left:0; padding-left:0; }
+  .lesson-links a + a::before { display:none; }
+  .textbook .lesson-links { gap:.2rem .88rem; }
+  .chapter-week .unit-content { font-size:1.045rem; }
+  .study-toolbar { gap:.6rem; }
+  .study-toolbar button { padding:.56rem .75rem; }
+  .study-toolbar a { margin-left:0; }
+  .choice-strip span { padding:.58rem .5rem; font-size:.9rem; }
+  .lesson-plot .choice-strip { width:100%; }
+  .textbook .week-one-study, .textbook .example-spread { margin-top:1rem; }
+  .textbook .chapter-week .example-spread figure { padding:.55rem; }
+  .textbook .lesson-section > .lead { font-size:1.16rem; }
+  .case-picker:not([hidden]) { gap:0 1rem; }
+  .case-picker a { font-size:.92rem; }
+  .textbook #compound-beam .case-picker:not([hidden]) { display:grid; grid-template-columns:repeat(3, 1fr); gap:.45rem; }
+  .textbook #compound-beam .case-picker a { display:grid; align-items:center; text-align:center; text-wrap:balance; }
+  .textbook .chapter-week .worked-steps .equation.display { font-size:.93rem; }
+  .textbook .chapter-week .worked-steps li { padding-left:0; }
+  .textbook .chapter-week .worked-steps li::before { float:left; position:static; margin-right:.6rem; width:1.55rem; height:1.55rem; line-height:1.55rem; }
+}
+@media (max-width:370px) {
+  .textbook #compound-beam .case-picker a { font-size:.83rem; }
+  .textbook .learn-header { gap:.6rem; }
+  .textbook .learn-brand { font-size:.94rem; }
+  .textbook .learn-header nav { gap:.64rem; }
+}
+@media screen {
+  .week-one-study:not(:has([data-example])) .case-picker:not([hidden]) ~ .case-content > h3 { display:none; }
+}
+@media print {
+  .textbook .chapter-week { display:block; width:100%; }
+  .textbook .case-picker,.textbook .unit-nav,.study-toolbar { display:none; }
+  .textbook .chapter-week .study-actions > details { display:block !important; }
+  .textbook .chapter-week .lesson-section { break-before:page; }
+  .textbook .chapter-week .case-content[hidden] { display:block !important; }
+}
+
+/* Keep prose at a comfortable measure while the diagrams use the full width. */
+.chapter-week[data-week="4"] .lesson-section > p { max-width:68ch; }
+.textbook .chapter-week[data-week="4"] .lesson-section > h2 { font-size:clamp(2rem,3.5vw,2.68rem); }
+.textbook .chapter-week[data-week="4"] .lead { font-size:1.16rem; line-height:1.4; color:var(--ink); margin-bottom:1.3rem; }
+.worked-example { padding:1.3rem 0 .8rem; margin:1.75rem 0; border-block:1px solid var(--line); }
+.textbook .worked-example > .eyebrow + h3 { margin-top:.4rem; font-size:1.7rem; }
+.worked-example p + p { margin-top:.85rem; }
+.key-relation { padding:1.05rem 1.3rem; border-left:3px solid var(--accent); background:var(--paper-deep); }
+.chapter-week[data-week="4"] .unit-content { container:chapter / inline-size; }
+.beam-analysis > *, .beam-analysis .equation { min-width:0; }
+.cut-steps h3 { margin-bottom:.7rem; }
+.cut-steps .think { margin:1rem 0; }
+@container chapter (min-width:46rem) {
+  .beam-analysis { display:grid; grid-template-columns:42% minmax(0,1fr); gap:1.75rem; margin:2rem 0; }
+  .beam-analysis .beam-reference { position:sticky; top:2rem; align-self:start; }
+  .beam-analysis .beam-reference figure, .textbook .beam-analysis .cut-steps h3:first-child { margin-top:0; }
+  .beam-analysis .cut-steps { font-size:1.03rem; }
+  .beam-analysis .cut-steps .equation.display { font-size:.95rem; }
+}
+@media screen {
+  #mixed-load:has(.cut-steps details:not([open])) > :is(.lesson-plot,.actions) { display:none; }
+}
+@media (max-width:570px) {
+  .chapter-week .next-actions a { font-size:1.08rem; }
+  .chapter-week .next-actions small { font-size:.86rem; }
+}
+@media print {
+  .reading-trail, .map-heading nav, .textbook .resume-link { display:none !important; }
+}
+
+.paired-cuts { display:grid; gap:1.5rem; margin-bottom:1.5rem; }
+.paired-cuts > div { min-width:0; }
+@container chapter (min-width:42rem) {
+  .paired-cuts { grid-template-columns:1fr 1fr; }
+  .paired-cuts .cut-figure { display:grid; align-content:space-between; grid-template-rows:1fr auto; align-items:center; height:14rem; margin:.85rem 0; }
+  .paired-cuts p { font-size:1.02rem; }
+  .paired-cuts .equation.display { font-size:.96rem; }
+}
+.element-signs .equation { white-space:nowrap; }
+@container chapter (max-width:25rem) {
+  .chapter-week .cut-directions :is(th,td) { padding:.5rem .25rem; font-size:.87rem; }
+}
+.element-signs, .transfer-pair { display:grid; gap:.65rem; margin-block:1.25rem; break-inside:avoid; }
+.element-signs { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.transfer-pair { grid-template-columns:repeat(2, minmax(0,1fr)); }
+.chapter-week :is(.element-signs,.transfer-pair) .cut-figure {
+  display:grid; grid-template-rows:1fr auto; align-items:center; margin:0; padding:.5rem;
+}
+.chapter-week .element-signs figcaption:has(.enlarge) { width:100%; padding-inline:0 2rem; text-align:center; }
+@container chapter (max-width:39rem) {
+  .element-signs, .transfer-pair { grid-template-columns:1fr; }
+  .chapter-week .element-signs .cut-figure { grid-template-columns:min(54%,15rem) 1fr; gap:.4rem; }
+  .chapter-week .element-signs figcaption:has(.enlarge) { margin:0; text-align:left; }
+}
+@container chapter (max-width:21rem) {
+  .chapter-week .element-signs .cut-figure { grid-template-columns:1fr; }
+  .chapter-week .element-signs img { max-width:14rem; }
+  .chapter-week .element-signs figcaption:has(.enlarge) { padding-inline:2rem; text-align:center; }
+}
+.chapter-week figcaption:has(.enlarge) { position:relative; padding-inline:2rem; min-height:2rem; }
+.chapter-week .enlarge {
+  position:absolute; right:0; top:0; padding:.38rem; min-height:2rem; min-width:2rem;
+  background:transparent; color:var(--muted); border:0;
+}
+.enlarge:hover { color:var(--accent); background:var(--paper-deep); }
+body:has(.figure-viewer[open]) { overflow:hidden; }
+.figure-viewer { border:0; border-radius:.45rem; padding:0 1rem 1.2rem; background:var(--surface); color:var(--ink); width:min(96vw,72rem); max-width:96vw; max-height:95dvh; }
+.figure-viewer::backdrop { background:rgb(22 51 74 / .54); }
+.figure-viewer > form { position:sticky; top:0; background:white; display:flex; justify-content:end; z-index:1; padding:.5rem 0; }
+.figure-viewer > form button { min-height:2rem; padding:.3rem .65rem; }
+.figure-viewer .enlarge { display:none; }
+.figure-viewer .figure-stage { overflow:auto; }
+/* Open on the full comparison. Pan only after a deliberate zoom. */
+.figure-viewer .figure-stage figure { margin:0; border:0; min-width:0; }
+.figure-viewer .figure-stage.zoomed figure:not(.addition) { min-width:max(38rem, 150%); }
+.figure-viewer .figure-stage.zoomed .lesson-plot > svg { max-width:none; max-height:none; }
+.figure-viewer .figure-stage.zoomed .cut-figure img { max-height:none; }
+.figure-viewer > form { gap:.5rem; }
+.figure-viewer .figure-zoom { margin-right:auto; }
+.chapter-week .practice-return[hidden] { display:none; }
+.chapter-week:has(.practice-return:not([hidden])) .unit-nav > .back-link:first-child { display:none; }
+.chapter-week[data-week="4"] .practice-study { scroll-margin-top:5rem; }
+@media screen and (min-height:680px) {
+  @container chapter (min-width:46rem) {
+    .case-solution.with-plot { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.4rem; align-items:start; }
+    .case-solution.with-plot .worked-steps { margin-top:0; }
+    .case-solution.with-plot .worked-steps li { font-size:1.02rem; padding-left:2.45rem; }
+    .case-solution.with-plot .worked-steps li:first-child h3 { margin-top:0; }
+    .chapter-week .case-solution.with-plot .lesson-plot { position:sticky; top:1rem; margin:0; padding:.85rem; }
+    .with-plot .lesson-plot svg { font-size:19px; }
+    .with-plot .plot-controls { gap:.45rem; }
+    .with-plot .choice-strip { width:100%; }
+    .with-plot .choice-strip span { padding:.5rem .3rem; }
+  }
+}
+@media (max-width:570px) {
+  .textbook .chapter-week[data-week="4"] .worked-steps li { padding-left:0; }
+  .textbook .chapter-week[data-week="4"] .worked-steps h3 { padding-left:2.6rem; min-height:2rem; }
+  .practice-study .equation.display { font-size:.93rem; }
+  .chapter-week .practice-return { font-size:.93rem; }
+  .figure-viewer { padding-inline:.55rem; }
+}
+.figure-viewer .figure-stage .cut-figure img { max-width:none; max-height:72dvh; object-fit:contain; }
+.figure-viewer .figure-stage .lesson-plot > svg { max-width:57rem; max-height:62dvh; }
+.figure-viewer .week-four-curves img { max-width:100%; }
+@media print { .chapter-week .enlarge { display:none; } }
