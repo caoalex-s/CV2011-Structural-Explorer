@@ -1,0 +1,63 @@
+---
+import { forceSymbol, supportShape, courseColors } from '../../web/symbols';
+---
+<figure class="cut-figure" data-support-motion>
+  <div class="movement-inputs">
+    <label>Action
+      <select><option>Uniform heating</option><option>Downward force at midspan</option></select>
+    </label>
+    <label>Relative magnitude <input type="range" min="0" max="100" value="70" /></label>
+  </div>
+  <svg viewBox="0 0 500 180" role="img" aria-label="Beam pinned at A and supported on a roller at B">
+    <path d="M48 83H412" stroke={courseColors.muted} stroke-width="2" stroke-dasharray="6 4"/>
+    <g stroke={courseColors.member} stroke-width="1.8" fill="none">
+      <g transform="translate(48 83)" set:html={supportShape('pin')} />
+      <g transform="translate(412 83)" data-roller set:html={supportShape('roller')} />
+    </g>
+    <path data-shape d="M48 83H412" stroke={courseColors.member} stroke-width="4" fill="none"/>
+    <text x="43" y="68" font-style="italic">A</text>
+    <text x="407" y="68" font-style="italic" data-end>B</text>
+    <g data-load visibility="hidden" set:html={forceSymbol(230,83,0,-1,courseColors.force,'',47,5)} />
+    <path d="M412 48V122" stroke={courseColors.muted} stroke-dasharray="3 3" data-guide />
+  </svg>
+  <figcaption aria-live="polite">Movement of the roller at B under uniform heating. The vertical dashed line marks its original position. Movements are exaggerated.</figcaption>
+</figure>
+<style>
+  .movement-inputs, .movement-inputs label { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+  .movement-inputs { justify-content:space-between; color:var(--muted); font-size:.9rem; }
+  .movement-inputs input { width:8rem; }
+  svg { font:18px var(--font-ui); }
+</style>
+<script>
+  const diagram = document.querySelector<HTMLElement>('[data-support-motion]')!;
+  const action = diagram.querySelector('select')!;
+  const amount = diagram.querySelector('input')!;
+  function updateShape() {
+    const load = action.selectedIndex === 1;
+    const fraction = amount.valueAsNumber / 100;
+    const extension = load ? 0 : 52 * fraction;
+    const sag = load ? 49 * fraction : 0;
+    // Normalised small-deflection shape of a prismatic simply supported
+    // beam with a central point force. Heating produces free expansion.
+    const path = Array.from({length: 81}, (_, i) => {
+      const t = i / 80;
+      const u = Math.min(t, 1 - t);
+      const y = 83 + sag * u * (3 - 4 * u * u);
+      return (i === 0 ? 'M' : 'L') + (48 + (364 + extension) * t) + ' ' + y;
+    });
+    diagram.querySelector('[data-shape]')!.setAttribute('d', path.join(' '));
+    diagram.querySelector('[data-roller]')!.setAttribute('transform', `translate(${412 + extension} 83)`);
+    diagram.querySelector('[data-end]')!.setAttribute('x', String(407 + extension));
+    const arrow = diagram.querySelector('[data-load]')!;
+    arrow.setAttribute('visibility', sag ? 'visible' : 'hidden');
+    arrow.setAttribute('transform', `translate(0 ${sag})`);
+    diagram.querySelector('[data-guide]')!.setAttribute('visibility', load ? 'hidden' : 'visible');
+    diagram.querySelector('figcaption')!.textContent = load
+      ? 'Deflection under a central force. The horizontal dashed line marks the original beam axis. The deflection is exaggerated.'
+      : 'Movement of the roller at B under uniform heating. The vertical dashed line marks its original position. Movements are exaggerated.';
+    amount.setAttribute('aria-valuetext', amount.value + '%');
+  }
+  action.addEventListener('change', updateShape);
+  amount.addEventListener('input', updateShape);
+  updateShape();
+</script>

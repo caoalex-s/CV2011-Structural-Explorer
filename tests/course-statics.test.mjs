@@ -9,7 +9,9 @@ registerHooks({ resolve(specifier, context, next) {
     return next(specifier, context);
 } });
 
-const { courseStatics, renderCourseStatics } = await import('../web/course-statics.ts');
+const { courseStatics, renderCourseStatics, renderForceSuperposition } = await import('../web/course-statics.ts');
+const { rigidParts, renderStability, freeMotion } = await import('../web/week01-stability.ts');
+const { weekOneModels } = await import('../web/week01-models.ts');
 const { analyse, example } = await import('../web/engine.ts');
 const { sampleSection } = await import('../web/responses.ts');
 const { courseDrawingContext } = await import('../web/course-drawings.ts');
@@ -97,6 +99,9 @@ test('the hand solution does not classify fixed-base portals and unstable restra
 
 test('the course drawing links open the same cases used in the weekly worked examples', () => {
     const caseValues = [
+        ['support-equilibrium', 1, 'AB', 0.25, 'left', { V: 18, M: 36 }],
+        ['compound-beam', 1, 'AB', 1, 'left', { V: 3, M: 0 }],
+        ['compound-beam', 1, 'BC', 0.5, 'right', { V: -3, M: 3 }],
         ['uniform-load-beam', 5, 'AB', 0.5, 'right', { V: 0, M: 18 }],
         ['determinate-portal', 6, 'BC', 0.5, 'right', { V: -10.5, M: 21 }],
         ['three-hinged-portal', 7, 'BC', 0.5, 'left', { N: -3, V: 9, M: 4.5 }],
@@ -133,11 +138,15 @@ test('each weekly example opens in the sandbox with its own reference work and m
             assert.equal(sandboxExample(url.search).example, example);
             assert.doesNotMatch(referenceSolution(example), /math-error/, id);
             if (exercise === 'ideal-planar-truss') assert.ok(courseTrussDrawing(id), id);
-            else if (exercise === 'week04-truss-sections') assert.equal(id, 'truss-section');
-            else {
+            else if (exercise === 'week04-truss-sections') {
+                assert.equal(id, 'truss-section');
+                assert.equal(unit.week, 3);
+                assert.equal(example.sandbox.anchor, 'truss-sections');
+            } else {
                 const context = courseDrawingContext(url.search);
                 assert.equal(context.week, unit.week);
-                assert.equal(analyse(context.model).status, 'stable', id);
+                const mechanism = ['week01-two-rollers', 'week01-three-rollers', 'week01-sway', 'week01-hinged-canopy'].includes(id);
+                assert.equal(analyse(context.model).status, mechanism ? 'unstable' : 'stable', id);
                 if (hasLiveCourseMethod(id)) {
                     const solution = renderLiveCourseMethod(id, context.model, context.member, context.station);
                     assert.doesNotMatch(solution, /math-error|Restart the example/, id);
@@ -145,8 +154,58 @@ test('each weekly example opens in the sandbox with its own reference work and m
             }
         }
     }
-    assert.equal(ids.size, 18);
+    assert.equal(ids.size, 61);
     assert.equal(sandboxExample('?lesson=truss-virtual-work'), undefined);
+});
+
+test('Week 1 covers beams and frames, Week 2 introduces trusses and Week 3 covers sections', () => {
+    const firstWeek = curriculum[0].examples.map(example => example.sandbox.id);
+    assert.deepEqual(new Set(firstWeek), new Set([...Object.keys(weekOneModels),
+        'tributary-load', 'support-equilibrium', 'compound-beam']));
+    assert.deepEqual(curriculum.slice(1, 3).map(unit => unit.examples.map(example => example.sandbox.id)), [
+        ['week02-triangle', 'braced-truss', 'triangle-truss'],
+        ['zero-force-truss', 'truss-section'],
+    ]);
+    const panel = courseTrussDrawing('braced-truss');
+    assert.ok(solve(panel).forces);
+    const unbraced = { ...panel, bars: panel.bars.filter(([a, b]) => a + b !== 'AC') };
+    assert.equal(solve(unbraced).motions.length, 1);
+    const roller = panel.joints.find(joint => joint.id === 'B');
+    roller.rx = 1;
+    roller.ry = 0;
+    assert.equal(solve(panel).motions.length, 1);
+});
+
+test('the Week 4 worksheet opens the stated beam, cut, and plotting convention', () => {
+    const cases = [
+        ['midspan', 3, 'left', 4, 12],
+        ['midspan', 3, 'right', -4, 12],
+        ['concentrated', 2, 'left', 8, 16],
+        ['concentrated', 2, 'right', -4, 16],
+        ['distributed', 2, 'right', 6, -3],
+        ['equivalent', 2, 'right', 0, 0],
+        ['tip', 2, 'right', 8, -8],
+        ['superposition', 2, 'right', 14, -11],
+        ['mixed', 4, 'right', -75, 300],
+        ['couple', 4, 'left', -5, 4], ['couple', 4, 'right', -5, 10],
+        ['triangle', 3, 'right', 4.5, 40.5], ['right-fixed', 2, 'right', -7, -38 / 3],
+    ];
+    for (const [name, x, side, shear, moment] of cases) {
+        const search = '?lesson=week04-' + name;
+        const { member, model, station, momentSide } = courseDrawingContext(search);
+        assert.equal(station * model.nodes[1].x, x, name);
+        assert.equal(momentSide, 'compression', name);
+        assert.ok(sandboxExample(search).example.sandbox.anchor, name);
+        const result = courseStatics(model, member, station, side);
+        assert.ok(Math.abs(result.V - shear) < 1e-9, name + ' shear');
+        assert.ok(Math.abs(result.M - moment) < 1e-9, name + ' moment');
+        const numerical = sampleSection(analyse(model), member, station, side, model);
+        assert.ok(Math.abs(numerical.V - shear) < 1e-7, name + ' numerical shear');
+        // The drawing interpolates the quadratic moment between its sampled stations.
+        assert.ok(Math.abs(numerical.M - moment) < 0.005, name + ' numerical moment to two decimal places');
+    }
+    assert.equal(courseDrawingContext('?lesson=beam-internal-forces').momentSide, 'compression');
+    assert.equal(courseDrawingContext('?lesson=beam-moment-area').momentSide, 'tension');
 });
 
 test('live beam virtual work agrees with double integration when the load and unit force move', () => {
@@ -284,4 +343,360 @@ test('joint and section methods solve the current truss geometry and load', () =
         assert.doesNotMatch(renderTrussSection(model, 1, 'x', side, 'C'), /math-error/);
     }
     assert.equal(trussBySection(model, 2, 'x', 'left', 'C'), undefined);
+});
+
+test('free-body choice preserves each limit and the right cut retains only the final metre', () => {
+    const uniform = courseDrawingContext('?lesson=week04-distributed');
+    const result = courseStatics(uniform.model, 'AB', 2 / 3, 'right', 'end');
+    assert.equal(result.cutActions.length, 1);
+    assert.equal(result.cutActions[0].point.x, 2.5);
+    assert.equal(result.cutActions[0].fy, -6);
+    assert.match(renderCourseStatics(uniform.model, 'AB', 2 / 3, 'right', 'end'), /Keep the right portion/);
+    for (const name of ['concentrated', 'mixed', 'superposition', 'overhang']) {
+        const { model, member, station } = courseDrawingContext('?lesson=week04-' + name);
+        for (const t of [0, station, 1]) {
+            for (const side of ['left', 'right']) {
+                const left = courseStatics(model, member, t, side, 'start');
+                const right = courseStatics(model, member, t, side, 'end');
+                assert.ok(Math.abs(left.V - right.V) < 1e-9, name);
+                assert.ok(Math.abs(left.M - right.M) < 1e-9, name);
+            }
+        }
+    }
+});
+
+test('the worksheet superposition checks follow the individual loads and edited drawing', () => {
+    for (const [name, shear, moment] of [
+        ['superposition', 14, -11], ['equal', 0, 24], ['unequal', -2, 18],
+        ['triangles', 0, 27], ['trapezoid', 15, -27], ['moving-peak', 0, 49],
+        ['downward', 18, -24], ['reversed', 0, 3], ['overhang', 4, -8],
+        ['larger-tip', 0, 12], ['moved-load', 4, -8], ['three-loads', 31, -48],
+    ]) {
+        const { model, member, station } = courseDrawingContext('?lesson=week04-' + name);
+        const total = courseStatics(model, member, station, 'right', 'end');
+        assert.ok(Math.abs(total.V - shear) < 1e-9, name);
+        assert.ok(Math.abs(total.M - moment) < 1e-9, name);
+        const html = renderForceSuperposition(model, member, station, 'right', 'end');
+        assert.doesNotMatch(html, /math-error|displacement/);
+        assert.equal(html.match(/Equilibrium for /g).length, model.loads.length);
+        if (name === 'overhang') {
+            assert.match(html, /V=0\+4=4/);
+            assert.match(html, /M=0-8=-8/);
+        }
+        if (name === 'superposition') {
+            assert.match(html, /V=6\+8=14/);
+            assert.match(html, /M=-3-8=-11/);
+            model.loads[1].fy = 6;
+            assert.match(renderForceSuperposition(model, 'AB', station, 'right', 'end'), /M=-3\+6=3/);
+        }
+    }
+});
+
+test('Week 4 preserves the worksheet labels and the two limits at the interior roller', () => {
+    for (const [lesson, leftShear, reaction] of [['overhang', -6, 10], ['moved-load', -14, 18]]) {
+        const { model, member, station } = courseDrawingContext('?lesson=week04-' + lesson);
+        assert.deepEqual(model.nodes.map(node => [node.id, node.x]), [['A',0], ['B',4], ['C',2], ['D',6]]);
+        assert.equal(member, 'BD');
+        assert.equal(station, 0);
+        const left = courseStatics(model, 'CB', 1, 'left');
+        const right = courseStatics(model, member, station, 'right');
+        assert.equal(left.V, leftShear);
+        assert.equal(right.V - left.V, reaction);
+        assert.equal(left.M, -8);
+        assert.equal(right.M, -8);
+    }
+});
+
+test('Week 1 worksheet counts and independent geometric stability checks', () => {
+    const cases = [
+        ['frame', 1, 3], ['hinged-frame', 2, 7], ['bracket', 1, 3], ['hinged-canopy', 2, 5, true],
+        ['two-rollers', 1, 2, true], ['pin-roller', 1, 3], ['propped', 1, 4], ['three-rollers', 1, 3, true],
+        ['portal', 1, 4], ['hinged-portal', 2, 6], ['sway', 2, 5, true],
+        ['compound-a', 3, 9], ['compound-b', 3, 9], ['reactions', 1, 3], ['overhang', 1, 3],
+        ['four-hinges', 5, 15], ['three-hinges', 4, 12], ['side-frame', 2, 6], ['corner', 2, 6],
+    ];
+    for (const [name, n, r, unstable] of cases) {
+        const model = weekOneModels['week01-' + name]();
+        const analysis = analyse(model);
+        const count = rigidParts(model);
+        assert.deepEqual([count.n, count.r, count.D], [n, r, r - 3 * n], name);
+        const html = renderStability(model, analysis);
+        assert.doesNotMatch(html, /math-error|undefined|NaN|Infinity/, name);
+        if (unstable) {
+            assert.match(html, /Unstable structure/);
+            assert.equal(freeMotion(analysis).size, model.nodes.length);
+        } else assert.equal(analysis.degree, count.D, name);
+    }
+});
+
+test('Three rollers admit translation at zero count and a changed restraint removes it', () => {
+    const model = weekOneModels['week01-three-rollers']();
+    const motion = freeMotion(analyse(model));
+    for (const vector of motion.values()) {
+        assert.ok(Math.abs(vector.uy) < 1e-8);
+        assert.ok(Math.abs(vector.ux - motion.get('A').ux) < 1e-8);
+    }
+    assert.match(renderStability(model, analyse(model)), /Horizontal translation/);
+    model.supports[0].kind = 'pin';
+    assert.match(renderStability(model, analyse(model)), /indeterminate, degree 1/);
+    model.supports.splice(1, 1);
+    assert.match(renderStability(model, analyse(model)), /Statically determinate/);
+});
+
+test('Worksheet reaction checks use the current loads and the released side arm only', () => {
+    for (const [name, expected] of [['reactions', [8, 4]], ['overhang', [2, 10]]]) {
+        const model = weekOneModels['week01-' + name]();
+        const initial = renderStability(model, analyse(model));
+        assert.match(initial, /moments about the roller/);
+        for (const factor of [1, 2]) {
+            model.loads.forEach(load => { load.fy *= factor; });
+            const analysis = analyse(model);
+            analysis.reactions.forEach((reaction, i) => assert.ok(Math.abs(reaction.fy - expected[i] * factor) < 1e-8));
+            if (factor === 2) assert.notEqual(renderStability(model, analysis), initial);
+        }
+    }
+    const frame = weekOneModels['week01-side-frame']();
+    assert.deepEqual(rigidParts(frame).hinges, ['G']);
+    assert.deepEqual(rigidParts(frame).parts.find(group => group.includes('FG')), ['EF', 'FG']);
+    const reactions = analyse(frame).reactions;
+    assert.ok(Math.abs(reactions.reduce((total, r) => total + r.fx, 0) + 40) < 1e-7);
+    assert.ok(Math.abs(reactions.reduce((total, r) => total + r.fy, 0) - 420) < 1e-7);
+});
+
+test('The introductory truss has its own worksheet dimensions, load and member forces', () => {
+    const legacy = sandboxExample('?lesson=week01-triangle&exercise=ideal-planar-truss');
+    assert.equal(legacy.week, 2);
+    assert.equal(legacy.example.sandbox.anchor, 'truss-introduction');
+    assert.equal(legacy.example.sandbox.id, 'week02-triangle');
+    const drawing = courseTrussDrawing('week02-triangle');
+    assert.deepEqual(drawing.joints.map(({ x, y, fy }) => [x, y, fy]), [[0, 0, 0], [8, 0, 0], [4, 3, -12]]);
+    const values = solve(drawing).forces.map(({ name, value }) => [name, value]);
+    assert.deepEqual(Object.fromEntries(values), { AB: 8, AC: -10, BC: -10, Ax: 0, Ay: 6, By: 6 });
+});
+
+test('Hinge and support motions agree at the canopy and portal joints', () => {
+    const canopy = freeMotion(analyse(weekOneModels['week01-hinged-canopy']()));
+    assert.ok(Math.abs(canopy.get('B').uy) > 0.1);
+    assert.ok(Math.hypot(canopy.get('H').ux, canopy.get('H').uy) < 1e-8);
+    const sway = freeMotion(analyse(weekOneModels['week01-sway']()));
+    assert.ok(Math.abs(sway.get('B').ux) > 0.1);
+    assert.ok(Math.abs(sway.get('B').uy) < 1e-8);
+    assert.ok(Math.hypot(sway.get('A').ux, sway.get('A').uy) < 1e-8);
+    const frame = weekOneModels['week01-three-hinges']();
+    const reactions = analyse(frame).reactions;
+    assert.ok(Math.abs(reactions.reduce((sum, item) => sum + item.fx, 0) + 41) < 1e-7);
+    assert.ok(Math.abs(reactions.reduce((sum, item) => sum + item.fy, 0) - 120) < 1e-7);
+});
+
+test('Week 01 counts the portal unknowns before introducing determinacy', () => {
+    const first = curriculum[0].examples.filter(({ sandbox }) =>
+        ['week01-frame', 'week01-hinged-frame'].includes(sandbox.id));
+    assert.equal(first.length, 2);
+    for (const example of first) {
+        assert.doesNotMatch(referenceSolution(example), /D=|determinate|math-error/);
+    }
+    assert.match(referenceSolution(first[1]), /3\+2\+2=7/);
+});
+
+test('The single-hinge solution follows the moving load and transfers both components', () => {
+    const model = courseDrawingContext('?lesson=compound-beam').model;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        model.loads[0].t = t;
+        const analysis = analyse(model);
+        const { hinge, primaryReaction, rollerForce } = courseStatics(model, 'AB', 0.5, 'right');
+        const expected = 6 * (1 - t);
+        assert.ok(Math.abs(rollerForce - 6 * t) < 1e-9);
+        assert.ok(Math.abs(hinge.onSecond.fy - expected) < 1e-9);
+        assert.equal(hinge.onPrimary.fy, -hinge.onSecond.fy);
+        assert.ok(Math.abs(primaryReaction.couple - 2 * expected) < 1e-9);
+        assert.ok(Math.abs(analysis.reactions[0].fy - expected) < 1e-8);
+        const html = renderStability(model, analysis);
+        assert.match(html, /Free bodies of BC and AB/);
+        const location = t === 0 ? 'at B' : t === 1 ? 'at C' : `${2 * t} m from B towards C`;
+        assert.ok(html.includes('6 kN downwards, ' + location));
+        assert.match(html, /five unknowns in three equations/);
+        assert.match(html, /Forces at the hinge/);
+        assert.match(html, /Whole-structure check/);
+        assert.doesNotMatch(html, /math-error|Free body at the cut|NaN/);
+    }
+    model.loads[0].t = 0.5;
+    model.loads[0].fx = 4;
+    const { hinge } = courseStatics(model, 'AB', 0.5, 'right');
+    assert.equal(hinge.onSecond.fx, -4);
+    assert.equal(hinge.onPrimary.fx, 4);
+    assert.doesNotMatch(renderStability(model, analyse(model)), /Free bodies of BC and AB|math-error/);
+});
+
+test('Problem 10 balances the two portal parts separately at the corner hinge', () => {
+    const model = weekOneModels['week01-corner']();
+    const { hinge } = courseStatics(model, 'AC', 0.5, 'right');
+    assert.deepEqual([hinge.onPrimary.fx, hinge.onPrimary.fy], [10, 14]);
+    assert.deepEqual([hinge.onSecond.fx, hinge.onSecond.fy], [-10, -14]);
+    const html = renderStability(model, analyse(model));
+    assert.match(html, /Forces at the hinge/);
+    assert.doesNotMatch(html, /math-error/);
+});
+
+test('Problem 5(a) starts with DE and recomputes the hinge forces after a load edit', () => {
+    const model = weekOneModels['week01-compound-a']();
+    for (const fraction of [0.5, 0.25]) {
+        model.loads[1].t = fraction;
+        const analysis = analyse(model);
+        const html = renderStability(model, analysis);
+        assert.doesNotMatch(html, /math-error|NaN|undefined/);
+        assert.deepEqual([...html.matchAll(/aria-label="Free body of (\w+)"/g)].map(m => m[1]), ['DE','AD','EG']);
+        assert.ok(html.includes(`{E}_y=${-5*fraction}\\,`));
+        assert.ok(html.includes(`{D}_y=${5*(1-fraction)}\\,`));
+        assert.ok(html.includes('2(3)=6\\,'));
+        for (const [i, name] of ['A','C','F','G'].entries()) {
+            const reaction = Number(analysis.reactions[i].fy.toPrecision(6));
+            assert.ok(html.includes(`{${name}}_y=${reaction}\\,`));
+        }
+    }
+    model.loads[3].fy = model.loads[3].qEnd = -4;
+    const changed = renderStability(model, analyse(model));
+    assert.ok(changed.includes('2(1)=2\\,') && changed.includes('4(2)=8\\,'));
+    assert.ok(!changed.includes('2(3)=6\\,'));
+});
+
+test('Problem 5(b) assigns the hinge load once and preserves the external reactions', () => {
+    const model = weekOneModels['week01-compound-b']();
+    for (const [member,t,part,force] of [['BC',1,'AC',-5],['CD',0,'CE',15]]) {
+        Object.assign(model.loads[1], { member,t });
+        const analysis = analyse(model);
+        const html = renderStability(model, analysis);
+        assert.deepEqual([...html.matchAll(/aria-label="Free body of (\w+)"/g)].map(m => m[1]), ['AC','CE','EF']);
+        assert.equal((html.match(/>20 kN<\/text>/g) ?? []).length,1);
+        assert.ok(html.split('aria-label="Free body of ' + part + '"')[1].split('</svg>')[0].includes('20 kN'));
+        assert.ok(html.includes(`{C}_y=${force}\\,`));
+        assert.deepEqual(analysis.reactions.map(r => Number(r.fy.toFixed(6))), [45,67.5,57.5]);
+        assert.ok(Math.abs(analysis.reactions[2].mz + 115) < 1e-8);
+        for (const result of ['{B}_y=45','{D}_y=67.5','{F}_y=57.5','M_{F}=-115']) {
+            assert.ok(html.includes(result + '\\,'));
+        }
+        assert.doesNotMatch(html, /math-error|NaN|undefined/);
+    }
+});
+
+test('Two-hinge solutions do not survive unsupported loading or loss of stability', () => {
+    const model = weekOneModels['week01-compound-a']();
+    model.loads[1].fx = 3;
+    assert.doesNotMatch(renderStability(model, analyse(model)), /Free body of DE/);
+    model.loads[1].fx = 0;
+    model.supports.pop();
+    const html = renderStability(model, analyse(model));
+    assert.match(html, /Unstable structure/);
+    assert.doesNotMatch(html, /Free body of DE/);
+});
+
+test('At the single hinge the member carrying the applied load determines the force pair', () => {
+    const model = courseDrawingContext('?lesson=compound-beam').model;
+    for (const [member,t,force] of [['BC',0,6],['AB',1,0]]) {
+        Object.assign(model.loads[0], { member,t });
+        const { hinge, primaryReaction } = courseStatics(model,'AB',0.5,'right');
+        assert.ok(Math.abs(hinge.onSecond.fy - force) < 1e-8);
+        assert.equal(primaryReaction.fy,6);
+        assert.equal(primaryReaction.couple,12);
+        assert.ok(renderStability(model,analyse(model)).includes('on ' + member + ' only.'));
+    }
+});
+
+test('Problem 5(a) distinguishes a loaded roller, zero reaction and loss of contact', () => {
+    const model = weekOneModels['week01-compound-a']();
+    for (const [force, reaction] of [[5,0.25],[6,0],[8,-0.5],[5,0.25]]) {
+        model.loads[1].fy = -force;
+        const analysis = analyse(model);
+        const html = renderStability(model, analysis);
+        assert.ok(Math.abs(analysis.reactions[3].fy - reaction) < 1e-8);
+        assert.ok(html.includes(`{G}_y=${reaction}\\,`));
+        assert.equal(html.includes('Check roller contact'), reaction <= 0);
+        assert.equal(html.includes('limiting case for contact'), reaction === 0);
+        assert.equal(html.includes('Contact would be lost'), reaction < 0);
+        if (reaction < 0) assert.match(html, /0.5 kN downwards at .*?roller below the beam/);
+    }
+    // An inverted roller can push downwards. Its warning should reverse too.
+    model.supports[3].angle = -90;
+    assert.match(renderStability(model,analyse(model)), /roller above the beam/);
+});
+
+test('Problem 5 uses a common drawing scale, dimension chains and rightward support reactions', () => {
+    const model = weekOneModels['week01-compound-b']();
+    const html = renderStability(model,analyse(model));
+    const lengths = Object.fromEntries([...html.matchAll(/data-rigid-part="(\w+)" d="M([\d.]+) 74H([\d.]+)"/g)]
+        .map(([,name,left,right]) => [name,Number(right)-Number(left)]));
+    assert.equal(lengths.AC, lengths.CE);
+    assert.ok(Math.abs(lengths.AC - 3*lengths.EF) < 1e-8);
+    assert.match(html, /Successive distances from A to C are 2 m, 4 m/);
+    assert.match(html, /Successive distances from C to E are 2 m, 2 m, 2 m/);
+    const fixed = html.split('data-rigid-part="EF"')[1].split('</svg>')[0];
+    const shaft = [...fixed.matchAll(/d="M ([\d.]+) 74 L ([\d.]+) 74"/g)].at(-1);
+    assert.ok(Number(shaft[2]) > Number(shaft[1]) && Number(shaft[1]) > 210);
+});
+
+test('The one-hinge view preserves unequal lengths and dimensions the moving load', () => {
+    const model = courseDrawingContext('?lesson=compound-beam').model;
+    model.nodes[2].x = 6;
+    const html = renderStability(model, analyse(model));
+    assert.match(html, /M68 68H292/);
+    assert.match(html, /M68 199H180/);
+    assert.match(html, /M68 120H180/);
+    assert.match(html, /M180 120H292/);
+    assert.doesNotMatch(html, /separate scales|NaN/);
+});
+
+test('Course and Sandbox use the same support, joint and action conventions', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { courseColors, supportSymbol, openJoint, forceSymbol } = await import('../web/symbols.ts');
+    const { diagram } = await import('../web/week04-figures.ts');
+    const truss = JSON.parse(await readFile(new URL('../web/week04-section-truss.json',import.meta.url)));
+    const theme = await readFile(new URL('../web/theme.css',import.meta.url),'utf8');
+    for (const role of ['member','reaction','force','muted']) {
+        assert.ok(theme.includes(`--figure-${role}: ${courseColors[role]}`));
+    }
+    const whole = diagram(truss, {cut:3, side:'left', centre:'G'});
+    assert.ok(whole.includes(supportSymbol('pin',556,80,-90)));
+    assert.ok(whole.includes(supportSymbol('roller',556,236,-90)));
+    assert.ok(whole.includes(openJoint(244,236)));
+    assert.ok(whole.includes(forceSymbol(88,236,0,-1,courseColors.force,'',34,4,true)));
+    const terms = [{name:'BC',x:2,y:0},{name:'GC',x:2,y:2},{name:'GF',x:2,y:0}];
+    const retained = diagram(truss, {cut:3,side:'right',centre:'C'},
+        {terms,reactions:{Dx:3,Dy:1,Ex:-3}});
+    assert.equal(retained.match(/data-action=/g).length,6);
+    assert.ok(retained.includes(courseColors.reaction));
+    assert.ok(!retained.includes(supportSymbol('pin',556,80,-90)));
+    assert.doesNotMatch(retained,/undefined|NaN/);
+});
+
+test('Week 01 Problem 6 and its heavier tip load give the Week 04 actions at B', () => {
+    const model = weekOneModels['week01-overhang']();
+    for (const [tip, Ay, By] of [[4, 2, 10], [8, 0, 16], [10, -1, 19]]) {
+        model.loads.find(load => load.member === 'BC').fy = -tip;
+        const analysis = analyse(model);
+        const before = sampleSection(analysis, 'DB', 1, 'left', model);
+        const after = sampleSection(analysis, 'BC', 0, 'right', model);
+        assert.ok(Math.abs(analysis.reactions[0].fy - Ay) < 1e-8);
+        assert.ok(Math.abs(analysis.reactions[1].fy - By) < 1e-8);
+        assert.ok(Math.abs(before.V - (Ay - 8)) < 1e-8);
+        assert.ok(Math.abs(after.V - before.V - By) < 1e-8);
+        for (const cut of [before, after]) assert.ok(Math.abs(cut.M + 3 * tip) < 1e-8);
+    }
+});
+
+test('Week 04 comparison preserves the shear jump at each distinct load', async () => {
+    const { week04Workshop } = await import('../web/week04-workshop.ts');
+    const midspan = week04Workshop.midspan.create();
+    const offset = week04Workshop.concentrated.create();
+    // Calculate the expected limits from the right segment at every slider station.
+    for (const [model, force, position] of [[midspan, 8, 3], [offset, 12, 2]]) {
+        for (let i = 1; i < 60; i++) {
+            const x = i / 10;
+            for (const side of ['left', 'right']) {
+                const cut = courseStatics(model, 'AB', x / 6, side);
+                const include = x < position || (x === position && side === 'left');
+                const moment = 4 * (6 - x) - force * Math.max(0, position - x);
+                assert.ok(Math.abs(cut.V - (include ? force - 4 : -4)) < 1e-8);
+                assert.ok(Math.abs(cut.M - moment) < 1e-8);
+            }
+        }
+    }
 });

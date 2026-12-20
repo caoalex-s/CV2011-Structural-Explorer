@@ -1,0 +1,59 @@
+---
+import TutorialQuestions from './TutorialQuestions.astro';
+
+// Follow the order of the eight diagrams on Tutorial Sheet 1. The checks
+// focus on a decision or an independent balance, leaving the derivation on paper.
+const questions = [
+  {
+    topic: 'Inclined force at B', method: 'beam-equilibrium', link: 'Support reactions',
+    prompt: String.raw`Resolve the 26 kN force at $B$. Which component contributes to its moment about $A$?`,
+    hint: String.raw`Use the 5–12–13 triangle. With the thickness neglected, which component has a line of action through both supports?`,
+    check: String.raw`The force acts 10 kN to the left and 24 kN downwards. Only the vertical component contributes to the moment about $A$. Taking moments about $B$ eliminates both components and gives $15A_y=20(9)+20(3)$. The upward reactions of 16 kN at $A$ and 48 kN at $B$ balance the full 64 kN.`,
+  },
+  {
+    topic: 'Symmetric loading and a couple', method: 'load-resultants', link: 'Resultants and moments',
+    prompt: String.raw`The distributed load is symmetric. Should the two vertical reactions be equal? Draw the direction of the reaction at $B$.`,
+    hint: String.raw`Replace the distributed load by a rectangle and two triangles. The clockwise couple remains on the free body. The reaction at $B$ acts normal to the inclined surface.`,
+    check: String.raw`The 270 kN resultant acts at midspan. The couple increases the vertical reaction at $B$ by $810/7.2=112.5$ kN and reduces the reaction at $A$ by the same amount. Hence $B_y=247.5$ kN. The inclined reaction is $F_B=B_y/\sin 30^\circ=495$ kN.`,
+  },
+  {
+    topic: 'Inclined beam', method: 'load-resultants', link: 'Resultants and moments',
+    prompt: String.raw`Which length determines the area of the load diagram? Mark the lines of action of both load resultants before resolving any forces.`,
+    hint: String.raw`The load acts normal to the beam. Measure the loaded length along $AB$ and locate the centroid of each component along the same axis.`,
+    check: String.raw`The beam is 6.5 m long. The rectangle and triangle each contribute 65 kN. Their resultants act at half and two thirds of the length from $A$, respectively. Both forces are perpendicular to $AB$, giving $F_B=65(1/2+2/3)\approx75.83$ kN. Using the horizontal projection would underestimate both loads.`,
+  },
+  {
+    topic: 'Compound beam', method: 'compound-beam', link: 'One internal hinge',
+    prompt: String.raw`Which part would you isolate first? Show how the force at $C$ enters the equilibrium equations for the other part.`,
+    hint: String.raw`Taking moments about $C$ on $AC$ eliminates both hinge components. Locate the resultant of the triangular load from the end of greater intensity.`,
+    check: String.raw`The 12 kN resultant acts 2 m from $C$, giving $6A_y=12(2)$. The hinge therefore exerts 8 kN upwards on $AC$ and 8 kN downwards on $CB$. The upward reaction at $B$ must carry this 8 kN and the 9 kN load on $CB$. On the whole beam the hinge forces cancel.`,
+  },
+  {
+    topic: 'Rigid frame', method: 'roller-contact', link: 'Contact at a roller',
+    prompt: String.raw`How many rigid parts are there? If you assume both vertical reactions act upwards, how would you interpret a negative value at $B$?`,
+    hint: String.raw`The connections at $C$ and $D$ maintain their angles. Take moments about $B$ for the whole frame. The horizontal load resultant acts 3.5 m above $B$.`,
+    check: String.raw`The horizontal load gives a counterclockwise moment of $84(3.5)$ kN m about $B$. The upward reaction at $A$ is 101.75 kN, exceeding the total downward load of 90 kN. The pin at $B$ therefore exerts 11.75 kN downwards. A roller resting on a surface below the frame could not exert this force.`,
+  },
+  {
+    topic: 'Two members connected by a pin', method: 'free-bodies', link: 'Forces at a hinge',
+    prompt: String.raw`Mark the forces on the bent member. What determines their common line of action?`,
+    hint: String.raw`The only forces on this member act at $B$ and $C$. Take moments about $C$. Which line through $B$ gives zero moment?`,
+    check: String.raw`Both forces act along the line joining the pins. The horizontal and vertical distances between the pins are equal. The 600 N load on $AB$ gives a hinge force of 300 N upwards on $AB$, with an equal horizontal component to the right. Both pins supply 300 N upwards. The horizontal reactions are 300 N to the left at $A$ and 300 N to the right at $C$.`,
+  },
+  {
+    topic: 'Frame with two internal hinges', method: 'compound-beam', link: 'Separating rigid parts',
+    prompt: String.raw`Which reaction component can you determine before using the load intensity? Explain your choice of free body.`,
+    hint: String.raw`Isolate the unloaded column $CD$. Then consider the beam $BC$ and finally the whole frame.`,
+    check: String.raw`The forces at $C$ and $D$ act along the vertical column, giving $D_x=0$. The beam carries $1.5wL$ downwards. Each end carries half this load. On the left column the vertical force at $B$ passes through $A$, leaving the horizontal load to determine the counterclockwise reaction moment $M_A=wL^2/2$.`,
+  },
+  {
+    topic: 'Frame on an inclined roller', method: 'load-resultants', link: 'Resultants and moments',
+    prompt: String.raw`Choose a moment centre and determine the roller reaction. Explain the sign of each term in your moment equation.`,
+    hint: String.raw`Draw the normal to the support surface. From $A$, the roller is 4.5 m to the right and 2 m above. Which way does each component of the roller reaction turn the frame about $A$?`,
+    check: String.raw`Both components turn the frame counterclockwise. The vertical component is $4F_B/5$ upwards and the horizontal component is $3F_B/5$ to the left. Their combined moment is $4.8F_B$, giving $F_B=30(1.5)/4.8=9.375$ kN. If you used only the vertical component, check the elevation of $B$.`,
+  },
+];
+---
+<h3 id="tutorial-01">Tutorial 01 · Support reactions</h3>
+<p>Use the diagrams on Tutorial Sheet 1. Draw each free body and mark the lines of action before opening the hint. For Questions 7 and 8, complete the calculation on paper first. Compare the directions of your reactions as well as their magnitudes.</p>
+<TutorialQuestions number="01" questions={questions} />

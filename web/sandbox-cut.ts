@@ -54,6 +54,9 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
             const preferred = dx < 0 ? -1 : 1;
             let best = Infinity;
             const lanes = [[47,0],[-47,0],[70,0],[-70,0],[48,60],[48,-60],[-48,60],[-48,-60]];
+            // Above the load labels on a compact beam, the top margin can
+            // still fit a tab when both reaction rows are occupied.
+            if (dy === 0 && bounds.width <= 640) lanes.push([-90,0],[-90,60],[-90,-60]);
             for (const [distance, along] of lanes) {
                 const px = Math.max(29/scale, Math.min(bounds.width-29/scale,x+(-dy*preferred*distance+dx*along)/(length*scale)));
                 const py = Math.max(23/scale, Math.min(bounds.height-23/scale,y+(dx*preferred*distance+dy*along)/(length*scale)));

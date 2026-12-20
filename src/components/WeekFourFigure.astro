@@ -1,0 +1,50 @@
+---
+import CourseProse from './CourseProse.astro';
+
+// Static views come from figures/week04/sections.tex. Keep the prose outside the graphic.
+const figures = {
+  transition: {
+    alt: 'The cut through a truss member carries only an axial force. The beam cut also carries a transverse force and a moment.',
+    caption: 'Internal actions on the left segment of (a) an ideal truss member and (b) a beam. The arrows indicate the normal force $N$, shear force $V$, and bending moment $M$. External actions are omitted.',
+  },
+  faces: {
+    alt: 'On the left segment the normal force points right, the shear force points down, and the moment acts counterclockwise. All three directions reverse on the right segment.',
+    caption: 'Positive internal actions at the same section of a horizontal beam. The two exposed faces carry equal and opposite actions.',
+  },
+  'off-centre': {
+    alt: 'A 12 kN downward force acts 2 m from the pin at A and 4 m from the roller at B.',
+    caption: 'Simply supported beam in Problem 1. The concentrated force acts at $C$, one third of the span from $A$.',
+  },
+  before: {
+    alt: 'The upward reaction of 4 kN at A acts a distance x from the cut. The retained segment excludes the midspan load.',
+    caption: String.raw`Left segment for $0<x<3\,\mathrm{m}$. The distance $x$ from $A$ to the section is the lever arm of the reaction $A_y$.`,
+  },
+  after: {
+    alt: 'The left segment carries 4 kN upwards at A and 8 kN downwards at midspan.',
+    caption: String.raw`Left segment for $3<x<6\,\mathrm{m}$. The lever arms of the reaction $A_y$ and the applied force are $x$ and $x-3$ in metres, respectively.`,
+  },
+  cantilever: {
+    alt: 'The right segment carries a downward resultant midway between the cut and the free end B.',
+    caption: 'Right segment of the uniformly loaded cantilever. The retained length is $3-x$ in metres. The resultant acts at a distance $(3-x)/2$ from the cut.',
+  },
+  couple: {
+    alt: 'The left segment carries an upward reaction of 7 kN, a downward force of 12 kN, and a clockwise couple of 6 kN m.',
+    caption: String.raw`Left segment for $4<x<6\,\mathrm{m}$. The 12 kN force has a lever arm of $x-2$ in metres. The clockwise couple contributes the same moment about every section in this interval.`,
+  },
+  triangle: {
+    alt: 'The upward reaction at A is 18 kN. The triangular load on the left segment has a downward resultant one third of the retained length from the cut.',
+    caption: String.raw`Left segment under a triangular load increasing towards the cut. The resultant $W_x=1.5x^2\,\mathrm{kN}$ acts at a distance $x/3$ from the cut, with $x$ in metres.`,
+  },
+  'right-fixed': {
+    alt: 'A force of 3 kN acts downwards and a couple of 4 kN m acts counterclockwise at A. The resultant of the triangular load acts downwards.',
+    caption: String.raw`Left segment of the cantilever fixed at $B$. The distance $x$ is measured in metres from the free end $A$. The resultant $W_x=x^2\,\mathrm{kN}$ acts at a distance $x/3$ from the cut.`,
+  },
+};
+interface Props { name: keyof typeof figures; }
+const { name } = Astro.props;
+const { alt, caption } = figures[name];
+---
+<figure class="cut-figure">
+  <img src={import.meta.env.BASE_URL + 'week04/' + name + '.svg'} alt={alt} />
+  <figcaption><CourseProse text={caption} /></figcaption>
+</figure>

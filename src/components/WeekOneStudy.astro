@@ -1,0 +1,98 @@
+---
+import { weekOneCases } from '../../web/week01-workshop';
+import type { WeekOneId } from '../../web/week01-models';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+import CourseProse from './CourseProse.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import WeekOneDrawing from './WeekOneDrawing.astro';
+interface Props { cases: WeekOneId[]; label: string; }
+const { cases, label } = Astro.props;
+const examples = cases.map(id => weekOneCases.find(item => item.sandbox.id === id)!);
+---
+<div class="week-one-study">
+  {cases.length > 1 && <label class="case-picker" hidden>{label}
+    <select>{examples.map(item => <option value={item.sandbox.id}>{item.title}</option>)}</select>
+  </label>}
+  {examples.map((item, index) => (
+    <div class="case-content" id={item.sandbox.id}>
+      <h3>{item.title}</h3>
+      <p><CourseProse text={item.problem} /></p>
+      <WeekOneDrawing id={cases[index]} title={item.title} />
+      <details class="derivation"><summary>Hint</summary><p><CourseProse text={item.sandbox.task} /></p></details>
+      <details class="derivation" data-solution>
+        <summary>Show worked solution</summary>
+        <slot name={item.sandbox.id} />
+        <CourseWorkedSteps steps={item.steps} />
+        <slot name={item.sandbox.id + '-check'} />
+      </details>
+      <a class="button" href={import.meta.env.BASE_URL + sandboxExamplePath(item)}>Open in Sandbox</a>
+    </div>
+  ))}
+</div>
+<style>
+  .week-one-study { margin:1.5rem 0; }
+  .case-picker { color:var(--muted); font-size:.9rem; }
+  .case-picker select { margin:.3rem 0 0 .7rem; color:var(--ink); max-width:100%; }
+  .case-picker:not([hidden]) ~ .case-content > h3 { display:none; }
+  .case-content { margin-top:1rem; scroll-margin-top:8rem; }
+  .case-content > .button { margin-top:.8rem; }
+  @media(max-width:36rem) { .case-picker select { display:block; width:100%; margin-left:0; } }
+  @media print {
+    .case-picker { display:none; }
+    .case-content[hidden], .case-picker:not([hidden]) ~ .case-content > h3 { display:block !important; }
+  }
+</style>
+<script>
+  // Use the same case on return from the Sandbox. All cases remain readable
+  // when printed or when JavaScript is unavailable.
+  for (const study of document.querySelectorAll<HTMLElement>('.week-one-study')) {
+    const picker = study.querySelector('select');
+    const cases = [...study.querySelectorAll<HTMLElement>('.case-content')];
+    if (picker) {
+      picker.parentElement!.hidden = false;
+      function showCase(id: string) {
+        for (const item of cases) item.hidden = item.id !== id;
+        picker!.value = id;
+      }
+      function followLink() {
+        const target = cases.find(item => '#' + item.id === location.hash);
+        if (target) showCase(target.id);
+      }
+      showCase(picker.value);
+      followLink();
+      window.addEventListener('hashchange', followLink);
+      picker.addEventListener('change', () => {
+        showCase(picker.value);
+        history.replaceState(null, '', '#' + picker.value);
+        for (const details of study.querySelectorAll('details')) details.open = false;
+      });
+    }
+    for (const item of cases) {
+      const motion = item.querySelector<SVGGElement>('[data-motion]');
+      if (!motion) continue;
+      const controls = item.querySelector<HTMLElement>('.motion-control')!;
+      const slider = controls.querySelector('input')!;
+      const answer = item.querySelector<HTMLDetailsElement>('[data-solution]')!;
+      const shape = motion.querySelector('polyline')!;
+      const points: {x:number; y:number; dx:number; dy:number}[] = JSON.parse(shape.dataset.points!);
+      function drawMotion() {
+        const scale = slider.valueAsNumber / 100;
+        shape.setAttribute('points', points.map(p => [p.x + scale * p.dx, p.y + scale * p.dy].join(',')).join(' '));
+        for (const node of motion!.querySelectorAll<SVGGElement>('[data-moving-node]')) {
+          const x = Number(node.dataset.x) + scale * Number(node.dataset.dx);
+          const y = Number(node.dataset.y) + scale * Number(node.dataset.dy);
+          node.querySelector('line')!.setAttribute('x2', String(x));
+          node.querySelector('line')!.setAttribute('y2', String(y));
+          node.querySelector('circle')!.setAttribute('cx', String(x));
+          node.querySelector('circle')!.setAttribute('cy', String(y));
+        }
+      }
+      slider.addEventListener('input', drawMotion);
+      answer.addEventListener('toggle', () => {
+        controls.hidden = !answer.open;
+        motion.toggleAttribute('hidden', !answer.open);
+        drawMotion();
+      });
+    }
+  }
+</script>

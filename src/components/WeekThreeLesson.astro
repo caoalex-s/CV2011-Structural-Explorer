@@ -1,0 +1,121 @@
+---
+import Math from './Math.astro';
+import ChapterWeek from './ChapterWeek.astro';
+import CourseExample from './CourseExample.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import type { WorkedExample } from '../../web/curriculum';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+
+interface Props { title: string; examples: WorkedExample[]; }
+const { title, examples } = Astro.props;
+const [zeroForce, trussExample] = examples;
+const base = import.meta.env.BASE_URL;
+const trussImage = (name: string) => base + 'week04/method-sections-' + name + '.svg';
+const centres = [
+  { joint: 'G', explanation: 'GC and GF pass through G. Only BC contributes an unknown moment. Its lever arm is 2 m.' },
+  { joint: 'C', explanation: 'Extend BC and GC to C outside the free body. Taking moments there leaves only GF, with a lever arm of 2 m.' },
+  { joint: 'B', explanation: 'BC passes through B. Both GC and GF still have a moment about B. Try G or C to isolate a single force.' },
+];
+---
+<ChapterWeek week={3} title={title} chapters={[
+  ['example-2', 'Zero-force members'],
+  ['truss-sections', 'Method of sections'],
+  ['joint-and-section', 'Combining both methods'],
+]}>
+  <Fragment slot="intro">Review the <a href={base + 'learn/week-2/#method-of-joints'}>method of joints</a>, then choose a section to find selected member forces. <a href="#tutorial-04">Tutorial 04 practice</a></Fragment>
+  <CourseExample example={zeroForce} anchor="example-2" label="3.1 · Joint equilibrium">
+    <p>Before choosing a cut, look for unloaded joints with no support reaction. Which forces can balance one another?</p>
+    <ul class="section-procedure">
+      <li>With only two non-collinear members, both forces must be zero. Resolve perpendicular to each member in turn to see why.</li>
+      <li>With three members of which two are collinear, resolve perpendicular to their common line. Only the third force has a component in this direction, so it must be zero.</li>
+    </ul>
+    <p>Repeat the check at adjacent joints. A member with zero force for this loading may still be needed for stability.</p>
+  </CourseExample>
+
+  <section class="lesson-section" id="truss-sections">
+    <p class="eyebrow">3.2 · Method of sections</p>
+    <h2>Truss sections</h2>
+    <p class="lead">Which cut lets you find a member force in one equation?</p>
+    <p>At a joint, all member forces pass through the same point. A cut through several members gives a free body on which you can also take moments to isolate a selected force. For an ideal truss, each straight pin-connected member carries an axial force. Once you cut a member, show its force along the member axis on the retained free body.</p>
+    <ol class="section-procedure">
+      <li>Choose a cut through the required member and retain the side with the simpler set of applied loads and reactions. Find any support reactions needed on that side from equilibrium of the whole truss.</li>
+      <li>Draw unknown cut forces pointing away from the retained section, assuming tension. A planar free body gives three equilibrium equations. A cut through three unknown forces is a useful starting point. If an equation cannot isolate a required force, try a different cut or find a member force at a joint first.</li>
+      <li>Choose a moment centre where the lines of action of two unknown forces cross. Those forces have zero moment about the centre, which may lie outside the retained section. Use the remaining equations and report each force as tension or compression.</li>
+    </ol>
+    <figure class="cut-figure">
+      <img src={base + 'course/section-truss.svg'} alt="Seven-joint truss with 2 m panels, a pin at D, a horizontal roller reaction at E and a 1 kN downward force at A."/>
+      <figcaption>The cut crosses members BC, GC, and GF. The circle marks the proposed moment centre G.</figcaption>
+    </figure>
+    <p>Find the forces in BC, GC, and GF under the 1 kN load at A. The left part has one applied force. Keeping the right part would introduce the reactions at D and E. On the left part, which two cut forces have zero moment about G?</p>
+    <details class="derivation"><summary>Hint · Lines of action</summary>
+      <p>Draw the cut forces in tension. Choose a moment centre and extend each force along its line of action. A force passing through the centre has zero lever arm.</p>
+      <label>Moment centre <select id="truss-centre">{centres.map(choice => <option>{choice.joint}</option>)}</select></label>
+      <div aria-live="polite">
+        {centres.map(({ joint, explanation }) => (
+          <figure class="cut-figure retained-truss" data-centre={joint} hidden={joint !== 'G'}>
+            <img src={base + 'course/section-' + joint.toLowerCase() + '.svg'} alt={'Left free body with BC, GC and GF in tension. Moment centre at ' + joint + '.'}/>
+            <figcaption>{explanation}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </details>
+    <details class="derivation">
+      <summary>Show worked solution</summary>
+      <CourseWorkedSteps steps={trussExample.steps} />
+      <p>BC and GC are in tension. The negative result for GF means compression. Change the moment centre to C in the Sandbox. Which two forces now pass through the centre, and which force can you isolate?</p>
+    </details>
+    <div class="actions"><a class="button" href={base + sandboxExamplePath(trussExample)}>Check the truss section in the Sandbox</a></div>
+  </section>
+  <section class="lesson-section" id="joint-and-section">
+    <p class="eyebrow">3.3 · Joints and sections</p>
+    <h2>Cuts through more than three members</h2>
+    <p>Count the unknown forces in the equation you plan to use. Even with four cut members, three lines of action can pass through the same point. A joint equation can then supply information that the three section equations alone cannot provide.</p>
+    <details class="derivation">
+      <summary>K-truss · A curved cut and two joints</summary>
+      <p>Find BC and MC. A straight cut between B and C crosses both diagonals. Follow the curved cut b–b around M to retain A, B, and L. Which cut forces pass through L?</p>
+      <img class="truss-study" src={trussImage('k-truss-full-cut-b')} alt="K-truss with a curved cut through LK, LM, MB and BC. Joints A and B are 4.5 m apart. L lies 6 m above B." />
+      <details class="derivation"><summary>Check the section and joint B</summary>
+        <img class="truss-study compact" src={trussImage('k-truss-left-fbd-cut-b')} alt="Left free body with reaction 14.5 kN at A and 6 kN down at B. MB and ML are vertical." />
+        <p>The reaction at A follows from moments about G. The load at B and the forces in LK, ML, and MB pass through L. With forces in kN and lengths in metres, moments about L give</p>
+        <Math tex={String.raw`6F_{BC}-14.5(4.5)=0,\quad F_{BC}=10.875\,\mathrm{kN}.`} display />
+        <p>Only MB has a vertical component at joint B to balance the 6 kN load. Therefore MB carries 6 kN in tension. Vertical equilibrium of the left part gives</p>
+        <Math tex={String.raw`14.5-6+6-F_{ML}=0,\quad F_{ML}=14.5\,\mathrm{kN}.`} display />
+      </details>
+      <details class="derivation"><summary>Check joint M</summary>
+        <img class="truss-study compact" src={trussImage('k-truss-joint-m')} alt="At M, ML pulls upwards and MB pulls downwards. MK and MC slope towards the right." />
+        <p>Both diagonals have a horizontal projection of 4.5 m and a vertical projection of 3 m. Horizontal equilibrium gives <Math tex="F_{MK}=-F_{MC}" />. Their vertical components then act together to balance the difference between ML and MB.</p>
+        <Math tex={String.raw`14.5-6-2\frac{2}{\sqrt{13}}F_{MC}=0.`} display />
+        <p>MC carries 7.66 kN in tension and MK carries 7.66 kN in compression.</p>
+      </details>
+    </details>
+    <details class="derivation">
+      <summary>Compound truss · Forces between two simple trusses</summary>
+      <p>The two halves share joint C and are connected by HG. Both geometry and loading are symmetric. Each vertical reaction is half the 10 kN load. Cut HG, JC, and BC to isolate the left part. Where do the last two lines of action meet?</p>
+      <img class="truss-study" src={trussImage('compound-example-7-4-full-section')} alt="Symmetric compound truss loaded by 4, 2 and 4 kN at B, C and D. The upper link HG joins the two halves." />
+      <details class="derivation"><summary>Check the link and continue at a joint</summary>
+        <img class="truss-study compact" src={trussImage('compound-example-7-4-simple-fbd')} alt="Free body to the left of C. The assumed force in HG points left, towards H, in compression." />
+        <p>Extend BC and JC to C outside the retained part. The figure assumes compression in HG. Its leftward force acts at a height of <Math tex={String.raw`4\sin60^\circ`} /> metres and gives a counterclockwise moment about C.</p>
+        <Math tex={String.raw`-5(4)+4(2)+F_{HG}(4\sin60^\circ)=0.`} display />
+        <p>The compressive force is 3.46 kN. At joint A, the vertical component of AI balances 5 kN. Thus <Math tex={String.raw`F_{AI}=-5/\sin60^\circ`} /> gives 5.77 kN in compression. Horizontal equilibrium gives 2.89 kN in tension in AB. Continue at H, I, and J. Symmetry gives the corresponding forces on the right.</p>
+      </details>
+    </details>
+    <h3 id="tutorial-04">Tutorial 04 · Independent practice</h3>
+    <p>For Question 1, use the underslung truss on the tutorial sheet. Mark HG, BG, and BC. Choose a moment centre before writing the equilibrium equations. Check one member force using another centre.</p>
+    <details class="derivation"><summary>Hint for Question 1</summary>
+      <p>Retain A, H, and B. Take moments about G to eliminate HG and BG. After solving for BC and the other forces, take moments about B to check HG.</p>
+    </details>
+    <details class="derivation"><summary>Cut selection for Questions 2 to 7</summary>
+      <p>In Questions 2 to 4, cut GF, CF, and CD. Moments about F isolate CD. Take moments about C to isolate GF. Use the actual slope of GF in each drawing.</p>
+      <p>In Question 5, first mark zero-force members at unloaded joints with two collinear bars and one other bar. Repeat after each elimination. In Question 6, try retaining the free end to avoid the support reactions. In Question 7, calculate the reactions before cutting and extend the inclined chord to find its moment arm.</p>
+    </details>
+  </section>
+</ChapterWeek>
+
+<script>
+  const centre = document.querySelector<HTMLSelectElement>('#truss-centre')!;
+  centre.addEventListener('change', () => {
+    for (const diagram of document.querySelectorAll<HTMLElement>('[data-centre]')) {
+      diagram.hidden = diagram.dataset.centre !== centre.value;
+    }
+  });
+</script>

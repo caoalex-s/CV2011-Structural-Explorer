@@ -1,0 +1,79 @@
+---
+import { analyse, endConnection } from '../../web/engine';
+import { courseColors } from '../../web/symbols';
+import { weekOneModels, type WeekOneId } from '../../web/week01-models';
+import { courseDrawingContext } from '../../web/course-drawings';
+import { freeMotion } from '../../web/week01-stability';
+
+interface Props { id: WeekOneId | 'compound-beam'; title: string; }
+const { id, title } = Astro.props;
+const src = import.meta.env.BASE_URL + 'course/' + id + '.svg';
+const model = id === 'compound-beam' ? courseDrawingContext('?lesson=compound-beam')!.model : weekOneModels[id]();
+const hinges = new Set(model.members.flatMap(member => (['a','b'] as const)
+  .filter(end => endConnection(model,member,end).rotation === 'free').map(end => member[end])));
+const supports = model.supports.map(support => {
+  const member = model.members.find(item => item.id === support.member)!;
+  return support.kind + (support.kind === 'fixed' ? ' support' : '') + ' at ' + (support.t === 0 ? member.a : member.b);
+});
+const caption = [...supports, ...[...hinges].map(h => 'hinge at ' + h)].join(', ');
+const actions: Partial<Record<Props['id'],string>> = {
+  'compound-beam': '2 m on either side of B, 6 kN downwards at midspan of BC.',
+  'week01-compound-a': '3 kN m anticlockwise at B, 5 kN downwards at midspan of DE, 2 kN/m over EG.',
+  'week01-compound-b': '30 kN at A, 20 kN at C and 30 kN/m over DE, all downwards.',
+  'week01-reactions': '12 kN downwards at C, 2 m from A and 4 m from B.',
+  'week01-overhang': '8 kN at D and 4 kN at C, 3 m and 9 m from A respectively.',
+  'week01-four-hinges': '20 kN downwards at each of B, D, G and H.',
+  'week01-three-hinges': '25 kN at B and 4 kN/m along AB act to the right. BC carries 12 kN/m downwards.',
+  'week01-side-frame': '10 kN/m to the right on EF, 20 kN/m downwards on CD and 60 kN downwards at H.',
+  'week01-corner': '20 kN horizontally to the right at the midpoint of each column.',
+};
+const alt = title + '. ' + caption + '. ' + (actions[id] ?? '');
+const compact = id === 'week01-bracket' || id === 'week01-hinged-canopy';
+const wide = model.loads.length && !compact;
+const motions = freeMotion(analyse(model));
+// The four mechanism pages use 1 cm per metre, with a 1 cm border inside
+// the common 6 TeX point crop. Use those same coordinates for the moving line.
+const padding = 1 + 6 * 2.54 / 72.27;
+const unit = 60;
+const top = Math.max(...model.nodes.map(p => p.y));
+const width = (Math.max(...model.nodes.map(p => p.x)) + 2 * padding) * unit;
+const height = (top + 2 * padding) * unit;
+const maximum = Math.max(.001,...[...motions.values()].map(v => Math.hypot(v.ux,v.uy)));
+const moving = model.nodes.map(node => {
+  const v = motions.get(node.id);
+  return { x:(padding+node.x)*unit, y:(padding+top-node.y)*unit,
+    dx:42*(v?.ux ?? 0)/maximum, dy:-42*(v?.uy ?? 0)/maximum };
+});
+---
+<figure class="cut-figure structure-view" class:list={{compact, wide}}>
+  {motions.size ? <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={alt}>
+    <image href={src} width={width} height={height}/>
+    <g data-motion hidden="" aria-hidden="true" stroke={courseColors.reaction} stroke-width="2.8" fill="none">
+      <polyline stroke-dasharray="7 4" data-points={JSON.stringify(moving)} />
+      {moving.filter(p => Math.hypot(p.dx,p.dy)>1).map(p =>
+        <g data-moving-node data-x={p.x} data-y={p.y} data-dx={p.dx} data-dy={p.dy}>
+          <line x1={p.x} y1={p.y}/><circle r="4" fill={courseColors.reaction}/>
+        </g>)}
+    </g>
+  </svg> : <img src={src} alt={alt}/>}
+  <figcaption>
+    {id.startsWith('week01-compound') || id === 'compound-beam' ? 'Open circles indicate internal hinges.' :
+      caption[0].toUpperCase() + caption.slice(1) + '.'}
+    {id === 'week01-side-frame' && ' Only the end of FG is released at G.'}
+    {id === 'week01-four-hinges' && ' J marks the unlabelled free end.'}
+    {!model.loads.length && ' Dimensions are illustrative.'}
+  </figcaption>
+  {motions.size > 0 && <div class="motion-control" hidden>
+    <label>Free motion <input type="range" min="-100" max="100" value="85" /></label>
+    <p class="small">The dashed line shows one possible motion at an exaggerated scale. The dots mark the moving joints.</p>
+  </div>}
+</figure>
+<style>
+  .structure-view :is(img,svg) { max-width:26rem; }
+  .structure-view.compact :is(img,svg) { max-width:20rem; }
+  .structure-view.wide img { max-width:36rem; }
+  .structure-view [hidden] { display:none; }
+  .motion-control { max-width:36rem; margin:1rem auto 0; }
+  .motion-control label { display:flex; gap:1rem; align-items:center; }
+  .motion-control input { flex:1; min-width:4rem; }
+</style>

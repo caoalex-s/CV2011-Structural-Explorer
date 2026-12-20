@@ -1,0 +1,246 @@
+% Web-only views for the Week 01 lesson. See qa/week01-author-review.md for the page order.
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{beamview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+% A single free body, or the portions of one assembly with paired hinge forces.
+\newcommand{\PinForces}[2]{%
+  \SAReactionUpCompact[left]{#1}{$#2_y$}
+  \SAReactionRightCompact[above]{#1}{$#2_x$}}
+\newcommand{\GroundMoment}[1]{%
+  \draw[cvreactionmoment] ($(#1)+(0:.64)$) arc (0:145:.64);
+  \node[cvlabel] at ($(#1)+(.88,.62)$) {$M_A$};}
+\newcommand{\HingeForces}[2]{%
+  \draw[cvinternalforce] ($(#1)+(.1,0)$) -- ++(.87,0) node[above,cvlabel] {$H_x$};
+  \draw[cvinternalforce] ($(#1)+(0,-1)$) -- ++(0,.88) node[midway,left,cvlabel] {$H_y$};
+  \draw[cvinternalforce] ($(#2)+(-.1,0)$) -- ++(-.87,0) node[above,cvlabel] {$H_x$};
+  \draw[cvinternalforce] ($(#2)+(0,-.12)$) -- ++(0,-.88) node[midway,right,cvlabel] {$H_y$};}
+\begin{document}
+% Fixed bracket
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{0}{2.2}\point{D}{4.5}{2.2}
+  \beam{2}{A}{C}\beam{2}{C}{D}
+  \PinForces{A}{A}\GroundMoment{A}
+  \SAPointLabel[below right]{A}{$A$}
+\end{beamview}
+% Rigid portal
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{0}{2.4}\point{D}{6}{2.4}\point{B}{6}{0}
+  \beam{2}{A}{C}\beam{2}{C}{D}\beam{2}{D}{B}
+  \PinForces{A}{A}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[below right]{A}{$A$}\SAPointLabel[below left]{B}{$B$}
+\end{beamview}
+% Separated portal
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{0}{2.6}\point{X}{3}{2.6}
+  \point{Y}{6}{2.6}\point{D}{9}{2.6}\point{B}{9}{0}
+  \beam{2}{A}{C}\beam{2}{C}{X}\beam{2}{Y}{D}\beam{2}{D}{B}
+  \PinForces{A}{A}\GroundMoment{A}
+  \SAReactionUpCompact[left]{B}{$B_y$}
+  \draw[cvreact] ($(B)+(.08,0)$) -- ++(.9,0) node[above,cvlabel] {$B_x$};
+  \HingeForces{X}{Y}
+  \SAPointLabel[below right]{A}{$A$}\SAPointLabel[below right]{B}{$B$}
+  \SAPointLabel[above left]{X}{$H$}\SAPointLabel[above right]{Y}{$H$}
+\end{beamview}
+% Independent check of the overhang reactions
+\begin{beamview}
+  \point{A}{0}{0}\point{D}{3}{0}\point{B}{6}{0}\point{C}{9}{0}
+  \beam{2}{A}{C}\PinForces{A}{A}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[below]{D}{$D$}\SAPointLabel[below]{C}{$C$}
+  \SAPointLoadDown{D}{$8\,\mathrm{kN}$}\SAPointLoadDown{C}{$4\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{D}{-1.5}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{B}{-1.5}{$3\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.5}{$3\,\mathrm m$}
+\end{beamview}
+% Joint C of the introductory truss. The diagonal forces follow the 4:3 projection.
+\begin{beamview}
+  \point{C}{0}{0}
+  \SAPointLoadDown{C}{$12\,\mathrm{kN}$}
+  \draw[cvinternalforce] (-.12,-.09) -- (-1.6,-1.2) node[left,cvlabel] {$F_{AC}$};
+  \draw[cvinternalforce] (.12,-.09) -- (1.6,-1.2) node[right,cvlabel] {$F_{BC}$};
+  \draw[cvcut,fill=white] (C) circle (.065);
+  \SAPointLabel[above right=1mm]{C}{$C$}
+\end{beamview}
+% On a horizontal beam the hinge forces on the part to the right
+% are positive to the right and upwards. Reverse both on the other part.
+\newcommand{\StartHinge}[2]{%
+  \draw[cvinternalforce] ($(#1)+(-.95,0)$) -- ($(#1)+(-.08,0)$);
+  \node[cvlabel,above] at ($(#1)+(-.75,0)$) {$#2_x$};
+  \draw[cvinternalforce] ($(#1)+(0,-.95)$) -- ($(#1)+(0,-.08)$);
+  \node[cvlabel,left] at ($(#1)+(0,-.7)$) {$#2_y$};
+  \SAPointLabel[above right=1mm]{#1}{$#2$}}
+\newcommand{\EndHinge}[2]{%
+  \draw[cvinternalforce] ($(#1)+(.95,0)$) -- ($(#1)+(.08,0)$);
+  \node[cvlabel,above] at ($(#1)+(.75,0)$) {$#2_x$};
+  \draw[cvinternalforce] ($(#1)+(0,-.08)$) -- ($(#1)+(0,-.95)$);
+  \node[cvlabel,right] at ($(#1)+(0,-.7)$) {$#2_y$};
+  \SAPointLabel[above left=1mm]{#1}{$#2$}}
+\newcommand{\UniformDown}[3]{%
+  \draw[cvteal] ($(#1)+(0,.85)$) -- ($(#2)+(0,.85)$)
+    node[midway,above,cvlabel] {$#3\,\mathrm{kN/m}$};
+  \foreach \s in {0,.16667,.33333,.5,.66667,.83333,1} {
+    \draw[cvarrow] ($(#1)!\s!(#2)+(0,.85)$) -- ($(#1)!\s!(#2)+(0,.08)$);}}
+% Six-metre beam
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{2}{0}\point{B}{6}{0}
+  \beam{2}{A}{B}\PinForces{A}{A}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[below]{C}{$C$}\SAPointLoadDown{C}{$12\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{C}{-1.4}{$2\,\mathrm m$}
+  \SAHorizontalDimension{C}{B}{-1.4}{$4\,\mathrm m$}
+\end{beamview}
+% The phone layout places BC below AB at the same scale.
+\newcommand{\SingleHingeView}[2]{%
+  \point{A}{0}{0}\point{L}{3.6}{0}
+  \begin{scope}[shift={(#1,#2)}]
+    \point{R}{0}{0}\point{P}{1.8}{0}\point{C}{3.6}{0}
+    \beam{2}{R}{C}\StartHinge{R}{B}
+    \SAPointLoadDown{P}{$6\,\mathrm{kN}$}\SAReactionUpCompact[right]{C}{$C_y$}
+    \SAPointLabel[above]{C}{$C$}
+    \SAHorizontalDimension{R}{P}{-1.45}{$1\,\mathrm m$}
+    \SAHorizontalDimension{P}{C}{-1.45}{$1\,\mathrm m$}
+  \end{scope}
+  \beam{2}{A}{L}\PinForces{A}{A}
+  \draw[cvreactionmoment] ($(A)+(28:.58)$) arc (28:152:.58);
+  \node[above,cvlabel] at ($(A)+(0,.6)$) {$M_A$};
+  \SAPointLabel[below right]{A}{$A$}
+  \EndHinge{L}{B}
+  \SAHorizontalDimension{A}{L}{-1.45}{$2\,\mathrm m$}}
+\begin{beamview}
+  \SingleHingeView{6.2}{0}
+\end{beamview}
+% Problem 5(a). Each row represents a different part of the same beam.
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{2.8}{0}\point{C}{4.2}{0}\point{D}{5.6}{0}
+  \beam{2}{A}{D}\PinForces{A}{A}\SAPointLabel[above right]{A}{$A$}
+  \SAMomentCCW{B}{$3\,\mathrm{kN\,m}$}\SAPointLabel[below=4mm]{B}{$B$}
+  \SAReactionUpCompact[left]{C}{$C_y$}\SAPointLabel[above]{C}{$C$}
+  \EndHinge{D}{D}
+  \SAHorizontalDimension{A}{B}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.5}{$1\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-1.5}{$1\,\mathrm m$}
+  \point{L}{.7}{-4}\point{P}{2.8}{-4}\point{E}{4.9}{-4}
+  \beam{2}{L}{E}\StartHinge{L}{D}\EndHinge{E}{E}\SAPointLoadDown{P}{$5\,\mathrm{kN}$}
+  \SAHorizontalDimension{L}{P}{-5.5}{$1.5\,\mathrm m$}
+  \SAHorizontalDimension{P}{E}{-5.5}{$1.5\,\mathrm m$}
+  \point{R}{.7}{-7.7}\point{F}{2.1}{-7.7}\point{G}{4.9}{-7.7}
+  \beam{2}{R}{G}\StartHinge{R}{E}\UniformDown{R}{G}{2}
+  \SAReactionUpCompact[right]{F}{$F_y$}\SAReactionUpCompact[right]{G}{$G_y$}
+  \SAPointLabel[below left]{F}{$F$}\SAPointLabel[below left]{G}{$G$}
+  \SAHorizontalDimension{R}{F}{-9.2}{$1\,\mathrm m$}
+  \SAHorizontalDimension{F}{G}{-9.2}{$2\,\mathrm m$}
+\end{beamview}
+% Problem 5(b). Assign the load at C to AC once.
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{2}{0}\point{C}{6}{0}
+  \beam{2}{A}{C}\SAPointLabel[below]{A}{$A$}
+  \SAPointLoadDown{A}{$30\,\mathrm{kN}$}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[above]{B}{$B$}\EndHinge{C}{C}\SAPointLoadDown{C}{$20\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{B}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.5}{$4\,\mathrm m$}
+  \point{L}{0}{-3.7}\point{D}{2}{-3.7}\point{E}{6}{-3.7}
+  \beam{2}{L}{E}\StartHinge{L}{C}\EndHinge{E}{E}
+  \SAReactionUpCompact[right]{D}{$D_y$}\SAPointLabel[below left]{D}{$D$}
+  \UniformDown{D}{E}{30}
+  \SAHorizontalDimension{L}{D}{-5.2}{$2\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-5.2}{$4\,\mathrm m$}
+  \point{R}{2}{-7.3}\point{F}{4}{-7.3}
+  \beam{2}{R}{F}\StartHinge{R}{E}
+  \draw[cvreact] ($(F)+(.08,0)$) -- ++(.9,0);
+  \node[above,cvlabel] at ($(F)+(.88,0)$) {$F_x$};
+  \SAReactionUpCompact[right]{F}{$F_y$}
+  \draw[cvreactionmoment] ($(F)+(35:.58)$) arc (35:155:.58);
+  \node[above,cvlabel] at ($(F)+(0,.6)$) {$M_F$};
+  \SAPointLabel[below left]{F}{$F$}
+  \SAHorizontalDimension{R}{F}{-8.8}{$2\,\mathrm m$}
+\end{beamview}
+% Problem 10. One horizontal force on each column.
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{0}{3.5}\point{L}{5}{3.5}
+  \point{R}{8}{3.5}\point{B}{8}{0}
+  \beam{2}{A}{C}\beam{2}{C}{L}\beam{2}{R}{B}
+  \PinForces{A}{A}\PinForces{B}{B}
+  \SAPointLabel[below right]{A}{$A$}\SAPointLabel[below right]{B}{$B$}
+  \SAPointLabel[above left]{C}{$C$}
+  \SAPointLabel[above left]{L}{$D$}\SAPointLabel[above right]{R}{$D$}
+  \draw[cvinternalforce] (5.08,3.5) -- (6.05,3.5);
+  \draw[cvinternalforce] (5,2.45) -- (5,3.42);
+  \draw[cvinternalforce] (7.92,3.5) -- (6.95,3.5);
+  \draw[cvinternalforce] (8,4.55) -- (8,3.58);
+  \node[above,cvlabel] at (5.75,3.5) {$D_x$};
+  \node[above,cvlabel] at (7.25,3.5) {$D_x$};
+  \node[left,cvlabel] at (5,2.7) {$D_y$};
+  \node[left,cvlabel] at (8,4.25) {$D_y$};
+  \foreach \column in {0,8} {
+    \draw[cvarrow] (\column-1.5,1.75) -- (\column-.08,1.75);
+    \node[above,cvlabel] at (\column-.82,1.75) {$20\,\mathrm{kN}$};}
+\end{beamview}
+% Problem 3. The beam remains continuous across any intermediate support.
+\newcommand{\SupportComparison}[1]{%
+  \point{A}{0}{0}\point{B}{6}{0}\point{C}{3}{0}
+  \beam{2}{A}{B}
+  \SAReactionUpCompact[left]{A}{$A_y$}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[above]{B}{$B$}
+  \ifnum#1=3
+    \SAPointLabel[below right]{A}{$A$}
+    \draw[cvreactionmoment] ($(A)+(30:.58)$) arc (30:150:.58);
+    \node[above,cvlabel] at ($(A)+(0,.6)$) {$M_A$};
+  \else
+    \SAPointLabel[above right]{A}{$A$}
+  \fi
+  \ifnum#1=2 \SAReactionRightCompact[above]{A}{$A_x$}\fi
+  \ifnum#1=3 \SAReactionRightCompact[above]{A}{$A_x$}\fi
+  \ifnum#1=4 \SAReactionUpCompact[right]{C}{$C_y$}\SAPointLabel[above]{C}{$C$}\fi}
+\begin{beamview}\SupportComparison{1}\end{beamview}
+\begin{beamview}\SupportComparison{2}\end{beamview}
+\begin{beamview}\SupportComparison{3}\end{beamview}
+\begin{beamview}\SupportComparison{4}\end{beamview}
+% Additional reaction exercise
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2}{0}\point{B}{8}{0}
+  \beam{2}{A}{B}\PinForces{A}{A}\SAReactionUpCompact[right]{B}{$B_y$}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLoadDown{P}{$24\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{P}{-1.4}{$2\,\mathrm m$}
+  \SAHorizontalDimension{P}{B}{-1.4}{$6\,\mathrm m$}
+\end{beamview}
+% Phone view of the single hinge.
+\begin{beamview}
+  \SingleHingeView{0}{-3.9}
+\end{beamview}
+
+% The two choices of boundary at C. Only the vertical actions are needed.
+\newcommand{\VerticalActionsAC}{%
+  \point{A}{0}{0}\point{B}{2}{0}\point{C}{6}{0}
+  \beam{2}{A}{C}\SAPointLabel[below]{A}{$A$}
+  \SAPointLabel[above]{B}{$B$}\SAPointLabel[above left=1mm]{C}{$C$}
+  \SAPointLoadDown{A}{$30\,\mathrm{kN}$}
+  \SAReactionUpCompact[right]{B}{$45\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{B}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.5}{$4\,\mathrm m$}
+  \path[use as bounding box] (-.85,-1.75) rectangle (6.95,1.6);}
+\begin{beamview}
+  \VerticalActionsAC
+  \SAPointLoadDown{C}{$20\,\mathrm{kN}$}
+  \draw[cvinternalforce] ($(C)+(0,-.95)$) -- ($(C)+(0,-.08)$);
+  \node[cvlabel,left] at ($(C)+(0,-.7)$) {$5\,\mathrm{kN}$};
+\end{beamview}
+\begin{beamview}
+  \VerticalActionsAC
+  \draw[cvinternalforce] ($(C)+(0,-.08)$) -- ($(C)+(0,-.95)$);
+  \node[cvlabel,left] at ($(C)+(0,-.7)$) {$15\,\mathrm{kN}$};
+\end{beamview}
+\end{document}

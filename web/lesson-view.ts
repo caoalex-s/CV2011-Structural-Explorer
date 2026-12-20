@@ -77,8 +77,8 @@ export function cutDrawing(inputs: BeamInputs, section: number, side: CutSide = 
         ${label(leftX - 18, 143, 'A_y', 'end')}${label(leftX, 86, 'A')}
         ${includesLoad ? `<g data-cut-load="P">${forceSymbol(loadX, beamY, 0, -1, courseColors.force, '', 48, 0)}${label(loadX - 12, 45, 'P', 'end')}</g>` : ''}
         <path d="M${cutX} 40V168" class="section-line"/>
-        <g data-cut-action="N" data-origin-x="${cutX}" data-origin-y="${beamY}"><path d="M${cutX} ${beamY}h90m-9-5 9 5-9 5" class="load-stroke"/></g>
-        <g data-cut-action="V" data-origin-x="${cutX}" data-origin-y="${beamY}"><path d="M${cutX} ${beamY}v65m-5-9 5 9 5-9" class="load-stroke"/></g>
+        <g data-cut-action="N" data-origin-x="${cutX}" data-origin-y="${beamY}">${forceSymbol(cutX,beamY,1,0,courseColors.force,'',90,0,true)}</g>
+        <g data-cut-action="V" data-origin-x="${cutX}" data-origin-y="${beamY}">${forceSymbol(cutX,beamY,0,-1,courseColors.force,'',65,0,true)}</g>
         ${momentSymbol(cutX, beamY, 1, courseColors.force, '', 30)}
         ${label(cutX + 102, 105, 'N')}${label(cutX + 17, 169, 'V')}${label(cutX + 42, 58, 'M')}
         <path d="M${leftX} 197H${cutX}M${leftX} 192V202M${cutX} 192V202" class="dimension-stroke"/>

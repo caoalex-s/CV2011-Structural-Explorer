@@ -1,10 +1,13 @@
-/** The AY 2026–27 course outline sets the teaching order. Examples use the
+/** The weekly course sequence is shared by Learn and the Sandbox. Examples use the
  * lecture and tutorial methods and the Explorer's internal-force convention. */
+import { weekOneCases } from './week01-workshop.js';
+import { week04WorkshopCases } from './week04-workshop.js';
+
 export interface WorkedExample {
     title: string;
     problem: string;
     steps: { title: string; text: string; equations?: string[] }[];
-    sandbox: { id: string; task: string; exercise?: 'ideal-planar-truss' | 'week04-truss-sections' };
+    sandbox: { id: string; task: string; anchor?: string; exercise?: 'ideal-planar-truss' | 'week04-truss-sections' };
 }
 
 interface CourseWeek {
@@ -19,17 +22,31 @@ interface CourseWeek {
 const beamActivity = { label: 'Explore beam reactions and diagrams', path: 'learn/beam-basics/' };
 const beamCut = { label: 'Practise at a point load', path: '?exercise=simple-beams' };
 const joints = { label: 'Build and analyse an ideal truss', path: '?exercise=ideal-planar-truss' };
-const sections = { label: 'Try the Week 4 truss section', path: '?exercise=week04-truss-sections' };
+
+const firstTriangle: WorkedExample = {
+    title: 'Axial forces in a triangular truss',
+    sandbox: { id: 'week02-triangle', anchor: 'truss-introduction', exercise: 'ideal-planar-truss',
+        task: 'Assume tension at joint $C$. What does a negative result tell you about the direction of the force?' },
+    problem: 'A triangular truss spans 8 m and rises 3 m at midspan. A downward force of 12 kN acts at the top joint $C$. Which members are in compression?',
+    steps: [
+        { title: 'Unknowns and equilibrium equations', text: 'The three bars form a rigid triangle. The pin and roller prevent rigid-body motion. The three member forces and three external reaction components can therefore be found from the six joint equations.',
+            equations: [String.raw`m+r-2j=3+3-2(3)=0.`] },
+        { title: 'Equilibrium of joint C', text: String.raw`Symmetry gives upward reactions $A_y=B_y=6\,\mathrm{kN}$ and equal diagonal forces $F_{AC}=F_{BC}=F$. Horizontal equilibrium gives $A_x=0$. Each diagonal is 5 m long. Assuming tension, both diagonal forces have downward components at $C$.`,
+            equations: [String.raw`\sum F_y=-12-2(3/5)F=0,\quad F=-10\,\mathrm{kN}.`] },
+        { title: 'Equilibrium of joint A', text: 'The negative sign indicates compression in both diagonals. Member $AC$ pushes joint $A$ to the left. The bottom chord pulls it to the right and carries tension.',
+            equations: [String.raw`\sum F_x=F_{AB}-(4/5)(10)=0,\quad F_{AB}=8\,\mathrm{kN}.`] },
+    ],
+};
 
 export const curriculum: CourseWeek[] = [
     {
-        week: 1, title: 'Structural forms, loads, and idealisation',
-        methods: 'Trace a load path and replace a floor load by a line load on a beam.',
-        source: 'Week 1 lecture on structural idealisation and loads.',
+        week: 1, title: 'Structural idealisation, stability, and equilibrium',
+        methods: 'Identify the rigid parts of a beam or frame, check for free motion, and determine the reactions.',
+        source: 'Week 01 worksheet, beam and frame examples and Problems 1–10.',
         activities: [beamActivity],
-        examples: [{
-            title: 'From slab load to beam load',
-            sandbox: { id: 'tributary-load', task: 'Change the converted line load and inspect how the reactions change.' },
+        examples: [...weekOneCases, {
+            title: 'Supplement · From slab load to beam load',
+            sandbox: { id: 'tributary-load', anchor: 'example-1', task: 'Change the converted line load and inspect how the reactions change.' },
             problem: String.raw`A one-way slab transfers a uniform surface load of $4\,\mathrm{kN/m^2}$ to parallel beams at $2\,\mathrm m$ centres. An internal beam spans $6\,\mathrm m$ and weighs $1\,\mathrm{kN/m}$. Idealise the beam and determine its line load and total load.`,
             steps: [
                 { title: 'Identify the load path', text: String.raw`The slab spans between adjacent beams. The internal beam receives the slab load from half the spacing on each side, giving a tributary width of $2\,\mathrm m$. The beam transfers this load to its end supports.` },
@@ -37,34 +54,54 @@ export const curriculum: CourseWeek[] = [
                     equations: [String.raw`w=(4)(2)+1=9\,\mathrm{kN/m},\qquad W=wL=54\,\mathrm{kN}.`] },
                 { title: 'Locate the resultant', text: String.raw`The resultant acts at the centroid of the uniform load diagram, $3\,\mathrm m$ from either end. Use it for external equilibrium and retain the distributed load when analysing a cut within the span. The reactions and internal forces from the analysis are inputs to the subsequent design checks.` },
             ],
-        }],
-    },
-    {
-        week: 2, title: 'Equilibrium, stability, and static determinacy',
-        methods: 'Draw a free body, check restraint directions, and solve for reactions.',
-        source: 'Week 2 lecture and Tutorial 2.',
-        activities: [beamActivity],
-        examples: [{
-            title: 'The same reaction count with two support arrangements',
-            sandbox: { id: 'support-equilibrium', task: 'Find the reactions, then replace the pin with a roller and compare the available rigid-body motion.' },
+        }, {
+            title: 'Extra practice · Two support arrangements',
+            sandbox: { id: 'support-equilibrium', anchor: 'beam-equilibrium', task: 'Find the reactions. Replace the pin with a roller and add a third roller at midspan. Which movement remains possible?' },
             problem: String.raw`An $8\,\mathrm m$ beam has a pin at $A$, a vertical roller at $B$, and a downward force of $24\,\mathrm{kN}$ at $2\,\mathrm m$ from $A$. Check stability and find the reactions. Would three vertical rollers also give a stable beam?`,
             steps: [
                 { title: 'Check the restraints before solving', text: 'The pin restrains both translations. The separated roller prevents rigid-body rotation about the pin. The single planar component has three independent reaction components and is statically determinate.' },
-                { title: 'Draw the whole-beam free body', text: String.raw`Show rightward $A_x$ and upward $A_y$ and $B_y$, together with the applied load. Take counterclockwise moments about $A$ to eliminate the two pin reactions. Then use horizontal and vertical equilibrium.`,
+                { title: 'Draw the whole-beam free body', text: String.raw`Show rightward $A_x$ and upward $A_y$ and $B_y$, together with the applied load. Take anticlockwise moments about $A$ to eliminate the two pin reactions. Then use horizontal and vertical equilibrium.`,
                     equations: [String.raw`\sum M_A=0:\quad 8B_y-24(2)=0,\qquad B_y=6\,\mathrm{kN}.`,
                         String.raw`\sum F_x=0:\quad A_x=0,\qquad \sum F_y=0:\quad A_y=24-6=18\,\mathrm{kN}.`] },
                 { title: 'Test the alternative arrangement', text: 'Three vertical rollers also contribute three reaction components. Their parallel directions leave a horizontal rigid-body translation free. The arrangement is unstable despite the reaction count.' },
             ],
+        }, {
+            title: 'Reactions in a compound beam',
+            sandbox: { id: 'compound-beam', anchor: 'compound-beam', task: 'Move the load along BC. How does the force transmitted through the hinge change as the load approaches C?' },
+            problem: String.raw`A horizontal beam is fixed at $A$, hinged internally at $B$ and supported by a vertical roller at $C$. Both $AB$ and $BC$ are $2\,\mathrm m$ long. A downward force of $6\,\mathrm{kN}$ acts at the midpoint of $BC$. Check stability and static determinacy, then find the support reactions and the forces at $B$.`,
+            steps: [
+                { title: 'Stability of AB and BC', text: String.raw`The fixed support holds $AB$ in place. The position of $B$ is therefore fixed, although $BC$ can rotate relative to $AB$ at the hinge. The roller at $C$ prevents $BC$ from rotating about $B$. The beam is stable.` },
+                { title: 'Separate the beam at the hinge', text: String.raw`Draw the three reactions at $A$ and one at $C$. Show equal and opposite horizontal and vertical forces at $B$ on the two free bodies. Each pair counts once. The hinge transfers no couple. There are six unknowns and six independent equilibrium equations. The beam is therefore statically determinate.`,
+                    equations: [String.raw`n=2,\quad r=3+1+2=6.`, String.raw`D=6-3(2)=0.`] },
+                { title: 'Equilibrium of BC', text: String.raw`The fixed end at $A$ allowed us to establish the stability of $AB$ first. Its free body, however, has five unknowns $A_x,A_y,M_A,B_x$ and $B_y$. We therefore start with $BC$, for which the three equilibrium equations suffice to determine $B_x,B_y$ and $C_y$. Taking moments about $B$ eliminates both hinge forces.`,
+                    equations: [String.raw`\sum M_B=2C_y-6(1)=0,\quad C_y=3\,\mathrm{kN}.`,
+                        String.raw`\sum F_y=B_y+3-6=0,\quad B_y=3\,\mathrm{kN}.`, String.raw`\sum F_x=B_x=0.`] },
+                { title: 'Transfer the hinge force to AB', text: String.raw`The $3\,\mathrm{kN}$ force that acts upwards on $BC$ acts downwards on $AB$. Its moment about $A$ is clockwise. The fixed support supplies an upward reaction and an anticlockwise moment.`,
+                    equations: [String.raw`\sum F_y=A_y-3=0,\quad A_y=3\,\mathrm{kN}.`, String.raw`\sum F_x=A_x=0.`,
+                        String.raw`\sum M_A=M_A-3(2)=0.`, String.raw`M_A=6\,\mathrm{kN\,m}.`] },
+                { title: 'Check on the whole beam', text: 'The two forces at $B$ cancel when the parts are combined. Taking moments about $A$ checks the support moment against the original load and the roller reaction.',
+                    equations: [String.raw`\sum M_A=6+3(4)-6(3)=0.`] },
+            ],
         }],
     },
     {
-        week: 3, title: 'Planar trusses and the method of joints',
-        methods: 'Check the truss geometry and solve one joint at a time.',
-        source: 'Week 3 lecture on truss stability, determinacy, and the method of joints.',
+        week: 2, title: 'Planar trusses and the method of joints',
+        methods: 'Idealise and classify a truss, check stability and static determinacy, then apply equilibrium at individual joints.',
+        source: 'Simple, compound and complex trusses, joint equilibrium and member forces.',
         activities: [joints],
-        examples: [{
+        examples: [firstTriangle, {
+            title: 'What keeps a rectangular truss in shape?',
+            sandbox: { id: 'braced-truss', anchor: 'truss-stability', exercise: 'ideal-planar-truss', task: 'Remove AC, then restore it and rotate the roller reaction at B. Identify the motion in each case.' },
+            problem: String.raw`A rectangular panel $ABCD$ is $4\,\mathrm m$ wide and $3\,\mathrm m$ high. Label the corners anticlockwise from the bottom left. A diagonal joins $A$ to $C$. There is a pin at $A$, a vertical roller reaction at $B$ and a horizontal force of $4\,\mathrm{kN}$ to the right at $C$. Classify the truss and check its stability and static determinacy.`,
+            steps: [
+                { title: 'Recognise a simple truss', text: String.raw`Start with triangle $ABC$. Add joint $D$ with the two non-collinear members $AD$ and $CD$. The diagonal keeps the panel from changing shape. The pin at $A$ prevents translation and the vertical reaction at $B$ prevents rotation about $A$.` },
+                { title: 'Count the force unknowns and equations', text: String.raw`There are five axial forces and three support reactions. Each of the four joints gives two force equations. With the geometry and restraints checked, the truss is stable and statically determinate.`,
+                    equations: [String.raw`m+r-2j=5+3-2(4)=0.`] },
+                { title: 'Change one restraint at a time', text: String.raw`Remove $AC$ and the panel can shear into a parallelogram. This is internal instability. Restore $AC$ and turn the reaction at $B$ horizontal. Its line of action now passes through $A$. The count stays at zero, but the entire truss can rotate about $A$. This is external instability.` },
+            ],
+        }, {
             title: 'Forces in a three-member triangular truss',
-            sandbox: { id: 'triangle-truss', exercise: 'ideal-planar-truss', task: 'Edit the load at C, then use the free bodies of joints A and B to find the bar forces.' },
+            sandbox: { id: 'triangle-truss', anchor: 'method-of-joints', exercise: 'ideal-planar-truss', task: 'Edit the load at C, then use the free bodies of joints A and B to find the bar forces.' },
             problem: String.raw`Joints $A$ and $B$ are $6\,\mathrm m$ apart and level. Joint $C$ is $4\,\mathrm m$ above their midpoint. Connect $AB$, $AC$, and $BC$, with a pin at $A$ and a vertical roller at $B$. A load of $8\,\mathrm{kN}$ acts downward at $C$. Determine all member forces.`,
             steps: [
                 { title: 'Idealise the truss and find the reactions', text: String.raw`The noncollinear members form a stable triangle and the supports restrain rigid-body motion. Pins and joint loads make the bars two-force members. The three members and three reaction components give six unknowns for the six joint equations. Whole-truss equilibrium gives zero horizontal reaction and two upward reactions of $4\,\mathrm{kN}$.` },
@@ -73,25 +110,24 @@ export const curriculum: CourseWeek[] = [
                         String.raw`F_{AC}=-5\,\mathrm{kN},\qquad F_{AB}=3\,\mathrm{kN}.`] },
                 { title: 'Isolate joint B and check joint C', text: String.raw`The vertical balance at $B$ gives $F_{BC}=-5\,\mathrm{kN}$. Both diagonals are in compression and the bottom chord is in tension. At $C$, each diagonal supplies an upward component of $4\,\mathrm{kN}$ and the horizontal components cancel.` },
             ],
-        }, {
-            title: 'Identify a zero-force member before solving',
-            sandbox: { id: 'zero-force-truss', exercise: 'ideal-planar-truss', task: 'Find the zero-force member, then apply a load at D to test when that result changes.' },
-            problem: String.raw`An unloaded, unsupported joint $D$ connects to exactly three bars. Bars $AD$ and $DB$ lie on the same horizontal line, and $DC$ slopes upward. Determine the force in $DC$.`,
-            steps: [
-                { title: 'Resolve forces perpendicular to the two collinear bars', text: String.raw`Only $DC$ has a vertical component. If it makes a nonzero angle $\alpha$ with the horizontal, joint equilibrium requires $F_{DC}\sin\alpha=0$. Therefore $F_{DC}=0$ for this load case.` },
-                { title: 'Keep the member in the structural model', text: 'The zero result follows from equilibrium at this joint under its current loads. A load at the joint or another connected member could change the result.' },
-            ],
         }],
     },
     {
-        week: 4, title: 'Truss sections and beam internal forces',
-        methods: 'Choose a useful cut and use equilibrium with the course sign convention.',
-        source: 'Week 4 lecture on the method of sections and beam internal-force signs.',
-        activities: [sections, beamCut],
+        week: 3, title: 'Trusses and the method of sections',
+        methods: 'Review joint equilibrium and zero-force members. Choose a cut and a moment centre to find selected member forces.',
+        source: 'Joint equilibrium, the method of sections and Tutorial 04.',
         examples: [{
-            title: 'Start with sections and continue at a joint',
-            sandbox: { id: 'truss-section', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
-            problem: String.raw`Use the Week 4 truss drawing in the linked activity. The downward load at $A$ is $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
+            title: 'Identify a zero-force member before solving',
+            sandbox: { id: 'zero-force-truss', anchor: 'example-2', exercise: 'ideal-planar-truss', task: 'Find the zero-force member, then apply a load at D to test when that result changes.' },
+            problem: String.raw`An unloaded, unsupported joint $D$ connects to exactly three bars. Bars $AD$ and $DB$ lie on the same horizontal line, and $DC$ is vertical. Determine the force in $DC$.`,
+            steps: [
+                { title: 'Resolve forces perpendicular to the two collinear bars', text: String.raw`Only $DC$ acts vertically at $D$. Assume tension in all three bars. Vertical equilibrium gives $\sum F_y=F_{DC}=0$. Horizontal equilibrium then gives $-F_{AD}+F_{DB}=0$, so the two bottom chord forces are equal.` },
+                { title: 'Keep the member in the structural model', text: 'The zero result follows from equilibrium at this joint under its current loads. A load at the joint or another connected member could change the result.' },
+            ],
+        }, {
+            title: 'Method of sections',
+            sandbox: { id: 'truss-section', anchor: 'truss-sections', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
+            problem: String.raw`Use the truss drawing in the linked activity. The downward load at $A$ is $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
             steps: [
                 { title: 'Keep the section with the fewest unknowns', text: String.raw`Cut through $BC$, $GC$, and $GF$ and retain joints $A$, $B$, and $G$. Neither support is on this free body. Assume the three cut members are in tension. The lines of action of $GC$ and $GF$ pass through $G$.` },
                 { title: 'Solve one cut force at a time', text: String.raw`Take counterclockwise moments about $G$. Use vertical equilibrium for $GC$, followed by horizontal equilibrium for $GF$. Forces are in kilonewtons and lever arms are in metres.`,
@@ -100,17 +136,24 @@ export const curriculum: CourseWeek[] = [
                         String.raw`\sum F_x=0:\quad F_{BC}+F_{GC}/\sqrt2+F_{GF}=0,\qquad F_{GF}=-2\,\mathrm{kN}.`] },
                 { title: 'Use joint equilibrium for the next member', text: String.raw`Isolate joint $G$. Forces in $AG$ and $GF$ are horizontal. The upward component of the known force in $GC$ is $1\,\mathrm{kN}$. Vertical equilibrium gives $F_{BG}=-1\,\mathrm{kN}$, indicating compression. When a proposed section exposes too many unknowns, joint equilibrium can also be used before cutting to determine one of the forces.` },
             ],
-        }, {
+        }],
+    },
+    {
+        week: 4, title: 'Beam internal forces and diagrams',
+        methods: 'Cut a beam to find the internal forces, combine load cases, and relate the diagrams to the deflected shape.',
+        source: 'Week 4 worksheet and Tutorial 05.',
+        activities: [beamCut],
+        examples: [{
             title: 'The two limits at a point load',
-            sandbox: { id: 'beam-internal-forces', task: 'Keep the cut at midspan and change the cut face. Compare the signed shear force and bending moment.' },
+            sandbox: { id: 'beam-internal-forces', anchor: 'example-2', task: 'At midspan, compare the left and right limits of the shear force $V$ and bending moment $M$.' },
             problem: String.raw`An $8\,\mathrm m$ simply supported beam carries a central downward force of $20\,\mathrm{kN}$. Find the signed normal force $N$, shear force $V$, and bending moment $M$ immediately to either side of the load.`,
             steps: [
-                { title: 'Find the reactions and mark the cut', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, positive $N$ points right, positive $V$ points down, and positive $M$ is counterclockwise.` },
-                { title: 'Balance the two free bodies at the same station', text: String.raw`Retain the load only for the limit just to its right. Horizontal equilibrium gives $N=0$ in both cases. The right-hand limit includes the load in vertical equilibrium, but the load has a zero moment arm about the cut.`,
+                { title: 'Support reactions and sign convention', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, the positive normal force $N$ acts to the right, the positive shear force $V$ acts downwards, and the positive bending moment $M$ acts counterclockwise.` },
+                { title: 'Equilibrium on either side of midspan', text: String.raw`Horizontal equilibrium gives a normal force $N=0$ on both sides of the load. The retained left segment includes the force only for the section immediately to its right. The shear force $V$ therefore decreases by 20 kN. The bending moment $M$ remains continuous because the lever arm tends to zero.`,
                     equations: [String.raw`V^-=10\,\mathrm{kN},\qquad V^+=10-20=-10\,\mathrm{kN}.`,
                         String.raw`M^-=M^+=10(4)=40\,\mathrm{kN\,m}.`] },
             ],
-        }],
+        }, ...week04WorkshopCases],
     },
     {
         week: 5, title: 'Beam shear and moment functions',
@@ -278,7 +321,7 @@ export const curriculum: CourseWeek[] = [
         examples: [{
             title: 'Vertical displacement of a truss joint',
             sandbox: { id: 'truss-virtual-work', exercise: 'ideal-planar-truss', task: 'Choose the joint and displacement direction, then compare the real and unit-load bar forces.' },
-            problem: String.raw`Use the triangular truss from Week 3. All bars have $EA=20\,000\,\mathrm{kN}$. Find the vertical displacement of $C$ under the $8\,\mathrm{kN}$ downward force. Then add a thermal elongation of $2\,\mathrm{mm}$ in $AC$ and an initial fabrication shortening of $1\,\mathrm{mm}$ in $BC$.`,
+            problem: String.raw`Use the 6 m triangular truss from Section 2.3. All bars have $EA=20\,000\,\mathrm{kN}$. Find the vertical displacement of $C$ under the $8\,\mathrm{kN}$ downward force. Then add a thermal elongation of $2\,\mathrm{mm}$ in $AC$ and an initial fabrication shortening of $1\,\mathrm{mm}$ in $BC$.`,
             steps: [
                 { title: 'Obtain real and virtual axial forces', text: String.raw`The method of joints gives $F_{AB}=+3\,\mathrm{kN}$ and $F_{AC}=F_{BC}=-5\,\mathrm{kN}$ in the real system. Replace the force by a unit force downward at $C$ in the virtual system. Normalised virtual forces are $n_{AB}=3/8$ and $n_{AC}=n_{BC}=-5/8$, with tension positive.` },
                 { title: 'Sum the virtual work of the elastic extensions', text: String.raw`Use lengths $L_{AB}=6\,\mathrm m$ and $L_{AC}=L_{BC}=5\,\mathrm m$. Each product involves the signed force in the same member in the two systems.`,

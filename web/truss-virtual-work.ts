@@ -1,8 +1,15 @@
 /** Unit-load method for stable, statically determinate ideal planar trusses. */
-import { joint, solve, type Drawing } from './ideal-truss.js';
+import { joint, rectangle, solve, type Drawing } from './ideal-truss.js';
 import { math, numberLatex, quantity } from './math.js';
 
 export function courseTrussDrawing(lesson: string | null): Drawing | undefined {
+    if (lesson === 'week02-triangle') return {
+        kind: 'ideal-planar-truss',
+        joints: [{ ...joint('A', 0, 0), support: 'pin' }, { ...joint('B', 8, 0), support: 'roller' },
+            { ...joint('C', 4, 3), fy: -12 }],
+        bars: [['A', 'B'], ['A', 'C'], ['B', 'C']],
+    };
+    if (lesson === 'braced-truss') return rectangle();
     if (lesson !== 'triangle-truss' && lesson !== 'zero-force-truss' && lesson !== 'truss-virtual-work') return;
     const joints = [{ ...joint('A', 0, 0), support: 'pin' as const },
         { ...joint('B', 6, 0), support: 'roller' as const }, { ...joint('C', 3, 4), fy: -8 }];

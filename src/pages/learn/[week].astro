@@ -2,6 +2,11 @@
 import type { GetStaticPaths } from 'astro';
 import LessonLayout from '../../layouts/LessonLayout.astro';
 import Math from '../../components/Math.astro';
+import CourseWorkedSteps from '../../components/CourseWorkedSteps.astro';
+import WeekOneLesson from '../../components/WeekOneLesson.astro';
+import FoundationLesson from '../../components/FoundationLesson.astro';
+import WeekThreeLesson from '../../components/WeekThreeLesson.astro';
+import WeekFourLesson from '../../components/WeekFourLesson.astro';
 import { curriculum } from '../../../web/curriculum';
 import { sandboxExamplePath } from '../../../web/sandbox-course';
 
@@ -18,6 +23,10 @@ const examplePaths = new Set(unit.examples.map(sandboxExamplePath));
 const relatedActivities = unit.activities?.filter(activity => !examplePaths.has(activity.path));
 ---
 <LessonLayout title={unit.title} description={unit.methods}>
+  {unit.week === 1 ? <WeekOneLesson title={unit.title} examples={unit.examples} /> :
+  unit.week === 2 ? <FoundationLesson week={unit.week} title={unit.title} examples={unit.examples} /> :
+  unit.week === 3 ? <WeekThreeLesson title={unit.title} examples={unit.examples} /> :
+  unit.week === 4 ? <WeekFourLesson title={unit.title} legacyBeamExample={unit.examples[0]} /> :
   <div class="unit-shell">
     <aside class="unit-nav" aria-label="In this week">
       <a class="back-link" href={base + 'learn/#week-' + unit.week}>← Course map</a>
@@ -41,15 +50,7 @@ const relatedActivities = unit.activities?.filter(activity => !examplePaths.has(
           <div class="actions"><a class="button" href={base + sandboxExamplePath(example)}>Open this example in the sandbox</a></div>
           <details class="derivation">
             <summary>Show worked solution</summary>
-            <ol class="worked-steps">
-              {example.steps.map(step => (
-                <li>
-                  <h3>{step.title}</h3>
-                  <p>{inlineParts(step.text).map((part, index) => index % 2 ? <Math tex={part} /> : part)}</p>
-                  {step.equations?.map(tex => <Math tex={tex} display />)}
-                </li>
-              ))}
-            </ol>
+            <CourseWorkedSteps steps={example.steps} />
           </details>
         </section>
       ))}
@@ -59,5 +60,5 @@ const relatedActivities = unit.activities?.filter(activity => !examplePaths.has(
         {unit.week < curriculum.length && <a class="text-link" href={weekUrl(unit.week + 1)}>Week {unit.week + 1} →</a>}
       </nav>
     </article>
-  </div>
+  </div>}
 </LessonLayout>

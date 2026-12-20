@@ -7,6 +7,7 @@ export interface Point {
     id: string;
     x: number;
     y: number;
+    worksheetLabel?: string;
     joint?: 'rigid' | 'pinned' | 'semi-rigid' | 'custom';
     rotationStiffness?: number;
     referenceMember?: string;
@@ -111,6 +112,7 @@ export interface Analysis {
     elements: ElementResult[];
     reactions: Reaction[];
     mechanism?: {
+        node?: string;
         x: number;
         y: number;
         ux: number;
@@ -141,7 +143,23 @@ export function nodeLabel(index: number): string {
     return label;
 }
 export function nodeLabels(model: Model): Map<string, string> {
-    return new Map(model.nodes.map((node, index) => [node.id, nodeLabel(index)]));
+    // Preserve the worksheet's joint letters, including H and skipped letters.
+    // Newly drawn joints take the next unused letter. Never display arbitrary input.
+    const labels = new Map<string, string>();
+    const used = new Set<string>();
+    for (const { id, worksheetLabel } of model.nodes) {
+        if (worksheetLabel && /^[A-Z]{1,3}$/.test(worksheetLabel) && !used.has(worksheetLabel)) {
+            labels.set(id, worksheetLabel);
+            used.add(worksheetLabel);
+        }
+    }
+    let next = 0;
+    for (const { id } of model.nodes) {
+        if (labels.has(id)) continue;
+        while (used.has(nodeLabel(next))) next++;
+        labels.set(id, nodeLabel(next++));
+    }
+    return labels;
 }
 const tolerance = 1e-8;
 const zeros = (rows: number, columns: number): number[][] => Array.from({ length: rows }, () => Array(columns).fill(0));
@@ -421,8 +439,9 @@ export function analyse(model: Model): Analysis {
         const motion = expand(answer.nullVector);
         const extent = Math.max(...segments.map(segment => segment.length), 1);
         const normalizer = Math.max(...points.map((_, i) => Math.hypot(motion[3 * i], motion[3 * i + 1], extent * motion[3 * i + 2])), 1e-20);
+        const nodeIds = new Map(model.nodes.map(node => [indices.get(node.id), node.id]));
         return { ...fail('unstable', 'Unstable: a free motion remains. Add or reorient a restraint; the highlighted motion is a linear mechanism, not a buckling prediction.'),
-            mechanism: points.map((p, i) => ({ ...p, ux: motion[3 * i] / normalizer, uy: motion[3 * i + 1] / normalizer, rotation: motion[3 * i + 2] / normalizer })) };
+            mechanism: points.map((p, i) => ({ ...p, node: nodeIds.get(i), ux: motion[3 * i] / normalizer, uy: motion[3 * i + 1] / normalizer, rotation: motion[3 * i + 2] / normalizer })) };
     }
     const displacement = expand(answer.solution);
     const imbalance = multiplyVector(stiffness, displacement).map((value, i) => value - force[i]);

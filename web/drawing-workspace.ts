@@ -58,7 +58,7 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
     }
     const toolbox = element<HTMLDetailsElement>('drawing-toolbox');
     const directory = find('.exercise-directory') as HTMLDetailsElement;
-    const directoryMenu = find('.exercise-directory .exercise-links');
+    const directoryMenu = find('.examples-menu');
     const directoryTitle = directory.querySelector('summary')!;
     const files = find('.model-files') as HTMLDetailsElement;
     const freeBody = element<HTMLDetailsElement>('section-free-body');
@@ -84,6 +84,9 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
     }
     compact.addEventListener('change', arrangeInspector);
     const menus = [directory, files, utilities];
+    for (const menu of menus) menu.addEventListener('toggle', () => {
+        if (active && menu.open) for (const other of menus) if (other !== menu) other.open = false;
+    });
     document.addEventListener('click', event => {
         const command = (event.target as Element).closest('button,a');
         if (active && command) for (const menu of menus)
@@ -93,11 +96,13 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
                     directoryTitle.focus();
             }
     });
-    document.addEventListener('pointerdown', event => {
+    function dismissOutsideMenus(event: Event) {
         if (!active) return;
         for (const menu of menus)
             if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
-    });
+    }
+    document.addEventListener('pointerdown', dismissOutsideMenus);
+    document.addEventListener('focusin', dismissOutsideMenus);
     document.addEventListener('keydown', event => {
         if (!active || event.key !== 'Escape') return;
         const menu = menus.find(item => item.open && item.contains(document.activeElement));
@@ -127,7 +132,7 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         const modelbar = find('.modelbar');
         presetLabel.textContent = 'Starter model ';
         directoryTitle.textContent = 'Examples';
-        directoryMenu.querySelector('strong')!.before(presets);
+        directoryMenu.insertBefore(presets, directoryMenu.querySelector('.exercise-links'));
         move(preset, presets);
         move(element('load-preset'), presets);
         move(modelbar, find('.workspace-actions'), directory);

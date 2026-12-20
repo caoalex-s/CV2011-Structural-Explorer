@@ -1,0 +1,73 @@
+---
+import ChapterWeek from './ChapterWeek.astro';
+import CourseExample from './CourseExample.astro';
+import CourseProse from './CourseProse.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import ExampleDrawing from './ExampleDrawing.astro';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+import Math from './Math.astro';
+import type { WorkedExample } from '../../web/curriculum';
+
+interface Props { week: number; title: string; examples: WorkedExample[]; }
+const { week, title, examples } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const [triangle, ...practice] = examples;
+const topics = ['Axial forces in trusses', 'Classification and stability', 'Method of joints'];
+const chapters = examples.map((example, index): [string, string] =>
+  [example.sandbox.anchor ?? 'example-' + (index + 1), topics[index]]);
+---
+<ChapterWeek week={week} title={title} chapters={chapters}>
+  <Fragment slot="intro">
+    Apply the same stability checks to a truss. Then use equilibrium at each joint to find the member forces.
+  </Fragment>
+  <section class="lesson-section" id="truss-introduction">
+    <p class="eyebrow">2.1 · Axial forces in trusses</p>
+    <h2>Tension and compression in a truss</h2>
+    <p>In an ideal plane truss, straight members connect at pins and loads act at the joints. The two forces acting on an isolated member must be equal, opposite, and collinear for equilibrium. Each member therefore carries one axial force.</p>
+    <p>At each joint, the forces pass through the same point. This leaves two independent force equations per joint. For a truss with <Math tex="m" /> members and <Math tex="j" /> joints, the unknowns comprise the member forces and the external reaction components <Math tex="r" />.</p>
+    <Math tex="D=m+r-2j." display />
+    <p>In Week 01, we counted the forces at internal hinges in <Math tex="r" />. For a truss, we count each axial force in <Math tex="m" />. The number <Math tex="r" /> therefore includes only the external reaction components.</p>
+    <h3>Triangular truss</h3>
+    <p><CourseProse text={triangle.problem} /></p>
+    <ExampleDrawing example={triangle} />
+    <details class="derivation"><summary>Hint · Joint C</summary>
+      <p>Draw each unknown member force pulling away from the joint. Each diagonal has a horizontal projection of 4 m and a vertical projection of 3 m. What fraction of its axial force acts vertically?</p>
+    </details>
+    <details class="derivation"><summary>Show worked solution</summary>
+      <figure class="cut-figure truss-joint">
+        <img src={base + 'week01/joint.svg'} alt="The 12 kN force acts downwards at C. Both assumed tensile forces point away from C along the diagonals." />
+        <figcaption>Free body of joint <Math tex="C" /> with tension assumed in both diagonals. The horizontal and vertical projections of each diagonal are 4 m and 3 m, respectively.</figcaption>
+      </figure>
+      <CourseWorkedSteps steps={triangle.steps} />
+    </details>
+    <div class="actions"><a class="button" href={base + sandboxExamplePath(triangle)}>Open the truss in Sandbox</a></div>
+    <h3>Additional vertical member</h3>
+    <p>Insert joint <Math tex="D" /> at the midpoint of <Math tex="AB" /> and connect it to <Math tex="C" />. How many members and joints does the new truss have?</p>
+    <details class="derivation"><summary>Check the new count</summary>
+      <p>Members <Math tex="AD" /> and <Math tex="DB" /> replace the original member <Math tex="AB" />. The vertical member <Math tex="CD" /> brings the total to five members and four joints. The two triangles remain stable, and the truss is statically determinate.</p>
+      <Math tex="D=5+3-2(4)=0." display />
+    </details>
+    <p>What prevents each triangle from changing shape? In <a href="#truss-stability">Section 2.2</a>, remove the diagonal from a rectangular panel and examine the resulting motion.</p>
+  </section>
+
+  {practice.map((example, index) => (
+    <CourseExample example={example} anchor={chapters[index + 1][0]} label={week + '.' + (index + 2) + ' · ' + topics[index + 1]}>
+      {example.sandbox.id === 'braced-truss' && <>
+        <h3>How is the truss assembled?</h3>
+        <ul class="section-procedure">
+          <li><strong>Simple.</strong> Start with a triangle. Add one joint at a time using two non-collinear bars.</li>
+          <li><strong>Compound.</strong> Connect simple trusses. For example, a common pin allows relative rotation. A link whose line of action misses the pin prevents that rotation.</li>
+          <li><strong>Complex.</strong> The arrangement cannot be built by the simple construction or separated into simple trusses joined by the usual compound connections.</li>
+        </ul>
+        <p>Check whether the supports prevent rigid-body motion and whether the bars prevent changes of shape. For <Math tex="m" /> members, <Math tex="r" /> external reaction components and <Math tex="j" /> joints, compare <Math tex="m+r" /> unknown forces with <Math tex="2j" /> joint equations. A deficit means instability. For a stable truss, equality means static determinacy and the excess gives the degree of static indeterminacy.</p>
+      </>}
+      {example.sandbox.id === 'triangle-truss' && <>
+        <p>Find the reactions from whole-truss equilibrium. Start at a joint with at most two unknown member forces in independent directions. Draw each unknown pulling away from the joint. A negative result means compression.</p>
+        <p>All forces at a pin pass through the same point. Use <Math tex={String.raw`\sum F_x=0`} /> and <Math tex={String.raw`\sum F_y=0`} />. Carry each known force to the next joint with its arrow reversed.</p>
+      </>}
+    </CourseExample>
+  ))}
+</ChapterWeek>
+<style>
+  .truss-joint img { max-width:21rem; }
+</style>

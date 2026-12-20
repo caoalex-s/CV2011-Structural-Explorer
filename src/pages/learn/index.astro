@@ -2,11 +2,12 @@
 import LessonLayout from '../../layouts/LessonLayout.astro';
 import { curriculum } from '../../../web/curriculum';
 const base = import.meta.env.BASE_URL;
-const topicAnchors: Record<number, string> = { 1: 'models', 3: 'trusses', 5: 'beams', 6: 'frames', 8: 'deflections' };
+const topicAnchors: Record<number, string> = { 1: 'models', 2: 'trusses', 4: 'beams', 6: 'frames', 8: 'deflections' };
 const activities: Record<number, [string, string][]> = {
-  1: [['Beam basics · supports and reactions', 'learn/beam-basics/'], ['Practise equilibrium', '#practice']],
-  3: [['Method of joints', '?exercise=ideal-planar-truss']],
-  4: [['Method of sections', '?exercise=week04-truss-sections']],
+  1: [['Support arrangements', 'learn/week-1/#stability'], ['Reactions', 'learn/week-1/#beam-equilibrium'], ['Compound beams', 'learn/week-1/#compound-beam']],
+  2: [['Axial forces in trusses', 'learn/week-2/#truss-introduction'], ['Truss classification and stability', 'learn/week-2/#truss-stability'], ['Method of joints', 'learn/week-2/#method-of-joints']],
+  3: [['Zero-force members', 'learn/week-3/#example-2'], ['Truss sections', 'learn/week-3/#truss-sections'], ['Tutorial 04', 'learn/week-3/#tutorial-04']],
+  4: [['Beam worksheet', 'learn/week-4/#worksheet'], ['Tutorial 05', 'learn/week-4/#tutorial-05']],
   5: [['Beam basics · internal forces and diagrams', 'learn/beam-basics/#sections'],
     ['Simple beams', '?exercise=simple-beams']],
   6: [['Portal frame · compare peak moments', '?exercise=portal-absolute-moment#sandbox'],

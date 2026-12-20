@@ -11,8 +11,11 @@ export function sandboxExamplePath(example: WorkedExample): string {
 
 export function sandboxExample(search: string) {
     const params = new URLSearchParams(search);
+    // Older bookmarks opened the introductory truss from Week 01.
+    const lesson = params.get('lesson');
+    const id = lesson === 'week01-triangle' ? 'week02-triangle' : lesson;
     for (const unit of curriculum) {
-        const index = unit.examples.findIndex(example => example.sandbox.id === params.get('lesson') &&
+        const index = unit.examples.findIndex(example => example.sandbox.id === id &&
             (example.sandbox.exercise ?? null) === params.get('exercise'));
         if (index >= 0) return { week: unit.week, index, example: unit.examples[index] };
     }
@@ -30,43 +33,68 @@ export function referenceSolution(example: WorkedExample): string {
     ).join('');
 }
 
+function courseWeekPicker(active: ReturnType<typeof sandboxExample>) {
+    const picker = document.createElement('div');
+    picker.className = 'sandbox-week-picker';
+    picker.innerHTML = `<label>Course week <select name="week">${curriculum.map(unit =>
+        `<option value="${unit.week}">Week ${unit.week}</option>`).join('')}</select></label>
+        <p class="sandbox-week-topic" aria-live="polite"></p><ul class="sandbox-example-links"></ul>`;
+    const week = picker.querySelector('select')!;
+    const topic = picker.querySelector('p')!;
+    const examples = picker.querySelector('ul')!;
+    week.value = String(active?.week ?? curriculum[0].week);
+    function showWeek() {
+        const unit = curriculum[week.selectedIndex];
+        topic.textContent = unit.title;
+        examples.replaceChildren(...unit.examples.map(example => {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = sandboxExamplePath(example);
+            link.textContent = example.title;
+            if (example === active?.example) link.setAttribute('aria-current', 'page');
+            item.append(link);
+            return item;
+        }));
+    }
+    week.addEventListener('change', showWeek);
+    showWeek();
+    if (!active) return picker;
+    const saved = document.createElement('a');
+    saved.className = 'sandbox-saved-drawing';
+    saved.href = './#sandbox';
+    saved.textContent = 'Return to saved sandbox';
+    picker.append(saved);
+    return picker;
+}
+
 /** Keep the reference problem available while reporting when the drawing has changed. */
 export function mountSandboxCourse(original?: object, placement?: { picker: HTMLElement; before: HTMLElement }) {
     const active = sandboxExample(location.search);
     const host = document.createElement('section');
     host.className = 'sandbox-course';
     host.setAttribute('aria-label', 'Course examples in the sandbox');
-    const options = curriculum.map(unit => '<optgroup label="Week ' + unit.week + ' · ' + escapeHtml(unit.title) + '">' +
-        unit.examples.map(example => '<option value="' + escapeHtml(sandboxExamplePath(example)) + '">' +
-            escapeHtml(example.title) + '</option>').join('') + '</optgroup>').join('');
-    host.innerHTML = '<form class="sandbox-course-picker"><label>Course example <select name="example">' +
-        '<option value="./#sandbox">Free drawing</option>' + options +
-        '</select></label><button type="submit">Open course example</button></form>';
-    const form = host.querySelector('form')!;
-    const picker = host.querySelector('select')!;
-    const open = host.querySelector('button')!;
-    const current = active ? sandboxExamplePath(active.example) : './#sandbox';
-    picker.value = current;
-    open.disabled = true;
-    picker.onchange = () => { open.disabled = picker.value === current; };
-    form.onsubmit = event => { event.preventDefault(); if (picker.value !== current) location.assign(picker.value); };
+    const picker = courseWeekPicker(active);
     if (placement) {
-        placement.picker.prepend(form);
+        placement.picker.prepend(picker);
         placement.before.before(host);
         host.classList.add('sandbox-course-notes');
     } else {
+        const directory = document.createElement('details');
+        directory.innerHTML = '<summary>Course examples</summary>';
+        directory.append(picker);
+        host.append(directory);
         const workspace = document.getElementById('workspace')!;
         (workspace.querySelector('.workspace-intro') ?? workspace.firstElementChild)?.after(host);
     }
     let state: HTMLElement | null = null;
     if (active) {
-        const reference = '<p class="sandbox-course-task">' + escapeHtml(active.example.sandbox.task) +
+        const lessonPath = 'learn/week-' + active.week + '/#' + (active.example.sandbox.anchor ?? 'example-' + (active.index + 1));
+        const reference = '<p class="sandbox-course-task">' + courseProse(active.example.sandbox.task) +
             '</p><p class="sandbox-course-state small" role="status" hidden></p>' +
             '<details class="sandbox-course-reference"><summary>' +
             (placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
-            courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol>' +
-            '<a href="learn/week-' + active.week + '/#example-' + (active.index + 1) + '">Open the Week ' +
-            active.week + ' lesson</a></details>';
+            courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol></details>' +
+            '<p><a href="' + lessonPath + '">Return to the Week ' + active.week + ' lesson</a></p>';
         host.insertAdjacentHTML('beforeend', placement
             ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);
         state = host.querySelector('.sandbox-course-state');
@@ -74,7 +102,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
     const snapshot = original && JSON.stringify(original);
     return {
         host,
-        form,
+        picker,
         update(drawing: object) {
             if (!state || !snapshot) return;
             const message = JSON.stringify(drawing) === snapshot ? '' :

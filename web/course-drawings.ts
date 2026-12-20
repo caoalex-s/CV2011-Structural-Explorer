@@ -1,6 +1,8 @@
 /** Starting drawings for the matching problems on the weekly Learn pages. */
 import { example, type Model } from './engine.js';
 import { lessonBeam } from './lesson-beam.js';
+import { weekOneModels, type WeekOneId } from './week01-models.js';
+import { week04WorkshopCases } from './week04-workshop.js';
 
 function uniformBeam(): Model {
     const model = example('udl');
@@ -77,8 +79,9 @@ function rightAngleCantilever(): Model {
 
 const examples = new Map([
     ['tributary-load', { week: 1, member: 'AB', layer: 'none', create: tributaryBeam }],
-    ['support-equilibrium', { week: 2, member: 'AB', layer: 'none',
+    ['support-equilibrium', { week: 1, member: 'AB', layer: 'none',
         create: () => lessonBeam({ load: 24, span: 8, position: 0.25 }) }],
+    ['compound-beam', { week: 1, member: 'AB', layer: 'none', station: 1, create: hingedBeam }],
     ['beam-internal-forces', { week: 4, member: 'AB', layer: 'V', create: lessonBeam }],
     ['uniform-load-beam', { week: 5, member: 'AB', layer: 'M', create: uniformBeam }],
     ['determinate-portal', { week: 6, member: 'BC', layer: 'M', create: determinatePortal }],
@@ -96,9 +99,34 @@ const examples = new Map([
 /** Each lesson uses its own resumable drawing and leaves the main sandbox separate. */
 export function courseDrawingContext(search: string) {
     const lesson = new URLSearchParams(search).get('lesson') ?? '';
+    const workshop = week04WorkshopCases.find(entry => entry.sandbox.id === lesson);
+    const storageKey = 'cv2011-course-drawing:' + lesson;
+    if (Object.hasOwn(weekOneModels, lesson)) {
+        const model = weekOneModels[lesson as WeekOneId]();
+        return { week: 1, member: model.members[0].id, station: 0.5, layer: 'none', model,
+            storageKey, momentSide: 'compression' as const };
+    }
+    if (lesson === 'week04-overhang' || lesson === 'week04-moved-load') {
+        // Keep the continuous beam rigid at C and B. The editor assigns letters in
+        // node order, whereas the physical order along the worksheet is A, C, B, D.
+        const beam = workshop!.create();
+        beam.nodes = [{ id: 'A', x: 0, y: 0 }, { id: 'B', x: 4, y: 0 },
+            { id: 'C', x: 2, y: 0 }, { id: 'D', x: 6, y: 0 }];
+        beam.members = ['AC', 'CB', 'BD'].map(id => ({ ...beam.members[0], id, a: id[0], b: id[1] }));
+        beam.supports[0].member = 'AC';
+        beam.supports[1] = { ...beam.supports[1], member: 'CB', t: 1 };
+        beam.loads = beam.loads.map(load => load.kind === 'distributed'
+            ? { ...load, member: load.t === 0 ? 'AC' : 'CB', t: 0, end: 1 }
+            : { ...load, member: 'BD' });
+        // A saved single-member exercise has no BD station. Keep that drawing intact.
+        return { week: 4, member: 'BD', station: 0, layer: 'M', model: beam,
+            storageKey: storageKey + ':ACBD', momentSide: 'compression' as const };
+    }
+    if (workshop) return { week: 4, member: 'AB', layer: 'M', station: workshop.station,
+        model: workshop.create(), storageKey, momentSide: 'compression' as const };
+
     const drawing = examples.get(lesson);
     if (!drawing) return null;
     return { week: drawing.week, member: drawing.member, layer: drawing.layer, station: drawing.station ?? 0.5,
-        model: drawing.create(),
-        storageKey: 'cv2011-course-drawing:' + lesson };
+        model: drawing.create(), storageKey, momentSide: drawing.week === 4 ? 'compression' as const : 'tension' as const };
 }

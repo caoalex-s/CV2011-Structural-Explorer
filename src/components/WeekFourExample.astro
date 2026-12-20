@@ -1,0 +1,23 @@
+---
+import type { WorkshopCase } from '../../web/week04-workshop';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import CourseProse from './CourseProse.astro';
+import WeekFourPlot from './WeekFourPlot.astro';
+
+interface Props { beam: WorkshopCase; }
+const { beam } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<details class="derivation practice-case" id={beam.sandbox.anchor}>
+  <summary>{beam.title}</summary>
+  <p><CourseProse text={beam.problem} /></p>
+  <details class="derivation"><summary>Hint</summary><p><CourseProse text={beam.sandbox.task} /></p></details>
+  <details class="derivation">
+    <summary>Check the sketch and reasoning</summary>
+    <slot />
+    <CourseWorkedSteps steps={beam.steps} />
+    <WeekFourPlot beam={beam} description={beam.title} />
+  </details>
+  <a class="button" href={base + sandboxExamplePath(beam)}>Open {beam.title.startsWith('3(') ? beam.title.split(' · ')[0] : 'this beam'} in Sandbox</a>
+</details>

@@ -1,0 +1,20 @@
+---
+import type { WorkedExample } from '../../web/curriculum';
+interface Props { example: WorkedExample; }
+const id = Astro.props.example.sandbox.id;
+const descriptions: Record<string,string> = {
+  'tributary-load': 'A uniform line load w over a 6 m beam with a pin at A and a roller at B.',
+  'support-equilibrium': 'A pin at A, a roller at B and 24 kN downwards 2 m from A and 6 m from B.',
+  'week02-triangle': 'A triangular truss with an 8 m span and 12 kN downwards at C, 3 m above midspan.',
+  'braced-truss': 'A 4 m by 3 m rectangle with diagonal AC and 4 kN to the right at C.',
+  'triangle-truss': 'A triangular truss with a 6 m span and 8 kN downwards at C, 4 m above midspan.',
+  'zero-force-truss': 'An 8 kN load acts downwards at C. Vertical member CD connects C to the midpoint D of the 6 m bottom chord.',
+};
+if (!descriptions[id]) throw Error('Missing course figure for ' + id);
+---
+<figure class="cut-figure">
+  <img src={import.meta.env.BASE_URL + 'course/' + id + '.svg'} alt={descriptions[id]} />
+</figure>
+<style>
+  .cut-figure img { max-width:27rem; }
+</style>

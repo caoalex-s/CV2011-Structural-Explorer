@@ -1,0 +1,328 @@
+---
+import WeekOneDrawing from './WeekOneDrawing.astro';
+import { weekOneCases } from '../../web/week01-workshop';
+import WeekFourExample from './WeekFourExample.astro';
+import WeekFourFigure from './WeekFourFigure.astro';
+import WeekFourTutorial from './WeekFourTutorial.astro';
+import Math from './Math.astro';
+import WeekFourPlot from './WeekFourPlot.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import WeekFourBeamComparison from './WeekFourBeamComparison.astro';
+import type { WorkedExample } from '../../web/curriculum';
+import ChapterWeek from './ChapterWeek.astro';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+import { week04Workshop as workshop, superpositionPractice, optionalPractice, threeLoads, beamExamples } from '../../web/week04-workshop';
+
+interface Props { title: string; legacyBeamExample: WorkedExample; }
+const { title, legacyBeamExample } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const originalOverhang = weekOneCases.find(item => item.sandbox.id === 'week01-overhang')!;
+const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
+---
+<ChapterWeek week={4} title={title} chapters={[
+  ['worksheet', 'Internal actions in beams'],
+  ['concentrated-load', 'Forces and couples'],
+  ['distributed-load', 'Distributed loads'],
+  ['diagrams', 'Shear and moment diagrams'],
+  ['superposition', 'Superposition and interpretation'],
+  ['independent-practice', 'Independent practice'],
+]}>
+  <Fragment slot="intro">Work through the worksheet on paper before opening each check. <a href="#tutorial-05">Go to Tutorial 05</a></Fragment>
+  <section class="lesson-section" id="worksheet">
+    <p class="eyebrow">4.1 · Week 04 worksheet</p>
+    <h2>Internal actions in beams</h2>
+    <p class="lead">Why does a section through an ideal truss member expose only one unknown force, whereas a section through a beam may expose two forces and a moment?</p>
+    <WeekFourFigure name="transition" />
+    <p>In the <a href={base + 'learn/week-3/#truss-sections'}>method of sections</a>, we considered straight truss members connected by pins and loaded only at their ends. Equilibrium requires the two end forces to be equal, opposite, and collinear. Each member therefore carries only an axial force.</p>
+    <p>A transverse load on a beam also produces a moment about a section some distance from the load. On removing the portion to the right of the section, we replace the stresses acting on the exposed face by a normal force <Math tex={String.raw`N`} />, a shear force <Math tex={String.raw`V`} />, and a bending moment <Math tex={String.raw`M`} />. The actions on the opposite face are equal in magnitude and opposite in direction.</p>
+    <p>All applied forces on the beams in this worksheet act vertically. Horizontal equilibrium of the whole beam therefore gives a zero horizontal reaction. Applying horizontal equilibrium to either segment gives the normal force <Math tex={String.raw`N=0`} /> at any section along the beam.</p>
+    <h3>Sign convention for internal actions</h3>
+    <WeekFourFigure name="faces" />
+    <p>A positive normal force <Math tex={String.raw`N`} /> produces tension. The two positive shear forces <Math tex={String.raw`V`} /> on a short beam element tend to rotate it clockwise. A positive bending moment <Math tex={String.raw`M`} /> produces sagging, with the upper fibres in compression and the lower fibres in tension.</p>
+    <div class="week-four-table">
+      <table>
+        <caption>Directions of positive internal actions for a horizontal beam. The coordinate <Math tex={String.raw`x`} /> increases to the right.</caption>
+        <thead><tr><th scope="col">Internal action</th><th scope="col">Left segment</th><th scope="col">Right segment</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Normal force <Math tex="N" /></th><td>Rightward</td><td>Leftward</td></tr>
+          <tr><th scope="row">Shear force <Math tex="V" /></th><td>Downward</td><td>Upward</td></tr>
+          <tr><th scope="row">Bending moment <Math tex="M" /></th><td>Counterclockwise</td><td>Clockwise</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In the equilibrium equations, we take forces to the right, forces upwards, and counterclockwise moments as positive. The sign of each term depends on the direction of its arrow on the free body. A negative value obtained for an internal action indicates that its actual direction is opposite to the assumed direction.</p>
+    <h3>Equilibrium of the two segments</h3>
+    <p>A simply supported beam of span 6 m carries an 8 kN downward force at midspan. By symmetry, the vertical reactions <Math tex={String.raw`A_y`} /> and <Math tex={String.raw`B_y`} /> are each 4 kN upwards. At a section 2 m from <Math tex={String.raw`A`} />, will the choice of segment affect the values of the shear force <Math tex={String.raw`V`} /> and bending moment <Math tex={String.raw`M`} />?</p>
+    <details class="derivation"><summary>Compare the two segments</summary>
+      <p>On the left segment, the reaction <Math tex={String.raw`A_y`} /> produces a clockwise moment about the cut. The normal force <Math tex={String.raw`N`} /> and shear force <Math tex={String.raw`V`} /> pass through the cut and contribute no moment about it. Vertical equilibrium and moment equilibrium give the following equations.</p>
+      <Math tex="4-V=0,\qquad M-4(2)=0." display />
+      <p>On the right segment, the applied force and the reaction <Math tex={String.raw`B_y`} /> act 1 m and 4 m from the cut, respectively. The positive shear force <Math tex={String.raw`V`} /> acts upwards, and the positive bending moment <Math tex={String.raw`M`} /> acts clockwise.</p>
+      <Math tex="V-8+4=0,\qquad -M-8(1)+4(4)=0." display />
+      <p>Both free bodies give a shear force <Math tex={String.raw`V=+4\,\mathrm{kN}`} /> and a bending moment <Math tex={String.raw`M=+8\,\mathrm{kN\,m}`} />. The arrows reverse when we change the retained segment because the exposed face changes. The section and its internal actions remain the same.</p>
+    </details>
+    <h3>Deflection, rotation, and curvature</h3>
+    <p class="lead">Does the largest deflection magnitude <Math tex={String.raw`|v|`} /> occur at the section with the largest bending moment magnitude <Math tex={String.raw`|M|`} />?</p>
+    <p>The vertical distance from the original beam axis to the deflected axis gives the deflection <Math tex={String.raw`v`} />. The angle of the tangent to the deflected axis gives the rotation <Math tex={String.raw`\theta`} />. The change in rotation per unit arc length gives the curvature <Math tex={String.raw`\kappa`} />. For example, an inclined straight segment has a nonzero rotation <Math tex={String.raw`\theta`} /> and zero curvature <Math tex={String.raw`\kappa`} />.</p>
+    <p>For small rotations and linear elastic bending, we take the deflection <Math tex={String.raw`v`} /> as positive upwards and the rotation <Math tex={String.raw`\theta`} /> as positive counterclockwise. The flexural rigidity <Math tex={String.raw`EI`} /> relates the curvature <Math tex={String.raw`\kappa`} /> to the bending moment <Math tex={String.raw`M`} />.</p>
+    <Math tex={String.raw`\theta\simeq\frac{\mathrm{d}v}{\mathrm{d}x},\quad
+      \kappa\simeq\frac{\mathrm{d}\theta}{\mathrm{d}x}=\frac{M}{EI}.`} display />
+    <p>At a fixed support, both the deflection <Math tex={String.raw`v`} /> and the rotation <Math tex={String.raw`\theta`} /> are zero. A pin or roller prevents vertical displacement in these examples and allows rotation. For a beam of constant flexural rigidity <Math tex={String.raw`EI`} />, the largest curvature magnitude <Math tex={String.raw`|\kappa|`} /> occurs where the bending moment magnitude <Math tex={String.raw`|M|`} /> is greatest.</p>
+    <p>At a maximum or minimum deflection <Math tex={String.raw`v`} /> between the ends of a smooth beam, the tangent is horizontal and the rotation <Math tex={String.raw`\theta=0`} />. At a free end, the largest deflection magnitude <Math tex={String.raw`|v|`} /> can occur with an inclined tangent. Which condition would you use to locate the largest deflection in Problem 1?</p>
+    <h3>Compression-side convention</h3>
+    <p>The worksheet and the Week 04 Sandbox examples plot the bending moment <Math tex={String.raw`M`} /> on the side of the beam in compression. Sagging therefore appears above the beam and hogging below it. Set the cut at <Math tex={String.raw`x=2\,\mathrm{m}`} /> and switch to the tension side. Which part of the diagram changes, and what happens to the signed bending moment <Math tex={String.raw`M`} />?</p>
+    <WeekFourPlot beam={workshop.midspan} description="Simply supported beam with an 8 kN force at midspan" />
+    <details class="derivation">
+      <summary>Does a roller always give zero bending moment?</summary>
+      <p>The <a href={base + 'learn/week-1/#compound-beam'}>internal hinge in Week 01</a> permits relative rotation and transmits no bending moment. In <a href="#practice-k">Problem 3(k)</a>, the beam continues across the roller at <Math tex={String.raw`B`} />. Although the roller supplies no reaction moment, the load on the overhang produces a bending moment <Math tex={String.raw`M`} /> in the beam at <Math tex={String.raw`B`} />. Try the same check on <a href="#roller-moment">the overhanging beam from Week 01</a>.</p>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="concentrated-load">
+    <p class="eyebrow">4.2 · Worksheet Problem 1</p>
+    <h2>Concentrated forces and couples</h2>
+    <p class="lead">Why does the shear force <Math tex={String.raw`V`} /> change abruptly at a concentrated force while the bending moment <Math tex={String.raw`M`} /> remains continuous?</p>
+    <p>In Problem 1(a), the load acts closer to <Math tex={String.raw`A`} /> than to <Math tex={String.raw`B`} />. Label the faces in tension and compression under the load. On your sketch of the deflected beam, mark the sections where you expect the largest magnitudes of deflection <Math tex={String.raw`|v|`} />, bending moment <Math tex={String.raw`|M|`} />, and shear force <Math tex={String.raw`|V|`} />. If the largest value occurs throughout an interval, mark the full interval.</p>
+    <WeekFourFigure name="off-centre" />
+    <p>Reconstruct the free body of the 12 kN beam from <a href={base + 'learn/week-1/#week01-reactions'}>Week 01, Section 1.5</a>. Calculate the reactions and keep them on your sketch. We first consider a different load on the same span.</p>
+    <h3>Worked example · 8 kN at midspan</h3>
+    <details class="derivation">
+      <summary>Show worked solution</summary>
+      <p>For the central load, symmetry gives equal vertical reactions and a horizontal tangent at midspan. All applied forces act vertically, giving a horizontal reaction <Math tex="A_x=0" />. Taking moments about <Math tex="A" /> gives the reaction <Math tex="B_y" />, and vertical equilibrium gives the reaction <Math tex="A_y" />.</p>
+      <Math tex={String.raw`6B_y-8(3)=0,\qquad B_y=4\,\mathrm{kN},\qquad A_y=8-B_y=4\,\mathrm{kN}.`} display />
+      <p>Taking moments about <Math tex="B" /> provides an independent check on the reaction at <Math tex="A" />.</p>
+      <Math tex={String.raw`\sum M_B=8(3)-4(6)=0.`} display />
+      <p>We measure the distance <Math tex={String.raw`x`} /> in metres from <Math tex={String.raw`A`} />. The applied force acts on the retained left segment only when the cut lies to the right of midspan. We therefore consider two intervals, with shear force <Math tex={String.raw`V`} /> in kN and bending moment <Math tex={String.raw`M`} /> in kN m.</p>
+      <h3>Section to the left of midspan</h3>
+      <WeekFourFigure name="before" />
+      <Math tex={String.raw`\sum F_y=4-V=0,\quad \sum M_{\rm cut}=M-4x=0.`} display />
+      <p>The shear force <Math tex={String.raw`V=+4\,\mathrm{kN}`} /> is constant over the first 3 m. The bending moment <Math tex={String.raw`M=4x`} /> increases linearly from zero at <Math tex={String.raw`A`} /> to <Math tex={String.raw`+12\,\mathrm{kN\,m}`} /> at midspan.</p>
+      <h3>Section to the right of midspan</h3>
+      <WeekFourFigure name="after" />
+      <Math tex={String.raw`\begin{aligned}\sum F_y&=4-8-V=0,\\\sum M_{\rm cut}&=M-4x+8(x-3)=0,\\M&=4x-8(x-3)=24-4x.\end{aligned}`} display />
+      <p>As the cut passes the force, the shear force <Math tex={String.raw`V`} /> decreases by 8 kN to <Math tex={String.raw`-4\,\mathrm{kN}`} />. The lever arm <Math tex={String.raw`x-3`} /> approaches zero at midspan. Both expressions for the bending moment <Math tex={String.raw`M`} /> therefore give <Math tex={String.raw`+12\,\mathrm{kN\,m}`} /> at midspan, and the second gives zero at <Math tex={String.raw`B`} />.</p>
+      <p>For constant flexural rigidity <Math tex="EI" />, the maximum curvature <Math tex="\kappa" /> occurs at midspan. By symmetry, the rotation <Math tex="\theta" /> vanishes there and the downward deflection is greatest. Will both maxima still occur at the same section when the load moves towards <Math tex="A" />?</p>
+      <WeekFourPlot beam={workshop.midspan} description="Shear force and bending moment on either side of the 8 kN force at midspan" />
+      <div class="actions"><a class="button" href={sandbox(workshop.midspan)}>Open the worked beam</a></div>
+    </details>
+    <details class="derivation">
+      <summary>Hint · Compare the two loads</summary>
+      <p>Both the force and its position change. Compare the moments of the two forces about <Math tex="A" />. Which reaction must be the same? For a cut beyond <Math tex="C" />, measure the lever arm of the 12 kN force from the cut.</p>
+    </details>
+    <details class="derivation" id="compare-loads">
+      <summary>Check Problem 1 · 12 kN at 2 m</summary>
+      <p>Horizontal equilibrium gives a reaction <Math tex="A_x=0" />. Taking moments about <Math tex="A" /> and resolving forces vertically gives the vertical reactions. As in the worked example, we check the reactions by taking moments about <Math tex="B" />.</p>
+      <Math tex={String.raw`\begin{aligned}6B_y&=12(2),\\A_y&=12-B_y,\\\sum M_B&=12(4)-8(6)=0.\end{aligned}`} display />
+      <p>The 12 kN force acts on the left segment only for <Math tex={String.raw`x>2\,\mathrm{m}`} />. Its lever arm about the cut is <Math tex="x-2" /> in metres.</p>
+      <Math tex={String.raw`\begin{aligned}0<x<2:\quad &V=8,\quad M=8x,\\2<x<6:\quad &V=8-12=-4,\\&M=8x-12(x-2)=24-4x.\end{aligned}`} display />
+      <p>The vertical reactions are <Math tex={String.raw`A_y=8\,\mathrm{kN}`} /> and <Math tex={String.raw`B_y=4\,\mathrm{kN}`} />. At <Math tex={String.raw`C`} />, the shear force <Math tex={String.raw`V`} /> decreases from <Math tex={String.raw`+8\,\mathrm{kN}`} /> to <Math tex={String.raw`-4\,\mathrm{kN}`} />, whereas the bending moment <Math tex={String.raw`M`} /> is <Math tex={String.raw`+16\,\mathrm{kN\,m}`} /> on both sides. The positive bending moment places the upper fibres in compression and the lower fibres in tension. The largest shear force magnitude <Math tex={String.raw`|V|`} /> occurs throughout <Math tex={String.raw`AC`} />.</p>
+      <p>For constant flexural rigidity <Math tex={String.raw`EI`} />, the curvature <Math tex={String.raw`\kappa=M/(EI)`} /> is greatest at <Math tex={String.raw`C`} />. The tangent at <Math tex={String.raw`C`} /> is still inclined. In the Sandbox, select <strong>Deflected shape</strong> and move the cut towards <Math tex={String.raw`B`} />. The rotation <Math tex="\theta" /> changes sign between <Math tex={String.raw`x=2.7\,\mathrm{m}`} /> and <Math tex={String.raw`x=2.8\,\mathrm{m}`} />. How does this position compare with your original sketch?</p>
+      <p>Before moving the cut, predict the shear force and bending moment for both beams at 4 m and at 2.5 m from <Math tex="A" />. The diagrams show the 12 kN load. The second reading gives the internal actions at the same cut for the 8 kN load.</p>
+      <WeekFourPlot beam={workshop.concentrated} compareMidspan={workshop.midspan} description="Off-centre 12 kN force at C and deflected shape of the beam" />
+      <details class="derivation">
+        <summary>Why do the readings agree over the last 3 m?</summary>
+        <p>Each force produces a clockwise moment of 24 kN m about <Math tex="A" />. Both beams therefore have the same upward reaction of 4 kN at <Math tex="B" />. For <Math tex={'3<x<6'} />, this is the only external force on the right segment of either beam.</p>
+        <Math tex={String.raw`V=-4\,\mathrm{kN},\quad M=4(6-x)\,\mathrm{kN\,m}.`} display />
+        <p>At 4 m, both bending moments are <Math tex="+8" /> kN m. At 2.5 m, the right segment still carries the 8 kN force in the worked example. The 12 kN force in Problem 1 lies to the left of the cut. The two shear forces are now <Math tex="+4" /> and <Math tex="-4" /> kN, respectively, and the bending moments are <Math tex="+10" /> and <Math tex="+14" /> kN m.</p>
+        <p>At exactly 3 m, compare the two limits. Changing the retained segment at a given section reverses the arrows on the cut face and preserves the signed values. Moving the cut across the 8 kN force changes the shear force by <Math tex="-8" /> kN. The bending moment remains continuous.</p>
+      </details>
+      <div class="actions"><a class="button" href={sandbox(workshop.concentrated)}>Open the off-centre beam</a></div>
+    </details>
+    <h3>Applied couples</h3>
+    <p>A concentrated force contributes to the moment about the cut through its lever arm. An applied couple contributes the same moment about every point. As the cut passes a couple, which of the two equilibrium equations changes, and how does this affect the bending moment <Math tex={String.raw`M`} />?</p>
+    <WeekFourExample beam={beamExamples.couple}><WeekFourFigure name="couple" /></WeekFourExample>
+  </section>
+
+  <section class="lesson-section" id="distributed-load">
+    <p class="eyebrow">4.3 · Worksheet Problem 2</p>
+    <h2>Distributed loads</h2>
+    <p class="lead">How much of a distributed load belongs on the free body?</p>
+    <p>A 3 m cantilever carries a uniform downward load of intensity <Math tex={String.raw`q=6\,\mathrm{kN/m}`} />. The area of the load diagram gives a resultant of 18 kN acting 1.5 m from the fixed end <Math tex={String.raw`A`} />. Equilibrium of the whole beam gives a vertical reaction <Math tex={String.raw`A_y=18\,\mathrm{kN}`} /> upwards and a reaction moment <Math tex={String.raw`M_A=27\,\mathrm{kN\,m}`} /> counterclockwise.</p>
+    <p>At the fixed end <Math tex={String.raw`A`} />, the deflection <Math tex={String.raw`v`} /> and rotation <Math tex={String.raw`\theta`} /> are both zero. On a sketch of the deflected beam, mark where the magnitudes of the curvature <Math tex={String.raw`|\kappa|`} /> and deflection <Math tex={String.raw`|v|`} /> are greatest. For a cut at a distance <Math tex={String.raw`x`} /> from <Math tex={String.raw`A`} />, what length of the load acts on the segment containing the free end <Math tex={String.raw`B`} />?</p>
+    <details class="derivation">
+      <summary>Hint · The length beyond the cut</summary>
+      <p>The retained segment has length <Math tex={String.raw`3-x`} /> in metres. The corresponding load diagram is a rectangle of width <Math tex={String.raw`3-x`} /> and height <Math tex={String.raw`6\,\mathrm{kN/m}`} />. Where does its centroid lie relative to the cut?</p>
+    </details>
+    <details class="derivation">
+      <summary>Check the cantilever cut and the equivalent load</summary>
+      <WeekFourFigure name="cantilever" />
+      <CourseWorkedSteps steps={workshop.distributed.steps} />
+      <p>The load intensity <Math tex={String.raw`q`} /> is constant over the full span. A single pair of expressions therefore describes the shear force <Math tex={String.raw`V`} /> and bending moment <Math tex={String.raw`M`} /> between <Math tex={String.raw`A`} /> and <Math tex={String.raw`B`} />. Just inside <Math tex={String.raw`A`} />, the bending moment <Math tex={String.raw`M=-27\,\mathrm{kN\,m}`} /> balances the reaction moment <Math tex={String.raw`M_A`} />.</p>
+      <p>Towards <Math tex={String.raw`B`} />, the shear force <Math tex={String.raw`V`} /> decreases linearly to zero and the bending moment <Math tex={String.raw`M`} /> increases along a parabola to zero. For constant flexural rigidity <Math tex={String.raw`EI`} />, the curvature magnitude <Math tex={String.raw`|\kappa|`} /> is greatest at <Math tex={String.raw`A`} />. The beam hogs throughout the span and the greatest downward deflection occurs at <Math tex={String.raw`B`} />.</p>
+      <WeekFourPlot beam={workshop.distributed} description="Cantilever under a uniform downward load of 6 kN/m" />
+      <p>In part (d), the equivalent 18 kN force acts at midspan. It gives the same support reactions as the uniform load. Does it also give the same internal actions at <Math tex={String.raw`x=2\,\mathrm{m}`} />?</p>
+      <div class="week-four-table">
+        <table>
+          <caption>Internal actions at <Math tex={String.raw`x=2\,\mathrm{m}`} /> under the uniform load and its equivalent concentrated force</caption>
+          <thead><tr><th scope="col">Load case</th><th scope="col">Shear force <Math tex={String.raw`V`} /> (kN)</th><th scope="col">Bending moment <Math tex={String.raw`M`} /> (kN m)</th></tr></thead>
+          <tbody><tr><th scope="row">Uniform load</th><td>+6</td><td>−3</td></tr>
+            <tr><th scope="row">Equivalent point load</th><td>0</td><td>0</td></tr></tbody>
+        </table>
+      </div>
+      <p>At <Math tex={String.raw`x=2\,\mathrm{m}`} />, the last metre of the uniform load has a resultant of 6 kN acting 0.5 m from the cut. The equivalent concentrated force lies to the left of the cut and the right segment is unloaded. Equivalence for the whole beam therefore does not establish equivalence for either segment.</p>
+      <p class="small">The Sandbox interpolates between diagram samples. Compare its readouts here to two decimal places.</p>
+      <div class="actions"><a class="button" href={sandbox(workshop.distributed)}>Open uniform loading</a><a class="button" href={sandbox(workshop.equivalent)}>Open the equivalent point load</a></div>
+    </details>
+    <h3>Linearly varying distributed loads</h3>
+    <p>For a triangular load, the resultant equals half the product of the loaded length and the maximum intensity. Its line of action passes through the centroid, one third of the loaded length from the end of greater intensity. When the cut lies within the load, which triangle determines the resultant on the retained segment?</p>
+    <WeekFourExample beam={beamExamples.triangle}><WeekFourFigure name="triangle" /></WeekFourExample>
+    <details class="derivation" id="trapezoidal-cut">
+      <summary>Trapezoidal load on a cantilever</summary>
+      <p>The downward load intensity <Math tex={String.raw`q`} /> increases linearly from 2 to 8 kN/m over a 3 m cantilever. On the left segment of length <Math tex={String.raw`x`} /> metres, the load comprises a rectangle of height 2 kN/m and a triangle of height <Math tex={String.raw`2x\,\mathrm{kN/m}`} /> at the cut. Which resultant has the longer lever arm about the cut?</p>
+      <details class="derivation"><summary>Check both resultants and the section equations</summary>
+        <p>The uniform load contributes <Math tex={String.raw`2x\,\mathrm{kN}`} /> at a distance <Math tex={String.raw`x/2`} /> from the cut. The triangular load contributes <Math tex={String.raw`x^2\,\mathrm{kN}`} /> at a distance <Math tex={String.raw`x/3`} />. For the whole beam, these resultants are 6 kN at 1.5 m and 9 kN at 2 m from <Math tex={String.raw`A`} />, respectively. The vertical reaction <Math tex={String.raw`A_y=15\,\mathrm{kN}`} /> acts upwards and the reaction moment <Math tex={String.raw`M_A=27\,\mathrm{kN\,m}`} /> acts counterclockwise.</p>
+        <Math tex={String.raw`\begin{aligned}15-2x-x^2-V&=0,\\27-15x+2x(x/2)+x^2(x/3)+M&=0.\end{aligned}`} display />
+        <p>At <Math tex={String.raw`x=1\,\mathrm{m}`} />, the shear force <Math tex={String.raw`V=+12\,\mathrm{kN}`} /> and the bending moment <Math tex={String.raw`M=-40/3\,\mathrm{kN\,m}`} />. Both vanish at the free end. How do the two components of the load contribute to the diagrams in <a href="#practice-h">Problem 3(h)</a>?</p>
+      </details>
+    </details>
+    <WeekFourExample beam={beamExamples.rightFixed}><WeekFourFigure name="right-fixed" /></WeekFourExample>
+  </section>
+
+  <section class="lesson-section" id="diagrams">
+    <p class="eyebrow">4.4 · Diagram construction</p>
+    <h2>Shear force and bending moment diagrams</h2>
+    <p class="lead">What can you draw before calculating every ordinate?</p>
+    <ol class="section-procedure">
+      <li>Mark the supports, concentrated actions, and changes in distributed loading. Draw a free body for each interval.</li>
+      <li>Determine the shear force <Math tex={String.raw`V`} /> just inside each end and on either side of each concentrated force. Use the load intensity <Math tex={String.raw`q`} /> to sketch its variation.</li>
+      <li>From a known bending moment <Math tex={String.raw`M`} />, add the signed area under the shear force diagram over each interval. Include the change in bending moment at each applied couple.</li>
+    </ol>
+    <h3>Load intensity and diagram slopes</h3>
+    <p>Consider an element of length <Math tex={String.raw`h`} /> carrying a uniform downward load of intensity <Math tex={String.raw`q`} />. The resultant <Math tex={String.raw`qh`} /> reduces the shear force <Math tex={String.raw`V`} /> from left to right. How does the corresponding change in bending moment <Math tex={String.raw`M`} /> depend on the shear force <Math tex={String.raw`V`} />?</p>
+    <details class="derivation">
+      <summary>Derive the two slopes</summary>
+      <p>The element contains no concentrated actions. Positive shear forces act upwards on the left face and downwards on the right face. Let <Math tex={String.raw`\Delta V`} /> and <Math tex={String.raw`\Delta M`} /> denote the changes in shear force and bending moment from left to right, respectively. We resolve forces vertically and take moments about the right face.</p>
+      <Math tex={String.raw`\begin{aligned}V-(V+\Delta V)-qh&=0,\\-M+(M+\Delta M)-Vh+qh^2/2&=0.\end{aligned}`} display />
+      <p>Dividing both equations by the length <Math tex={String.raw`h`} /> gives a term <Math tex={String.raw`qh/2`} /> in the moment equation. This term tends to zero as <Math tex={String.raw`h`} /> tends to zero. For a continuously varying load, the mean intensity over the element approaches the local intensity <Math tex={String.raw`q`} />.</p>
+    </details>
+    <p>Wherever the derivatives exist, the slope of the shear force diagram is <Math tex={String.raw`\mathrm{d}V/\mathrm{d}x=-q`} /> and the slope of the bending moment diagram is <Math tex={String.raw`\mathrm{d}M/\mathrm{d}x=V`} />. A concentrated transverse force produces a jump in the shear force <Math tex={String.raw`V`} />. An applied couple produces a jump in the bending moment <Math tex={String.raw`M`} />.</p>
+    <p>Between sections with no intervening couple, the signed area under the shear force diagram gives the change in bending moment <Math tex={String.raw`M`} />. When the shear force <Math tex={String.raw`V`} /> changes sign, the slope of the bending moment diagram changes sign. To locate the largest magnitude <Math tex={String.raw`|M|`} />, compare these sections with the ends and both sides of each applied couple.</p>
+    <div class="week-four-table">
+      <table>
+        <caption>Variation of internal actions between concentrated actions for three distributions of downward load</caption>
+        <thead><tr><th>Load intensity <Math tex={String.raw`q`} /></th><th>Shear force <Math tex={String.raw`V`} /></th><th>Bending moment <Math tex={String.raw`M`} /></th></tr></thead>
+        <tbody>
+          <tr><th>Zero</th><td>Constant</td><td>Linear, or constant if <Math tex={String.raw`V=0`} /></td></tr>
+          <tr><th>Uniform</th><td>Linear</td><td>Quadratic</td></tr>
+          <tr><th>Linearly varying</th><td>Quadratic</td><td>Cubic</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Signed areas in Problem 1</h3>
+    <p>The bending moment <Math tex={String.raw`M`} /> is zero at <Math tex={String.raw`A`} />. What values do the signed areas over <Math tex={String.raw`AC`} /> and <Math tex={String.raw`CB`} /> give for the bending moments at <Math tex={String.raw`C`} /> and <Math tex={String.raw`B`} />?</p>
+    <details class="derivation"><summary>Check the two signed areas</summary>
+      <Math tex={String.raw`M(C)=0+8(2)=16\,\mathrm{kN\,m}.`} display />
+      <Math tex={String.raw`M(B)=16-4(4)=0.`} display />
+      <p>At <Math tex={String.raw`C`} />, the shear force <Math tex={String.raw`V`} /> changes from positive to negative. The bending moment <Math tex={String.raw`M`} /> reaches a maximum there and remains positive on both sides. In <a href="#practice-i">Problem 3(i)</a>, the shear force <Math tex={String.raw`V`} /> decreases abruptly at <Math tex={String.raw`C`} /> and remains positive. Where would you look for the maximum bending moment in that case?</p>
+    </details>
+    <WeekFourPlot beam={workshop.concentrated} showArea description="Signed areas under the shear force diagram for Problem 1" />
+    <details class="derivation" id="floor-panels"><summary>Load transfer from floor panels to a girder</summary>
+      <p>Two simply supported floor panels each carry 12 kN of uniform loading. Each panel has one end on a wall and the other on a secondary beam. The secondary beam transfers their combined reactions equally to two girders. What point force reaches each girder?</p>
+      <details class="derivation"><summary>Trace the load path</summary>
+        <p>Symmetry gives a reaction of 6 kN at each end of each panel. The two panels therefore apply a total downward force of 12 kN to the secondary beam. Each girder receives 6 kN at the connection. Together, the walls and girders carry the full 24 kN.</p>
+        <p>For two such connections at <Math tex={String.raw`x=2\,\mathrm{m}`} /> and <Math tex={String.raw`x=4\,\mathrm{m}`} /> on a 6 m simply supported girder, each support reaction is 6 kN upwards. The successive values of the shear force <Math tex={String.raw`V`} /> are <Math tex={String.raw`+6`} />, <Math tex={String.raw`0`} />, and <Math tex={String.raw`-6\,\mathrm{kN}`} />. Between the connections, the bending moment <Math tex={String.raw`M`} /> is constant at <Math tex={String.raw`+12\,\mathrm{kN\,m}`} />. What changes if both forces double, as in <a href="#practice-e">Problem 3(e)</a>?</p>
+      </details>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="superposition">
+    <p class="eyebrow">4.5 · Worksheet Problem 3</p>
+    <h2>Superposition and interpretation</h2>
+    <p class="lead">How does each load contribute to the shear force <Math tex={String.raw`V`} /> and bending moment <Math tex={String.raw`M`} /> at the same section?</p>
+    <p>For a linear response with the same beam and support conditions, the internal actions due to several loads equal the sum of the actions due to each load acting separately. We add the signed values of the shear force <Math tex={String.raw`V`} /> at the same section and repeat the calculation for the bending moment <Math tex={String.raw`M`} />. Reversing a load reverses its contribution to each sum.</p>
+    <p>An additional 8 kN downward force acts at the free end of the cantilever in Problem 2. How does this force affect the slopes of the two diagrams just inside the free end?</p>
+    <details class="derivation">
+      <summary>Hint · The contribution of the tip force</summary>
+      <p>The tip force contributes a constant shear force <Math tex={String.raw`V`} /> along the span. Its lever arm about the cut decreases from 3 m to zero. How does the relation <Math tex={String.raw`\mathrm{d}M/\mathrm{d}x=V`} /> help you determine the slope of the bending moment diagram?</p>
+    </details>
+    <details class="derivation">
+      <summary>Check the component cases and their sum</summary>
+      <p>Let <Math tex={String.raw`s=3-x`} /> denote the length of the right segment in metres. The resultant of the uniform load is <Math tex={String.raw`6s\,\mathrm{kN}`} /> at a distance <Math tex={String.raw`s/2`} /> from the cut. The tip force acts at a distance <Math tex={String.raw`s`} /> from the cut.</p>
+      <Math tex={String.raw`V=6s+8,\qquad M=-3s^2-8s.`} display />
+      <p>Just inside <Math tex={String.raw`A`} />, the shear force <Math tex={String.raw`V=+26\,\mathrm{kN}`} /> and the bending moment <Math tex={String.raw`M=-51\,\mathrm{kN\,m}`} />. Just inside <Math tex={String.raw`B`} />, the shear force <Math tex={String.raw`V=+8\,\mathrm{kN}`} /> and the bending moment <Math tex={String.raw`M=0`} />.</p>
+      <p>The tip force increases the shear force <Math tex={String.raw`V`} /> by 8 kN throughout the span. The slope of the shear force diagram remains <Math tex={String.raw`-6\,\mathrm{kN/m}`} />. At the free end, the slope of the bending moment diagram increases from zero to <Math tex={String.raw`+8\,\mathrm{kN}`} />.</p>
+      <div class="week-four-table">
+        <table>
+          <caption>Contributions of the uniform load and the tip force at <Math tex={String.raw`x=2\,\mathrm{m}`} /> from the fixed end <Math tex={String.raw`A`} /></caption>
+          <thead><tr><th scope="col">Load case</th><th scope="col">Shear force <Math tex={String.raw`V`} /> (kN)</th><th scope="col">Bending moment <Math tex={String.raw`M`} /> (kN m)</th></tr></thead>
+          <tbody><tr><th scope="row">Uniform load</th><td>+6</td><td>−3</td></tr>
+            <tr><th scope="row">Tip load</th><td>+8</td><td>−8</td></tr>
+            <tr><th scope="row">Combined</th><td>+14</td><td>−11</td></tr></tbody>
+        </table>
+      </div>
+      <p>Independently check the sum by isolating the right segment under both loads. It carries 8 kN at 1 m from the cut and 6 kN at 0.5 m from the cut.</p>
+      <Math tex={String.raw`V-8-6=0,\quad -M-8(1)-6(0.5)=0.`} display />
+      <WeekFourBeamComparison />
+      <div class="actions"><a class="button" href={sandbox(workshop.distributed)}>Open uniform loading</a><a class="button" href={sandbox(workshop.tip)}>Open the tip load</a><a class="button" href={sandbox(workshop.superposition)}>Open combined loading</a></div>
+    </details>
+    <WeekFourExample beam={threeLoads} />
+    <h3>Worksheet Problem 3 · Parts (e) to (k)</h3>
+    <p>Before opening each check, sketch the contribution of each load on a common scale for each quantity. At every change in loading, add the signed values of the shear force <Math tex={String.raw`V`} /> and bending moment <Math tex={String.raw`M`} /> separately. Which features of your sketch can you explain from the contribution of just one load?</p>
+    {superpositionPractice.map(beam => <WeekFourExample beam={beam} />)}
+    <h3>Curvature and bending moment in Problem 3(j)(ii)</h3>
+    <p>Where does the beam change from hogging to sagging? Compare the tangent at that section with the tangent at the section of maximum positive bending moment <Math tex={String.raw`M`} />.</p>
+    <WeekFourPlot beam={superpositionPractice.find(item => item.sandbox.id === 'week04-reversed')!} description="Cantilever under a downward uniform load of 6 kN/m and an upward force of 6 kN at B" />
+    <details class="derivation">
+      <summary>Check the sign changes</summary>
+      <p>At <Math tex={String.raw`x=1\,\mathrm{m}`} />, the bending moment <Math tex={String.raw`M`} /> changes from negative to positive. The corresponding change in curvature <Math tex={String.raw`\kappa`} /> marks the transition from hogging to sagging. The maximum positive bending moment <Math tex={String.raw`M=+3\,\mathrm{kN\,m}`} /> occurs at <Math tex={String.raw`x=2\,\mathrm{m}`} />, where the shear force <Math tex={String.raw`V`} /> changes from positive to negative.</p>
+      <p>At 1 m the curvature vanishes, but the beam has already deflected downwards from the fixed end. Zero bending moment specifies the local curvature. The displacement also depends on the curvature between the support and the section and on the support conditions.</p>
+      <p>The tangent remains inclined at both sections. A stationary value of the deflection <Math tex={String.raw`v`} /> requires zero rotation <Math tex={String.raw`\theta`} />. The largest bending moment magnitude <Math tex={String.raw`|M|`} /> occurs at the fixed end, where <Math tex={String.raw`M=-9\,\mathrm{kN\,m}`} />.</p>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="independent-practice">
+    <p class="eyebrow">4.6 · Worksheet and Tutorial 05</p>
+    <h2>Independent practice</h2>
+    <p>Submit pages 1 to 12 of the issued worksheet. Pages 13 to 16 are optional practice. Return feedback on page 17 separately.</p>
+    <details class="derivation" id="roller-moment">
+      <summary>Try independently · The roller in Week 01, Problem 6</summary>
+      <p>Use the original 4 kN tip load. The distances <Math tex="AD" />, <Math tex="DB" />, and <Math tex="BC" /> are each 3 m. Determine the shear force immediately on either side of <Math tex="B" /> and the bending moment at <Math tex="B" />. Which face of the beam is in compression there?</p>
+      <WeekOneDrawing id="week01-overhang" title="Overhanging beam from Week 01, Problem 6" />
+      <details class="derivation"><summary>Hint</summary>
+        <p>Recover the reactions from <a href={base + 'learn/week-1/#week01-overhang'}>Week 01</a>. For the bending moment, choose the segment with fewer forces. What moment does the tip load produce about <Math tex="B" />?</p>
+      </details>
+      <details class="derivation"><summary>Check the two cuts</summary>
+        <p>The upward reactions at <Math tex="A" /> and <Math tex="B" /> are 2 and 10 kN. On the left segment, crossing the roller adds its vertical reaction.</p>
+        <Math tex={String.raw`\begin{aligned}V(B^-)&=2-8=-6\,\mathrm{kN},\\V(B^+)&=-6+10=+4\,\mathrm{kN}.\end{aligned}`} display />
+        <p>On the overhang <Math tex="BC" />, the 4 kN force produces a clockwise moment of 12 kN m about <Math tex="B" />. The balancing moment on this right segment acts counterclockwise. The left segment gives the same signed bending moment.</p>
+        <Math tex={String.raw`\begin{aligned}M(B^+)&=-4(3)=-12\,\mathrm{kN\,m},\\M(B^-)&=2(6)-8(3)\\&=-12\,\mathrm{kN\,m}.\end{aligned}`} display />
+        <p>The roller exerts no couple. The beam continues over it and transmits a bending moment through the section. The beam hogs at <Math tex="B" />, placing the lower fibres in compression. An <a href={base + 'learn/week-1/#compound-beam'}>internal hinge</a> would release this moment and allow the loaded overhang to rotate.</p>
+        <p>In the Sandbox, compare the end of <Math tex="DB" /> with the start of <Math tex="BC" />. In <a href="#practice-k">Problem 3(k)</a>, the same tip force acts on a shorter overhang. Predict how the bending moment above the roller changes.</p>
+        <a class="button" href={sandbox(originalOverhang)}>Open the Week 01 beam in Sandbox</a>
+      </details>
+    </details>
+    <p>In <a href="#practice-k">Problem 3(k)</a> the Sandbox beam comprises members <Math tex={String.raw`AC`} />, <Math tex={String.raw`CB`} />, and <Math tex={String.raw`BD`} />. The local distance <Math tex={String.raw`x`} /> starts at the first joint of the selected member. For example, <Math tex={String.raw`x=0`} /> on member <Math tex={String.raw`BD`} /> corresponds to a distance of 4 m from <Math tex={String.raw`A`} />.</p>
+    <WeekFourTutorial />
+    <h3>Worksheet Problem 3 · Optional practice</h3>
+    {optionalPractice.map(beam => <WeekFourExample beam={beam} />)}
+    <h3 id="mixed-load">Worksheet Problem 4 · Optional practice</h3>
+    <p>Tutorial 05 Question 2 and Worksheet Problem 4 use the same beam. The worksheet gives the first cut for the region to the left of midspan. Which loads act on the left segment when the cut moves to the right of midspan?</p>
+    <details class="derivation">
+      <summary>Hint · Second interval</summary>
+      <p>The resultant of the full uniform load acts 2 m from <Math tex={String.raw`A`} />. Express its lever arm and that of the concentrated force in terms of the distance <Math tex={String.raw`x`} /> from <Math tex={String.raw`A`} />.</p>
+    </details>
+    <details class="derivation">
+      <summary>Check Problem 4 · Combined loads</summary>
+      <p>The resultant of the 30 kN/m load is 120 kN at a distance of 2 m from <Math tex={String.raw`A`} />. Taking moments about <Math tex={String.raw`A`} /> gives <Math tex={String.raw`8B_y=120(2)+90(4)`} />. The upward reactions are therefore <Math tex={String.raw`B_y=75\,\mathrm{kN}`} /> and <Math tex={String.raw`A_y=135\,\mathrm{kN}`} />.</p>
+      <p>For <Math tex={String.raw`0<x<4\,\mathrm{m}`} />, the uniform load extends only to the cut. For <Math tex={String.raw`4<x<8\,\mathrm{m}`} />, the retained segment carries the entire uniform load and the concentrated force. We express the distance <Math tex={String.raw`x`} /> in metres, the shear force <Math tex={String.raw`V`} /> in kN, and the bending moment <Math tex={String.raw`M`} /> in kN m.</p>
+      <Math tex={String.raw`\begin{aligned}
+        0<x<4:\quad &V=135-30x,\\&M=135x-15x^2,\\
+        4<x<8:\quad &V=135-120-90=-75,\\
+        &M=135x-120(x-2)-90(x-4)\\&\phantom{M}=600-75x.
+      \end{aligned}`} display />
+      <p>At midspan, the shear force <Math tex={String.raw`V`} /> decreases from <Math tex={String.raw`+15\,\mathrm{kN}`} /> to <Math tex={String.raw`-75\,\mathrm{kN}`} />. The bending moment <Math tex={String.raw`M`} /> reaches <Math tex={String.raw`+300\,\mathrm{kN\,m}`} /> and remains positive on both sides. The lower fibres are therefore in tension throughout the span.</p>
+      <p>Over the right half, the signed area under the shear force diagram is <Math tex={String.raw`-300\,\mathrm{kN\,m}`} />. The bending moment <Math tex={String.raw`M`} /> decreases linearly to zero at <Math tex={String.raw`B`} />. For constant flexural rigidity <Math tex={String.raw`EI`} />, the curvature <Math tex={String.raw`\kappa`} /> decreases in the same proportion.</p>
+      <WeekFourPlot beam={workshop.mixed} description="Simply supported beam with 30 kN/m over the left 4 m and a 90 kN force at midspan" />
+      <div class="actions"><a class="button" href={sandbox(workshop.mixed)}>Open the mixed-load beam</a></div>
+    </details>
+    <div id="example-2">
+      <details class="derivation">
+        <summary>Extra practice · Two limits at a point load</summary>
+        <p>An 8 m simply supported beam carries a 20 kN downward force at midspan. Determine the shear force <Math tex={String.raw`V`} /> immediately to either side of the load. Why is the bending moment <Math tex={String.raw`M`} /> continuous there?</p>
+        <details class="derivation"><summary>Check the two limits</summary>
+          <CourseWorkedSteps steps={legacyBeamExample.steps} />
+        </details>
+        <div class="actions"><a class="button" href={sandbox(legacyBeamExample)}>Open the extra practice beam</a></div>
+      </details>
+    </div>
+  </section>
+</ChapterWeek>

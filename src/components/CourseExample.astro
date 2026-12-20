@@ -1,0 +1,24 @@
+---
+import Math from './Math.astro';
+import ExampleDrawing from './ExampleDrawing.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import type { WorkedExample } from '../../web/curriculum';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+
+interface Props { example: WorkedExample; anchor: string; label: string; }
+const { example, anchor, label } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<section class="lesson-section" id={anchor}>
+  <p class="eyebrow">{label}</p>
+  <h2>{example.title}</h2>
+  <slot />
+  <h3>Try it on paper</h3>
+  <p>{example.problem.split(/\$([^$]+)\$/).map((part, i) => i % 2 ? <Math tex={part} /> : part)}</p>
+  <ExampleDrawing example={example} />
+  <details class="derivation">
+    <summary>Show worked solution</summary>
+    <CourseWorkedSteps steps={example.steps} />
+  </details>
+  <div class="actions"><a class="button" href={base + sandboxExamplePath(example)}>Open this example in the Sandbox</a></div>
+</section>

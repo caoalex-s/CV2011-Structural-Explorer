@@ -1,0 +1,30 @@
+---
+import CourseProse from './CourseProse.astro';
+import Math from './Math.astro';
+
+interface Props {
+  number: string;
+  questions: {
+    topic: string;
+    method: string;
+    link: string;
+    prompt: string;
+    hint: string;
+    check: string;
+    equation?: string;
+  }[];
+}
+const { number, questions } = Astro.props;
+---
+{questions.map((question, i) => (
+  <details class="derivation" id={'tutorial-' + number + '-q' + (i + 1)}>
+    <summary>Question {i + 1} · {question.topic}</summary>
+    <p><CourseProse text={question.prompt} /></p>
+    <details class="derivation"><summary>Hint</summary><p><CourseProse text={question.hint} /></p></details>
+    <details class="derivation"><summary>Check your reasoning</summary>
+      <p><CourseProse text={question.check} /></p>
+      {question.equation && <Math tex={question.equation} display />}
+    </details>
+    <a class="text-link" href={'#' + question.method}>{question.link} →</a>
+  </details>
+))}

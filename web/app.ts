@@ -6,10 +6,11 @@
 import { setWorkspaceBusy } from './workspace-readiness.js';
 import { analyse, example, lineLoadAxis, position, splitMember, nodeLabels, referenceMember } from './engine.js';
 import type { Model, Analysis, Point, Member, Support, Load, Sample } from './engine.js';
-import { courseColors, forceSymbol, momentSymbol, rotationalSpring, supportShape, symbolLabel } from './symbols.js';
+import { courseColors, openJoint, forceSymbol, momentSymbol, rotationalSpring, supportShape, symbolLabel } from './symbols.js';
 import { renderWorked, showWorkedSolution } from './worked.js';
 import { renderCourseConventions } from './course.js';
 import { assignLoadLabels, loadLabels } from './load-labels.js';
+import { uniformRuns, type LoadRun } from './beam-load-runs.js';
 import { workspaceConventions } from './axes.js';
 import { math, measureUnits, quantity } from './math.js';
 import { element as $, escapeHtml as escape, formatNumber as number, formatSectionResult, downloadJson as download } from './ui.js';
@@ -68,6 +69,8 @@ if (lesson) {
             if (drawingLesson) {
                 currentMember = drawingLesson.member; sectionT = drawingLesson.station;
                 layer = drawingLesson.layer; controls.showLayer(layer);
+                side = drawingLesson.momentSide;
+                $<HTMLSelectElement>('moment-side').value = side;
             }
         });
         fit(); render();
@@ -95,7 +98,7 @@ if (originalLessonDrawing) assignLoadLabels(originalLessonDrawing);
 const sandboxMethods = !isPortalWorkspace && !portalExercise;
 const workedPanel = $('worked-panel');
 const courseGuide = isPortalWorkspace ? undefined : mountSandboxCourse(originalLessonDrawing, sandboxMethods ? {
-    picker: document.querySelector('.exercise-directory .exercise-links')!,
+    picker: document.querySelector('.examples-menu')!,
     before: workedPanel,
 } : undefined);
 const activeExample = sandboxExample(location.search)?.example;
@@ -115,7 +118,9 @@ if (courseMethodPanel) {
     courseMethodPanel.ontoggle = () => solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
 }
 let analysis: Analysis = analyse(model);
-let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox', side = 'tension';
+let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox';
+let side: string = drawingLesson ? drawingLesson.momentSide : 'tension';
+$<HTMLSelectElement>('moment-side').value = side;
 const diagramPin = createDiagramPin(modelStorageKey + '/pinned-diagram');
 $('pin-diagram').onclick = () => { diagramPin.toggle(model,layer); renderCanvas(); };
 let selected: Selection | null = null;
@@ -443,7 +448,7 @@ function placePointCaption(label: SVGTextElement, load: Load, h: ReturnType<type
     label.setAttribute('y',String(Number(label.getAttribute('y'))+best.y-box.y));
 }
 
-function loadDrawing(load: Load) {
+function loadDrawing(load: Load, run?: LoadRun) {
     const p = screen(position(model, load.member, load.t));
     const label = loadLabels(model).get(load.id)!;
     const color = courseColors.force;
@@ -480,6 +485,17 @@ function loadDrawing(load: Load) {
         const t = i / count, q = load.fy + (load.qEnd - load.fy) * t;
         result += drawArrow(p.x + (end.x - p.x) * t, p.y + (end.y - p.y) * t, axis.x * q / max * 53, -axis.y * q / max * 53, color);
     }
+    if (run && run.intensity !== 0) {
+        result += `<path d="${envelope}" stroke="${color}" fill="none"/>`;
+        if (load.id === run.ids[0]) {
+            const labels = loadLabels(model);
+            const names = run.ids.map(id => labels.get(id)).join(' = ');
+            const centre = screen({ x: (run.start + run.end) / 2, y: position(model, load.member, load.t).y });
+            const direction = run.intensity < 0 ? '↓' : '↑';
+            result += `<text class="svg-label" data-beam-intensity x="${centre.x}" y="${centre.y - 67}" text-anchor="middle">${symbolLabel(names)} = ${number(Math.abs(run.intensity))} kN/m ${direction}</text>`;
+        }
+        return result + '</g>';
+    }
     const endpointLabel = (end: string) => `${label}${label.includes('_') ? ',' : '_'}${end}`;
     const sign = load.direction === undefined ? -1 : 1;
     const axisLabel = load.direction === undefined ? '↓ +' : load.direction === 'member-normal' ? '+local y' : number(load.direction) + '° global';
@@ -493,7 +509,7 @@ function jointDrawing(node: Point) {
     const pinned = others.length > 0 && others.every(item => item.rule.axial === 'rigid' && item.rule.transverse === 'rigid' && item.rule.rotation === 'free');
     const semiRigid = others.length > 0 && others.every(item => item.rule.axial === 'rigid' && item.rule.transverse === 'rigid' && typeof item.rule.rotation === 'number');
     let shape = `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${courseColors.member}"/>`;
-    if (pinned) shape = `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="white" stroke="${courseColors.member}" stroke-width="1.6"/>`;
+    if (pinned) shape = openJoint(p.x,p.y,5.5);
     else if (semiRigid) shape = rotationalSpring(p.x, p.y);
     else for (const { member, end, rule } of others) {
         if (Object.values(rule).every(value => value === 'rigid')) continue;
@@ -504,7 +520,7 @@ function jointDrawing(node: Point) {
             const angle = Math.atan2(opposite.y - p.y, opposite.x - p.x) * 180 / Math.PI;
             shape += `<g transform="translate(${q.x} ${q.y}) rotate(${angle})" stroke="${courseColors.member}" stroke-width="1.5"><circle r="4" fill="white"/><path d="M -9 -6 H 9 M -9 6 H 9"/></g>`;
         } else if (typeof rule.rotation === 'number' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += rotationalSpring(q.x, q.y);
-        else if (rule.rotation === 'free' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += `<circle cx="${q.x}" cy="${q.y}" r="5.5" fill="white" stroke="${courseColors.member}" stroke-width="1.6"/>`;
+        else if (rule.rotation === 'free' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += openJoint(q.x,q.y,5.5);
         else shape += `<path d="M ${q.x} ${q.y - 7} l 7 7 l -7 7 l -7 -7 Z" fill="white" stroke="${courseColors.member}" stroke-width="1.5"/>`;
     }
     // Put labels away from the directions occupied by connected members. This
@@ -559,7 +575,7 @@ function renderCanvas() {
                 const points = element.samples.map(p => screen({ x: p.x - element.s * p[field] * scale / view.scale * direction, y: p.y + element.c * p[field] * scale / view.scale * direction }));
                 const a = screen(element.samples[0]), b = screen(element.samples.at(-1)!);
                 const path = `M ${a.x} ${a.y} ` + points.map(p => `L ${p.x} ${p.y}`).join(' ') + ` L ${b.x} ${b.y} Z`;
-                drawing += `<path data-diagram="${plot.reference ? 'pinned' : 'current'}" d="${path}" fill="#087f781c" stroke="#087f78" stroke-width="1.3" pointer-events="none"/>`;
+                drawing += `<path data-diagram="${plot.reference ? 'pinned' : 'current'}" d="${path}" fill="${courseColors.force}1c" stroke="${courseColors.force}" stroke-width="1.3" pointer-events="none"/>`;
             }
             const section = sectionSample();
             if (section && document.body.classList.contains('drawing-workspace')) {
@@ -586,12 +602,13 @@ function renderCanvas() {
     }
     for (const support of model.supports)
         drawing += supportDrawing(support);
+    const runs = isDrawingSandbox() ? uniformRuns(model) : undefined;
     for (const load of model.loads) {
         if (selected?.type === 'load' && selected.id === load.id && document.body.classList.contains('drawing-workspace')) {
             const attachment = screen(position(model, load.member, load.t));
             drawing += `<circle class="attachment-ring" cx="${attachment.x}" cy="${attachment.y}" r="11" pointer-events="none"/>`;
         }
-        drawing += loadDrawing(load);
+        drawing += loadDrawing(load, runs?.get(load.id));
     }
     for (const node of model.nodes) drawing += jointDrawing(node);
     if ($<HTMLInputElement>('show-reactions').checked && responsesVisible())
@@ -600,7 +617,7 @@ function renderCanvas() {
             const node = model.nodes.find(node => Math.hypot(node.x - reaction.x, node.y - reaction.y) < 1e-7);
             const label = node ? nodeLabels(model).get(node.id)! : `R${analysis.reactions.indexOf(reaction) + 1}`;
             if (Math.abs(reaction.fy) > 1e-7)
-                drawing += `<g pointer-events="none" class="${p.x > canvasWidth * .75 ? 'reaction-label-left' : ''}">${forceSymbol(p.x, p.y, 0, reaction.fy, courseColors.reaction, `${label}ᵧ = ${number(Math.abs(reaction.fy))} kN`, 42, 44)}</g>`;
+                drawing += `<g pointer-events="none" data-vertical-reaction class="${p.x > canvasWidth * .75 ? 'reaction-label-left' : ''}">${forceSymbol(p.x, p.y, 0, reaction.fy, courseColors.reaction, `${label}ᵧ = ${number(Math.abs(reaction.fy))} kN`, 42, 44)}</g>`;
             if (Math.abs(reaction.fx) > 1e-7)
                 drawing += `<g pointer-events="none" data-horizontal-reaction>${forceSymbol(p.x, p.y, reaction.fx, 0, courseColors.reaction, `${label}ₓ = ${number(Math.abs(reaction.fx))} kN`, 42, 20)}</g>`;
             if (Math.abs(reaction.mz) > 1e-7)
@@ -614,7 +631,7 @@ function renderCanvas() {
     if (currentMember && model.members.some(m => m.id === currentMember) && analysis.status === 'stable') {
         const a = position(model, currentMember, 0), b = position(model, currentMember, 1), p = screen(position(model, currentMember, sectionT));
         const length = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / length, ny = -(b.x - a.x) / length;
-        drawing += `<path class="cut-marker" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" stroke="#bf7650" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#bf7650"/>`;
+        drawing += `<path class="cut-marker" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" stroke="${courseColors.muted}" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#bf7650"/>`;
     }
     if (currentMember && analysis.status === 'stable' && document.body.classList.contains('drawing-workspace')) {
         const p = screen(position(model, currentMember, sectionT));
@@ -696,12 +713,55 @@ function fitCanvasAnnotations(): void {
             label.setAttribute('y',String(Number(vector.dataset.originY)-10));
         }
     }
+    // A short gap between the roller shafts cannot accommodate a reaction
+    // value. On narrow compound beams use the space below the arrows.
+    const compactBeam = narrowWorkspace.matches && isDrawingSandbox() &&
+        model.nodes.every(node => node.y === model.nodes[0].y) &&
+        svg.querySelectorAll('[data-joint-symbol="pinned"]').length === 2;
+    if (compactBeam) {
+        for (const label of svg.querySelectorAll<SVGTextElement>('[data-vertical-reaction] text')) {
+            const vector = label.closest<SVGElement>('[data-vector]')!;
+            if (Number(label.getAttribute('y')) < Number(vector.dataset.originY)) continue;
+            label.style.textAnchor = 'middle';
+            label.style.transform = 'none';
+            label.setAttribute('x', vector.dataset.originX!);
+            label.setAttribute('y', String(Number(vector.dataset.originY) + 110));
+        }
+        for (const hinge of svg.querySelectorAll('[data-joint-symbol="pinned"]')) {
+            const text = hinge.querySelector('.node-label')!;
+            const centre = hinge.querySelector('circle')!;
+            text.setAttribute('x', centre.getAttribute('cx')!);
+            text.setAttribute('y', String(Number(centre.getAttribute('cy')) + 29));
+        }
+    }
     const adjustments = Array.from(svg.querySelectorAll<SVGTextElement>('.svg-label, .svg-value')).map(label => {
         const box = label.getBoundingClientRect();
         const shift = box.left < bounds.left + 8 ? bounds.left + 8 - box.left
             : box.right > bounds.right - 8 ? bounds.right - 8 - box.right : 0;
         return { label, shift, left: box.left + shift, right: box.right + shift, top: box.top, bottom: box.bottom };
     });
+    // Keep adjacent reaction values on separate rows and the combined
+    // intensity label above nearby point loads. Only captions move.
+    const placed = adjustments.filter(({label}) => label.closest('[data-point-force]'));
+    // Give the rightmost support first choice of row to clear the scale bar.
+    const order = compactBeam ? [...adjustments].sort((a,b) => b.right - a.right) : adjustments;
+    for (const item of order) {
+        const down = item.label.closest('[data-vertical-reaction]');
+        if (!down && !item.label.hasAttribute('data-beam-intensity')) continue;
+        const original = item.top;
+        const height = item.bottom - item.top;
+        for (const box of placed) {
+            if (box.right + 5 <= item.left || item.right + 5 <= box.left ||
+                item.bottom + 5 <= box.top || item.top >= box.bottom + 5) continue;
+            item.top = down ? box.bottom + 6 : box.top - 6 - height;
+            item.bottom = item.top + height;
+        }
+        if (item.top !== original) {
+            const y = Number(item.label.getAttribute('y'));
+            item.label.setAttribute('y', String(y + (item.top - original) / pixelScale));
+        }
+        placed.push(item);
+    }
     const forceLabels = adjustments.filter(({label}) => label.closest('[data-object="load"] [data-vector="force"]'));
     const fixedCaptions = adjustments.filter(({label}) => label.closest('[data-moment-reaction]'));
     const obstacles = [...forceLabels, ...fixedCaptions, ...[...svg.querySelectorAll('.node-label')].map(label=>label.getBoundingClientRect())]
@@ -1092,7 +1152,7 @@ function setMode(next: string) {
     $('page-description').hidden = mode === 'sandbox' && !portalExercise;
     if (courseGuide) {
         courseGuide.host.hidden = mode !== 'sandbox' || (sandboxMethods && !activeExample);
-        if (sandboxMethods) courseGuide.form.hidden = mode !== 'sandbox';
+        if (sandboxMethods) courseGuide.picker.hidden = mode !== 'sandbox';
     }
     exampleName.hidden = !sandboxMethods || !activeExample || mode !== 'sandbox';
     solutionAction.hidden = !sandboxMethods || mode !== 'sandbox';

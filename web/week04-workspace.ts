@@ -10,8 +10,8 @@ import { mountSandboxCourse } from './sandbox-course.js';
 showTrussNavigation('week04-truss-sections');
 document.body.classList.add('truss-workspace', 'section-workspace');
 const fixture: Drawing = await (await fetch('./week04-section-truss.json')).json();
-el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 04 · Example 1</p><h1>Truss forces by the method of sections</h1></header>
-<p class="exercise-intro">Find the axial forces in BC, GC and GF. The lecture load of 1000 N acts downwards at A (P = 1 kN).</p>
+el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 03 · Method of sections</p><h1>Truss forces by the method of sections</h1></header>
+<p class="exercise-intro">Find the axial forces in BC, GC and GF. A load of 1000 N acts downwards at A (P = 1 kN).</p>
 <div class="section-task"><section class="section-model"><div id="section-figure"></div><div class="section-controls">
 <label>Vertical cut at x (m) <select id="section-cut"><option>1</option><option selected>3</option><option>5</option></select></label>
 <label>Retained side <select id="section-side"><option value="left">Left</option><option value="right">Right</option></select></label>

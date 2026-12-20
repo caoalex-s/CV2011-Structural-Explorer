@@ -112,24 +112,13 @@ p + p { margin-top: 16px; }
 .worked-steps li p { margin-top: 8px; }
 .course-worked .source-note { margin-top: 22px; }
 .cut-figure { background: white; border-radius: var(--radius-control); padding: 12px; margin: 24px 0; }
-.cut-figure svg { display: block; max-width: 560px; width: 100%; margin: auto; }
+.cut-figure svg, .cut-figure img { display: block; max-width: 560px; width: 100%; margin: auto; }
 .cut-panel { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 22px; }
 .cut-panel summary { cursor: pointer; font-weight: 600; color: var(--teal); }
 .proof-link { display: inline-block; margin-top: 16px; font-size: .85rem; }
 .proof-scope h3 { margin-top: 22px; }
 .proof-scope code { overflow-wrap: anywhere; font-size: .85em; }
-.beam-stroke { stroke: var(--ink); stroke-width: 4; fill: none; }
-.support-stroke { stroke: var(--ink); stroke-width: 1.6; fill: white; }
-.load-stroke { stroke: #2f6f73; stroke-width: 1.8; fill: none; }
-.reaction-stroke { stroke: #b18e20; stroke-width: 1.8; fill: none; }
-.axis-stroke { stroke: #6c7b80; stroke-width: 1; fill: none; }
-.dimension-stroke { stroke: #8b979b; stroke-width: 1; fill: none; }
-.moment-fill { stroke: #2f6f73; stroke-width: 1.8; fill: #2f6f7319; }
-.shear-fill { stroke: #3673a0; stroke-width: 1.8; fill: #3673a014; }
-.section-line { stroke: #9a6f22; stroke-dasharray: 4 5; stroke-width: 1; }
-.section-dot { fill: #9a6f22; }
-.svg-label { font: 16px var(--font-math-roman); fill: var(--ink); }
-.svg-variable { font-family: var(--font-math); font-style: italic; }
+.svg-label { font:16px var(--font-ui); fill:var(--ink); }
 .load-handle { cursor: ew-resize; touch-action: none; }
 .hit { stroke: transparent; stroke-width: 12; fill: none; }
 dialog { max-width: 480px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 28px; color: var(--ink); }
@@ -204,3 +193,56 @@ dialog .actions { margin: 22px 0; }
 
 .substitution-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2em .35em; margin-block:.5em; }
 .substitution-row > span { white-space:nowrap; }
+
+.section-procedure { padding-inline-start:1.4rem; margin-block:1rem 1.4rem; }
+.section-procedure li + li { margin-block-start:.6rem; }
+.chapter-week .eyebrow + h2 { margin-block-start:.35rem; }
+.chapter-week .cut-figure figcaption { color:var(--muted); font-size:.9rem; margin:.5rem auto 0; max-width:36rem; }
+.week-four-table { margin-block:1rem 1.4rem; overflow:auto; }
+.week-four-table table { width:100%; border-collapse:collapse; text-align:left; }
+.week-four-table caption { text-align:left; color:var(--muted); font-size:.9rem; padding-block-end:.4rem; }
+.week-four-table :is(th,td) { padding:.55rem .65rem; border-bottom:1px solid var(--line); vertical-align:top; }
+.week-four-table thead { background:var(--paper-deep); }
+.chapter-week .derivation > .actions { margin-block-start:1rem; gap:.65rem; }
+.week-four-comparison { margin:1.25rem 0; padding:.85rem; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-control); }
+.week-four-curves { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.75rem; }
+.week-four-curves img { display:block; inline-size:100%; }
+.week-four-comparison .uniform { --curve-color:var(--figure-member); --curve-style:dashed; }
+.week-four-comparison .tip { --curve-color:var(--figure-reaction); --curve-style:dotted; }
+.week-four-comparison .sum { --curve-color:var(--figure-force); --curve-style:solid; }
+.week-four-comparison figcaption { color:var(--muted); font-size:.9rem; }
+.week-four-comparison ul { display:flex; flex-wrap:wrap; gap:.3rem 1rem; padding:0; margin:.55rem 0; list-style:none; }
+.week-four-comparison li::before { display:inline-block; content:""; width:1.35rem; margin-inline-end:.35rem; vertical-align:middle; border-block-start:2px var(--curve-style) var(--curve-color); }
+
+.chapter-week .unit-intro h1 { font-size:clamp(1.6rem,3vw,2.4rem); margin:.5rem 0; }
+.chapter-week .lesson-section { margin-top:1.75rem; padding-top:1.6rem; }
+.chapter-week .unit-nav nav a[aria-current] { color:var(--accent); font-weight:700; text-decoration:underline; }
+.chapter-week h3 + p { margin-top:.6rem; }
+.chapter-week .next-actions { justify-content:space-between; }
+.chapter-week .derivation .derivation { margin-inline-start:.7rem; padding-inline-start:1rem; border-left:2px solid var(--line); border-top:none; }
+.chapter-week .derivation[open] > summary { margin-bottom:1rem; }
+.chapter-week .derivation > h3 { margin-top:1rem; }
+.chapter-week .truss-study { display:block; width:100%; max-width:44rem; margin:1rem auto; padding:.7rem; background:white; }
+.chapter-week .truss-study.compact { max-width:22rem; }
+.chapter-week .cut-figure .hit { fill:none; stroke:none; }
+.chapter-week .lesson-plot { margin:1.4rem 0; background:white; padding:clamp(.75rem,2.5vw,1.5rem); border:1px solid var(--line); border-radius:var(--radius-panel); }
+.lesson-plot figcaption { font-weight:600; }
+.lesson-plot svg { display:block; width:100%; max-width:38rem; margin:.7rem auto; font-size:17px; }
+.lesson-plot .plot-controls { display:flex; flex-wrap:wrap; align-items:end; gap:1rem; }
+.plot-controls label { display:grid; gap:.3rem; font-size:.92rem; }
+.plot-controls label:first-child { flex:1 1 12rem; grid-template-columns:1fr auto; }
+.plot-controls input { grid-column:1 / -1; width:100%; margin:0; }
+.plot-reading { display:block; margin-top:1rem; padding-top:.8rem; border-top:1px solid var(--line); font-weight:600; font-variant-numeric:tabular-nums; }
+.lesson-plot .small { margin-top:.5rem; }
+@media (max-width:720px) {
+    .chapter-week .unit-nav nav { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+    .chapter-week .unit-nav { margin-bottom:1.2rem; }
+    .chapter-week .derivation .derivation { margin-inline-start:0; padding-inline-start:.5rem; }
+    .chapter-week .lesson-plot svg { font-size:19px; }
+    .chapter-week .cut-figure { padding:.35rem; }
+}
+@media print {
+    .chapter-week .lesson-section[hidden] { display:block; }
+    .chapter-week .lesson-plot { break-inside:avoid; }
+    .chapter-week .plot-controls { display:none; }
+}

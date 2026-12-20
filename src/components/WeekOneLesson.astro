@@ -1,0 +1,320 @@
+---
+import WeekOneTutorial from './WeekOneTutorial.astro';
+import ChapterWeek from './ChapterWeek.astro';
+import CourseProse from './CourseProse.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import ExampleDrawing from './ExampleDrawing.astro';
+import Math from './Math.astro';
+import WeekOneMovement from './WeekOneMovement.astro';
+import WeekOneDrawing from './WeekOneDrawing.astro';
+import WeekOneStudy from './WeekOneStudy.astro';
+import { type WorkedExample } from '../../web/curriculum';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+
+interface Props { title: string; examples: WorkedExample[]; }
+const { title, examples } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const example = (id: string) => examples.find(item => item.sandbox.id === id)!;
+const supports = [
+  { kind: 'pin', name: 'Pin', x: 'Restrained', rotation: 'Permitted', reactions: 'R_x, R_y' },
+  { kind: 'roller', name: 'Roller', x: 'Permitted', rotation: 'Permitted', reactions: 'R_y' },
+  { kind: 'fixed', name: 'Fixed', x: 'Restrained', rotation: 'Restrained', reactions: 'R_x, R_y, M' },
+];
+---
+<ChapterWeek week={1} title={title} chapters={[
+  ['idealisation', 'Support conditions'],
+  ['free-bodies', 'Rigid parts and hinges'],
+  ['equilibrium', 'Equilibrium equations'],
+  ['stability', 'Stability of beams and frames'],
+  ['beam-equilibrium', 'Support reactions'],
+  ['compound-beam', 'Compound beams'],
+  ['extensions', 'Further practice'],
+]}>
+  <Fragment slot="intro">Week 01 worksheet · Sketch each free body and predict any possible motion before opening the worked solution. <a href="#tutorial-01">Go to Tutorial 01</a></Fragment>
+  <section class="lesson-section" id="idealisation">
+    <p class="eyebrow">1.1 · Worksheet page 1</p>
+    <h2>Structural idealisation and support conditions</h2>
+    <p class="lead">A beam on a pin and a roller can expand when heated. Why does the roller permit this movement and still carry a vertical load?</p>
+    <p>When idealising a connection, we first identify the movements it restrains. A restraint against translation gives a reaction force in that direction. A restraint against rotation gives a reaction moment. The free-body diagram shows these reactions in place of the support.</p>
+    <div class="week-four-table">
+      <table class="supports-table">
+        <caption>Support conditions for a plane beam.</caption>
+        <thead><tr><th scope="col">Support</th><th scope="col">Horizontal motion</th><th scope="col">Vertical motion</th><th scope="col">Rotation</th><th scope="col">Reactions</th></tr></thead>
+        <tbody>{supports.map(item => <tr>
+          <th scope="row"><img src={base + 'course/support-' + item.kind + '.svg'} alt="" />{item.name}</th>
+          <td>{item.x}</td><td>Restrained</td><td>{item.rotation}</td><td><Math tex={item.reactions} /></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p>For the beam on page 1, the pin at <Math tex="A" /> prevents both translations. The roller at <Math tex="B" /> restrains motion normal to the supporting surface. The supporting surface is horizontal. On separate sketches, show the effect of uniform heating and the effect of a downward force at midspan.</p>
+    <details class="derivation"><summary>Check the movement and the face in tension</summary>
+      <WeekOneMovement />
+      <p>With uniform heating, the beam expands towards the right and the roller moves with it. The distance between the supports increases. This expansion produces no horizontal reaction if the roller moves freely.</p>
+      <p>Under the downward force, both supports remain at their original elevations. The beam sags between them. The lower fibres extend and are in tension, while the upper fibres shorten and are in compression.</p>
+    </details>
+    <details class="derivation" id="example-1"><summary>Supplement · From slab load to beam load</summary>
+      <p><CourseProse text={example('tributary-load').problem} /></p>
+      <ExampleDrawing example={example('tributary-load')} />
+      <CourseWorkedSteps steps={example('tributary-load').steps} />
+      <a class="button" href={base + sandboxExamplePath(example('tributary-load'))}>Open the slab loading example in Sandbox</a>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="free-bodies">
+    <p class="eyebrow">1.2 · Problem 1</p>
+    <h2>Rigid parts and internal hinges</h2>
+    <p class="lead">The bracket in Problem 1(a) has two members. How many free bodies do we need to determine its support reactions?</p>
+    <p>The rigid elbow maintains the angle between the members. The two members therefore form one rigid part. At the fixed base <Math tex="A" />, the horizontal reaction <Math tex="A_x" />, vertical reaction <Math tex="A_y" />, and reaction moment <Math tex="M_A" /> prevent the three possible rigid-body motions.</p>
+    <figure class="cut-figure compact-bracket">
+      <img src={base + 'week01/bracket.svg'} alt="L-shaped bracket with two force components and an anticlockwise reaction moment at A." />
+      <figcaption>Free body of the rigid bracket.</figcaption>
+    </figure>
+    <p>We denote the number of rigid parts by <Math tex="n" /> and the number of unknown force and moment components by <Math tex="r" />. For the bracket, <Math tex="n=1" /> and <Math tex="r=3" />. For the portals below, which connection permits relative rotation?</p>
+    <h3>Forces at an internal hinge</h3>
+    <p>An internal hinge keeps the two parts connected and allows them to rotate relative to each other. It transmits two force components in the plane and no moment. When we separate the parts at the hinge, each force appears on both free bodies with opposite directions. Each pair contributes one unknown to the count <Math tex="r" />.</p>
+    <WeekOneStudy label="Portal" cases={['week01-frame','week01-hinged-frame']}>
+      <figure slot="week01-frame" class="cut-figure">
+        <img src={base + 'week01/rigid.svg'} alt="One rigid portal with horizontal and vertical reactions at A and a vertical reaction at B." />
+        <figcaption>Free body of the rigid portal in Problem 1(b).</figcaption>
+      </figure>
+      <figure slot="week01-hinged-frame" class="cut-figure">
+        <img src={base + 'week01/hinge.svg'} alt="Two free bodies with equal and opposite horizontal and vertical forces at H. The fixed end A supplies three reactions and pin B supplies two." />
+        <figcaption>Free bodies of the hinged portal in Problem 1(c).</figcaption>
+      </figure>
+    </WeekOneStudy>
+  </section>
+
+  <section class="lesson-section" id="equilibrium">
+    <p class="eyebrow">1.3 · Worksheet page 3 and Problem 2</p>
+    <h2>Equilibrium and static determinacy</h2>
+    <p>A rigid body maintains its shape and dimensions. In a plane, it can translate in two independent directions and rotate about an axis perpendicular to the plane. Each independent motion is a degree of freedom. For equilibrium, the resultant force and the resultant moment about any point <Math tex="O" /> must vanish.</p>
+    <Math tex={String.raw`\sum F_x=0,\qquad \sum F_y=0,\qquad \sum M_O=0.`} display />
+    <p>Each of the <Math tex="n" /> rigid parts supplies three equilibrium equations. Taking moments about a second point can check the reactions obtained from these equations. It cannot supply a fourth independent equation for the same part.</p>
+    <h3>Number of unknowns and equations</h3>
+    <p>For a planar structure, subtracting the number of available equations from the number of unknowns gives the count <Math tex="D" />.</p>
+    <Math tex="D=r-3n." display />
+    <ul class="section-procedure">
+      <li><Math tex={'D<0'} />. There are too few restraints. At least one free motion remains.</li>
+      <li><Math tex="D=0" />. If the structure is stable, equilibrium determines all the unknowns.</li>
+      <li><Math tex={'D>0'} />. If the structure is stable, its degree of static indeterminacy is <Math tex="D" />. Additional conditions on deformation are required.</li>
+    </ul>
+    <p>Several restraints can prevent the same movement and leave another movement free. Before interpreting <Math tex="D" />, check whether a rigid part can move without violating any restraint.</p>
+    <details class="derivation"><summary>Problem 1(c) · Can equilibrium determine all seven unknowns?</summary>
+      <p>In the <a href="#week01-hinged-frame">hinged portal</a>, the fixed base at <Math tex="A" /> holds the left part and fixes the position of <Math tex="H" />. The pin at <Math tex="B" /> prevents the right part from rotating about <Math tex="H" />. The portal is stable.</p>
+      <p>The two parts give six equilibrium equations. The five support reactions and two hinge forces give seven unknowns.</p>
+      <Math tex="D=r-3n=7-3(2)=1." display />
+      <p>The portal is statically indeterminate to degree one. We require one additional condition on deformation to determine the reactions.</p>
+    </details>
+    <details class="derivation"><summary>Problem 2(a) · A fixed base in three dimensions</summary>
+      <p>In space, each rigid part has three translations and three rotations. Equilibrium requires three force equations and three moment equations. The corresponding count is <Math tex="D=r-6n" />.</p>
+      <Math tex={String.raw`\begin{aligned}\sum F_x=\sum F_y=\sum F_z&=0,\\ \sum M_x=\sum M_y=\sum M_z&=0.\end{aligned}`} display />
+      <p>A fully fixed base prevents all six motions of the cantilever. The single rigid part has six unknown reactions, giving <Math tex="D=6-6(1)=0" />. The cantilever is stable and statically determinate.</p>
+    </details>
+    <h3>Two models of a walkway canopy</h3>
+    <p>The base is fixed in both models. Before changing the connection at <Math tex="H" />, predict the effect of the change on the number of unknowns and the number of equations.</p>
+    <WeekOneStudy label="Connection" cases={['week01-bracket','week01-hinged-canopy']} />
+  </section>
+
+  <section class="lesson-section" id="stability">
+    <p class="eyebrow">1.4 · Problems 3 and 4</p>
+    <h2>Stability of beams and frames</h2>
+    <p class="lead">A pin and a roller supply three reactions. Three rollers also supply three reactions. Can both arrangements restrain the same movements?</p>
+    <p>For each arrangement, draw the reaction directions and calculate the count <Math tex="D" />. Then try to move the beam without deforming it or violating a restraint. A possible motion establishes instability even when the number of unknowns equals the number of equilibrium equations.</p>
+    <WeekOneStudy label="Beam supports" cases={['week01-two-rollers','week01-pin-roller','week01-propped','week01-three-rollers']}>
+      <figure slot="week01-two-rollers" class="cut-figure">
+        <img src={base + 'week01/two-rollers.svg'} alt="Vertical reactions at A and B." />
+        <figcaption>Reactions in Problem 3(a).</figcaption>
+      </figure>
+      <figure slot="week01-pin-roller" class="cut-figure">
+        <img src={base + 'week01/pin-roller.svg'} alt="Horizontal and vertical reactions at A and a vertical reaction at B." />
+        <figcaption>Reactions in Problem 3(b).</figcaption>
+      </figure>
+      <figure slot="week01-propped" class="cut-figure">
+        <img src={base + 'week01/propped.svg'} alt="Horizontal and vertical reactions and a moment at A. Vertical reaction at B." />
+        <figcaption>Reactions in Problem 3(c).</figcaption>
+      </figure>
+      <figure slot="week01-three-rollers" class="cut-figure">
+        <img src={base + 'week01/three-rollers.svg'} alt="Vertical reactions at A, C and B on one continuous beam." />
+        <figcaption>Reactions in Problem 3(d).</figcaption>
+      </figure>
+    </WeekOneStudy>
+    <details class="derivation" id="support-comparison">
+      <summary>Compare Problems 3(b) and 3(d) · What does the count miss?</summary>
+      <p>Imagine pushing each beam horizontally. Which support could supply the balancing force? Open the worked solution in <a href="#week01-three-rollers">Problem 3(d)</a> and move the slider to check your prediction.</p>
+      <details class="derivation"><summary>Check the restraint directions</summary>
+        <p>Both beams have three reaction components and give <Math tex="D=0" />. In <a href="#week01-pin-roller">Problem 3(b)</a> the pin provides the horizontal reaction. In Problem 3(d) all three reactions are vertical. The beam can translate horizontally even though the count is zero.</p>
+      </details>
+    </details>
+    <h3>Portal frames</h3>
+    <p>In Problem 4 the frame may move through relative rotation of its parts. This motion is a mechanism. In part (a), the top member is continuous. In parts (b) and (c), consider whether both parts can give the same displacement at the hinge <Math tex="H" />.</p>
+    <WeekOneStudy label="Portal supports" cases={['week01-portal','week01-hinged-portal','week01-sway']} />
+    <p class="small">The diagrams show possible small motions of the idealised structure. They describe geometric stability under the specified restraints. Buckling under increasing load is a separate question.</p>
+  </section>
+
+  <section class="lesson-section" id="beam-equilibrium">
+    <p class="eyebrow">1.5 · Worksheet page 3 and Problem 6</p>
+    <h2>Support reactions</h2>
+    <p>For a stable and statically determinate beam, we can find the reactions from equilibrium. Taking moments about the pin eliminates its two reaction components. We take forces to the right, forces upwards, and anticlockwise moments as positive.</p>
+    <details class="derivation" id="load-resultants">
+      <summary>How do we take moments of inclined forces and distributed loads?</summary>
+      <p>Resolve a force into horizontal and vertical components. If the force acts at coordinates <Math tex="(x,y)" /> measured from the moment centre, its counterclockwise moment is <Math tex="xF_y-yF_x" />. A horizontal force above the moment centre therefore contributes a moment. An applied couple has the same moment about every point.</p>
+      <p>For a distributed load acting in one direction, the area of the load diagram gives the resultant magnitude and the centroid locates its line of action. A uniform load of intensity <Math tex="q" /> over length <Math tex="L" /> gives <Math tex="qL" /> at midspan of the loaded length. A triangular load of peak intensity <Math tex="q" /> gives <Math tex="qL/2" /> at <Math tex="L/3" /> from the larger end. Split a trapezoid into a rectangle and a triangle.</p>
+      <p>Consider a 3 m horizontal beam with <Math tex="A" /> at the left end. A downward load increases linearly from zero at <Math tex="A" /> to 6 kN/m at the right end <Math tex="B" />. Its resultant of 9 kN acts 1 m from <Math tex="B" /> and produces a clockwise moment of 18 kN m about <Math tex="A" />.</p>
+    </details>
+    <WeekOneStudy label="Load case" cases={['week01-reactions','week01-overhang']}>
+      <figure slot="week01-reactions" class="cut-figure">
+        <img src={base + 'week01/six-metre.svg'} alt="Assumed horizontal and vertical reactions at A and an upward reaction at B with a downward force of 12 kN at C, 2 m from A and 4 m from B." />
+        <figcaption>Free body of the 6 m beam.</figcaption>
+      </figure>
+      <figure slot="week01-overhang" class="cut-figure">
+        <img src={base + 'week01/overhang.svg'} alt="Free body with reactions at A and B and downward forces of 8 kN at D and 4 kN at C." />
+        <figcaption>Free body of the overhanging beam in Problem 6.</figcaption>
+      </figure>
+    </WeekOneStudy>
+    <p>Keep both free bodies for Week 04. We use the reactions of the 6 m beam in <a href={base + 'learn/week-4/#concentrated-load'}>Problem 1</a> and return to <a href={base + 'learn/week-4/#roller-moment'}>the roller in Problem 6</a> to determine the bending moment in the beam above it.</p>
+    <details class="derivation"><summary>Extra practice · An 8 m span</summary>
+      <p><CourseProse text={example('support-equilibrium').problem} /></p>
+      <ExampleDrawing example={example('support-equilibrium')} />
+      <figure class="cut-figure">
+        <img src={base + 'week01/eight-metre.svg'} alt="Horizontal and vertical reactions at A and a vertical reaction at B. The 24 kN load acts downwards 2 m from A and 6 m from B." />
+        <figcaption>Free body of the 8 m beam.</figcaption>
+      </figure>
+      <CourseWorkedSteps steps={example('support-equilibrium').steps} />
+      <a class="button" href={base + sandboxExamplePath(example('support-equilibrium'))}>Open the 8 m beam in Sandbox</a>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="compound-beam">
+    <p class="eyebrow">1.6 · Problem 5</p>
+    <h2>Compound beams</h2>
+    <p class="lead">Where should we separate a beam that continues over a support and contains an internal hinge?</p>
+    <p>A ground support restrains motion at a point on the beam. A beam that continues across that point can transmit a bending moment. An internal hinge permits relative rotation and transmits no moment. We separate the beam at each internal hinge.</p>
+    <h3>One internal hinge</h3>
+    <p><CourseProse text={example('compound-beam').problem} /></p>
+    <WeekOneDrawing id="compound-beam" title="Beam with an internal hinge at B" />
+    <p>Which part would you consider first when checking stability? Would you start with the same part when calculating the reactions?</p>
+    <details class="derivation"><summary>Show worked solution</summary>
+      <figure class="cut-figure">
+        <picture>
+          <source media="(max-width: 40rem)" srcset={base + 'week01/single-hinge-stacked.svg'} />
+          <img src={base + 'week01/single-hinge.svg'} alt="The hinge forces at B point upwards and to the right on BC and downwards and to the left on AB. The 6 kN load acts 1 m from each end of BC." />
+        </picture>
+        <figcaption>Free bodies of <Math tex="AB" /> and <Math tex="BC" />.</figcaption>
+      </figure>
+      <CourseWorkedSteps steps={example('compound-beam').steps} />
+    </details>
+    <p>Move the 6 kN force towards <Math tex="C" /> in the Sandbox. Predict how the vertical hinge force on <Math tex="BC" /> changes. Check your prediction when the load acts directly over the roller.</p>
+    <div class="actions"><a class="button" href={base + sandboxExamplePath(example('compound-beam'))}>Open the hinged beam in Sandbox</a></div>
+    <h3>Two internal hinges</h3>
+    <p>For each beam in Problem 5, mark the rigid parts on your worksheet. Draw the free bodies, list the external reactions and hinge forces, and calculate <Math tex="D" />. Which part can you show to be stable first? Use it to check the stability of the remaining parts. Assume the rollers remain in contact.</p>
+    <WeekOneStudy label="Compound beam" cases={['week01-compound-a','week01-compound-b']}>
+      <figure slot="week01-compound-a" class="cut-figure separated-parts">
+        <img src={base + 'week01/compound-a.svg'} alt="AD carries the applied couple at B and reactions at A and C. DE carries 5 kN at midspan. EG carries 2 kN/m and reactions at F and G. The arrows at D and E reverse on adjacent parts." />
+        <figcaption>Problem 5(a). Free bodies of <Math tex="AD" />, <Math tex="DE" /> and <Math tex="EG" />.</figcaption>
+      </figure>
+      <figure slot="week01-compound-b" class="cut-figure separated-parts">
+        <img src={base + 'week01/compound-b.svg'} alt="AC carries 30 kN at A and 20 kN at C. CE carries 30 kN/m between D and E. EF carries the fixed-end reactions. The hinge forces at C and E reverse on adjacent parts." />
+        <figcaption>Problem 5(b). Free bodies of <Math tex="AC" />, <Math tex="CE" /> and <Math tex="EF" />.</figcaption>
+      </figure>
+      <details slot="week01-compound-a-check" class="derivation">
+        <summary>Further check · Which way does the force at E act?</summary>
+        <p>Consider <Math tex="DE" />. Both the 5 kN load and the assumed downward force <Math tex="E_y" /> produce clockwise moments about <Math tex="D" />. Taking anticlockwise moments as positive, we obtain</p>
+        <Math tex={String.raw`\sum M_D=-3E_y-5(1.5)=0.`} display />
+        <Math tex={String.raw`E_y=-2.5\,\mathrm{kN}.`} display />
+        <p>The negative sign means that the force at <Math tex="E" /> acts upwards on <Math tex="DE" />. Vertical equilibrium gives</p>
+        <Math tex={String.raw`\sum F_y=D_y+2.5-5=0.`} display />
+        <Math tex={String.raw`D_y=2.5\,\mathrm{kN}.`} display />
+        <p>Each hinge therefore exerts a downward force of 2.5 kN on the adjoining end portion. On <Math tex="EG" />, this force acts 1 m to the left of <Math tex="F" />. The resultant of the uniform load is 6 kN and acts 0.5 m to the right of <Math tex="F" />.</p>
+        <Math tex={String.raw`\sum M_F=2.5(1)-6(0.5)+2G_y=0.`} display />
+        <Math tex={String.raw`G_y=0.25\,\mathrm{kN}.`} display />
+      </details>
+      <details slot="week01-compound-b-check" class="derivation">
+        <summary>Further check · What changes if the 20 kN load is drawn on CE?</summary>
+        <p>Keep the load at <Math tex="C" /> and draw the free body of <Math tex="AC" /> twice. In the first drawing, include the loaded joint with <Math tex="AC" />. In the second, include it with <Math tex="CE" />. The arrows below show the vertical forces after solving each case.</p>
+        <div class="hinge-comparison">
+          <figure class="cut-figure">
+            <img src={base + 'week01/load-on-ac.svg'} alt="At C the external force of 20 kN acts downwards and the force from CE acts upwards with magnitude 5 kN." />
+            <figcaption>Loaded joint included with <Math tex="AC" />.</figcaption>
+          </figure>
+          <figure class="cut-figure">
+            <img src={base + 'week01/load-on-ce.svg'} alt="At C the loaded joint exerts a single downward force of 15 kN on AC. The upward reaction at B remains 45 kN." />
+            <figcaption>Loaded joint included with <Math tex="CE" />.</figcaption>
+          </figure>
+        </div>
+        <p>In each calculation, assume that the unknown force at the cut acts downwards on <Math tex="AC" />. Taking moments about <Math tex="B" /> eliminates the roller reaction.</p>
+        <h4>Load included on <Math tex="AC" /></h4>
+        <p>The 30 kN force acts 2 m to the left of <Math tex="B" />. Both the applied load at <Math tex="C" /> and the unknown force have a lever arm of 4 m.</p>
+        <Math tex={String.raw`\sum M_B=30(2)-20(4)-4C_y=0.`} display />
+        <Math tex={String.raw`C_y=-5\,\mathrm{kN}.`} display />
+        <p>The hinge force acts upwards. Together with the 20 kN downward load it gives a net downward force of 15 kN at <Math tex="C" /> on <Math tex="AC" />.</p>
+        <h4>Load included on <Math tex="CE" /></h4>
+        <p>The cut now lies just to the left of the loaded joint. The single force <Math tex="C'_y" /> on <Math tex="AC" /> includes the effect of the 20 kN load.</p>
+        <Math tex={String.raw`\sum M_B=30(2)-4C'_y=0.`} display />
+        <Math tex={String.raw`C'_y=15\,\mathrm{kN}.`} display />
+        <p>The two cuts lie on opposite sides of the applied force. They give the same net downward force of 15 kN at the right end of <Math tex="AC" />. Vertical equilibrium therefore gives the same roller reaction in both cases.</p>
+        <Math tex={String.raw`\sum F_y=B_y-30-15=0.`} display />
+        <Math tex={String.raw`B_y=45\,\mathrm{kN}.`} display />
+        <p>On <Math tex="CE" />, the first drawing gives 5 kN downwards at <Math tex="C" />. The second gives 20 kN downwards and 15 kN upwards. Since the net force is the same, the remaining support reactions also agree.</p>
+      </details>
+    </WeekOneStudy>
+    <details class="derivation" id="roller-contact">
+      <summary>Problem 5(a) · Can the roller remain in contact?</summary>
+      <p>In <a href={base + sandboxExamplePath(example('week01-compound-a'))}>the Sandbox model of Problem 5(a)</a>, increase the midspan load on <Math tex="DE" /> from 5 kN to 6 kN and then to 8 kN. Predict the direction of the reaction at <Math tex="G" /> before each calculation.</p>
+      <details class="derivation"><summary>Check the contact assumption</summary>
+        <p>Half the midspan load acts downwards at <Math tex="E" /> on <Math tex="EG" />. At 6 kN the two load moments about <Math tex="F" /> cancel and the reaction at <Math tex="G" /> vanishes. At 8 kN the assumed restraints require a downward force of 0.5 kN at <Math tex="G" />.</p>
+        <p>A negative component reverses the assumed arrow. The hinge at <Math tex="E" /> can transmit force in either direction, but a roller below the beam cannot pull it downwards. The assumed contact at <Math tex="G" /> therefore fails. Check the stability of the remaining structure before calculating new reactions.</p>
+      </details>
+    </details>
+  </section>
+
+  <section class="lesson-section" id="extensions">
+    <p class="eyebrow">1.7 · Independent practice</p>
+    <h2>Further practice</h2>
+    <details class="derivation" id="overhang-practice">
+      <summary>Try independently · A heavier load on the overhang</summary>
+      <p>Start with <a href="#week01-overhang">Problem 6</a>. Keep the 8 kN load at <Math tex="D" /> and increase the downward load at <Math tex="C" /> from 4 kN to 10 kN. At what load does the vertical reaction at <Math tex="A" /> vanish? Determine the two vertical reactions at 10 kN and explain whether each support can supply the required force.</p>
+      <WeekOneDrawing id="week01-overhang" title="Original loading in Problem 6" />
+      <details class="derivation"><summary>Hint</summary>
+        <p>Take moments about <Math tex="B" />. Compare the lever arms of the two loads on opposite sides of the roller.</p>
+      </details>
+      <details class="derivation"><summary>Check the directions</summary>
+        <p>The two loads act 3 m from <Math tex="B" /> on opposite sides. At 8 kN they balance about <Math tex="B" /> and <Math tex="A_y=0" />. With 10 kN at <Math tex="C" /> the loads produce a net clockwise moment of 6 kN m about <Math tex="B" />.</p>
+        <Math tex={String.raw`-6A_y+8(3)-10(3)=0.`} display />
+        <p>The pin at <Math tex="A" /> exerts 1 kN downwards and the roller at <Math tex="B" /> exerts 19 kN upwards. Both directions are possible. Compare the pin with <a href="#roller-contact">the roller in Problem 5(a)</a>.</p>
+        <a class="button" href={base + sandboxExamplePath(example('week01-overhang'))}>Open Problem 6 and change the tip load</a>
+      </details>
+    </details>
+    <WeekOneTutorial />
+    <h3>Optional worksheet problems 7–10</h3>
+    <p>For each structure, sketch the free bodies on your worksheet. Identify the rigid parts and label the unknowns before calculating the count <Math tex="D" />. State which restraint or connection prevents each possible movement.</p>
+    <WeekOneStudy label="Optional problem" cases={['week01-four-hinges','week01-three-hinges','week01-side-frame','week01-corner']}>
+      <figure slot="week01-corner" class="cut-figure">
+        <img src={base + 'week01/corner.svg'} alt="Each column carries 20 kN to the right. The hinge forces at D act to the right and upwards on ACD and to the left and downwards on DB. Both bases have horizontal and vertical reactions." />
+        <figcaption>Problem 10. Free bodies of <Math tex="ACD" /> and <Math tex="DB" />.</figcaption>
+      </figure>
+    </WeekOneStudy>
+  </section>
+</ChapterWeek>
+<style>
+  .supports-table img { display:block; width:3.5rem; height:3rem; object-fit:contain; }
+  .separated-parts img { max-width:27rem; }
+  .hinge-comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:1rem; margin:1.2rem 0; }
+  .hinge-comparison figure { margin:0; padding:.35rem; }
+  .hinge-comparison figcaption { text-align:center; }
+  .hinge-comparison img { max-width:24rem; }
+  @media(max-width:40rem) { .cut-figure picture img { max-width:20rem; } }
+  .compact-bracket img { max-width:18rem; }
+  @media(max-width:40rem) {
+    .supports-table caption { display:block; width:100%; }
+    .supports-table, .supports-table tbody { display:block; }
+    .supports-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .supports-table tr { display:grid; grid-template-columns:5rem 1fr; border-bottom:1px solid var(--line); padding:.5rem 0; }
+    .supports-table tr th { grid-row:1/5; }
+    .supports-table tr :is(td,th) { border:0; padding:.15rem; }
+    .supports-table td::before { display:inline-block; width:6.4rem; font-size:.85rem; color:var(--muted); }
+    .supports-table td:nth-child(2)::before { content:'Horizontal'; }
+    .supports-table td:nth-child(3)::before { content:'Vertical'; }
+    .supports-table td:nth-child(4)::before { content:'Rotation'; }
+    .supports-table td:nth-child(5)::before { content:'Reactions'; }
+  }
+</style>

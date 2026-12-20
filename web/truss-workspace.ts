@@ -1,3 +1,4 @@
+import { courseColors, courseStroke, forceSymbol, openJoint, supportSymbol, symbolLabel } from './symbols.js';
 import { showTrussNavigation } from './truss-navigation.js';
 import { createLearningSession } from './learning-session.js';
 import { checkDrawing, invalidateCheck, isolateForCheck } from './truss-check.js';
@@ -7,10 +8,12 @@ import { element as el, escapeHtml as esc, downloadJson } from './ui.js';
 import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
 import { courseTrussDrawing } from './truss-virtual-work.js';
 import { mountTrussSolution } from './truss-sandbox-solution.js';
-const activeExample = sandboxExample(location.search)?.example;
-const lessonName = activeExample?.sandbox.id ?? null;
+const courseLesson = sandboxExample(location.search);
+const lessonName = courseLesson?.example.sandbox.id ?? null;
 const starter = courseTrussDrawing(lessonName);
-const storage = starter ? 'cv2011-course-truss:' + lessonName : 'cv2011-ideal-truss-v1';
+// Keep existing student drawings when an example moves to a different week.
+const drawingKey = lessonName === 'week02-triangle' ? 'week01-triangle' : lessonName;
+const storage = starter ? 'cv2011-course-truss:' + drawingKey : 'cv2011-ideal-truss-v1';
 type Event = {
     courseId: string;
     time: string;
@@ -33,7 +36,7 @@ try {
     }
 }
 catch { /* An invalid saved drawing opens the example. */ }
-el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 03 · Method of joints</p><h1>Ideal planar truss</h1></header>
+el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 02 · Planar trusses</p><h1>Ideal planar truss</h1></header>
 <p class="exercise-intro">What holds a rectangular panel in shape? Compare the braced panel with the same panel after removing AC or rotating the roller at B. Can you construct the braced panel by adding one joint and two bars to a triangle?</p>
 <div class="modelbar"><button id="rectangle">Reset rectangle</button><button id="blank">Blank drawing</button><button id="diagonal">Remove AC</button><button id="rotate">Rotate roller B</button></div>
 <div class="work-grid"><aside class="panel"><h2>Drawing tools</h2><p>Choose a tool to edit the drawing. Joint coordinates are in whole metres.</p>
@@ -46,10 +49,10 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 <label>Permitted joint motion <input name="motion" required></label><button>Record prediction</button></form><p id="feedback" role="status"></p><button id="reveal" disabled>Reveal equilibrium</button></section></div>
 <section id="response" class="panel" hidden></section><section id="history" class="panel" hidden></section><section id="insights-panel" class="panel" hidden></section>`;
 const courseGuide = mountSandboxCourse(starter);
-if (activeExample && starter) {
-    el('workspace').querySelector('h1')!.textContent = activeExample.title;
+if (courseLesson && starter) {
+    el('workspace').querySelector('h1')!.textContent = courseLesson.example.title;
     el('workspace').querySelector('.course-reference')!.textContent =
-        lessonName === 'truss-virtual-work' ? 'Week 12 · Virtual work' : 'Week 3 · Method of joints';
+        'Week ' + String(courseLesson.week).padStart(2, '0') + ' · ' + (lessonName === 'truss-virtual-work' ? 'Virtual work' : 'Planar trusses');
     el('workspace').querySelector<HTMLElement>('.exercise-intro')!.hidden = true;
     el('rectangle').textContent = 'Restart lesson example';
 }
@@ -128,13 +131,17 @@ function coordinates() {
     const s = Math.min(440 / (right - left), 220 / (top - bottom));
     return { s, left, top, x: (n: number) => 80 + (n - left) * s, y: (n: number) => 65 + (top - n) * s };
 }
-function arrow(x: number, y: number, dx: number, dy: number, label: string, color = '#aa410f') {
+function arrow(x: number, y: number, dx: number, dy: number, label: string, color = courseColors.force, applied = false) {
     const length = Math.hypot(dx, dy);
     if (!length)
         return '';
-    const ex = x + 39 * dx / length, ey = y - 39 * dy / length;
-    const a = Math.atan2(ey - y, ex - x);
-    return `<g stroke="${color}" fill="${color}"><line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}" stroke-width="2"/><path d="M${ex},${ey} l${-8 * Math.cos(a - .45)},${-8 * Math.sin(a - .45)} L${ex - 8 * Math.cos(a + .45)},${ey - 8 * Math.sin(a + .45)} Z"/></g><text x="${ex + (dx < 0 ? -4 : 4)}" y="${ey + (dy > 0 ? -4 : 5)}" text-anchor="${dx < 0 ? 'end' : 'start'}" font-size="12">${esc(label)}</text>`;
+    // On the model, place a downward load above its joint. Keep solved
+    // vectors pointing out from their common origin on the joint free body.
+    const fromJoint = !(applied && dy < 0 && dx === 0);
+    const reach = fromJoint ? 39 : -39;
+    const ex = x + reach * dx / length, ey = y - reach * dy / length;
+    return forceSymbol(x,y,dx,dy,color,'',34,5,fromJoint) +
+        `<text x="${ex + (dx < 0 ? -4 : 4)}" y="${ey + (dy > 0 ? -4 : 5)}" text-anchor="${dx < 0 ? 'end' : 'start'}" font-size="13">${symbolLabel(label)}</text>`;
 }
 function paint() {
     el('prediction').querySelector('button')!.disabled = false;
@@ -143,12 +150,19 @@ function paint() {
     const c = coordinates(), find = (id: string) => drawing.joints.find(j => j.id === id)!;
     svg.innerHTML = drawing.bars.map(([a, b]) => {
         const p = find(a), q = find(b);
-        return `<line data-edge="${a}${b}" x1="${c.x(p.x)}" y1="${c.y(p.y)}" x2="${c.x(q.x)}" y2="${c.y(q.y)}" stroke="#264c5a" stroke-width="6"/>`;
+        const ends = `x1="${c.x(p.x)}" y1="${c.y(p.y)}" x2="${c.x(q.x)}" y2="${c.y(q.y)}"`;
+        return `<line ${ends} stroke="${courseColors.member}" stroke-width="${courseStroke.member}"/>
+            <line data-edge="${a}${b}" ${ends} stroke="transparent" stroke-width="10" pointer-events="stroke"/>`;
     }).join('') + drawing.joints.map(j => {
         const x = c.x(j.x), y = c.y(j.y);
         const rotation = j.support === 'roller' ? Math.atan2(j.rx, j.ry) * 180 / Math.PI : 0;
-        const support = j.support === 'free' ? '' : `<g transform="translate(${x} ${y}) rotate(${rotation})" stroke="#24586c" fill="#d3e5e8"><path d="M0,3 l-11,17 h22 z"/>${j.support === 'pin' ? '<path d="M-15,21h30"/>' : '<circle cx="-6" cy="24" r="3"/><circle cx="6" cy="24" r="3"/><path d="M-14,28h28"/>'}</g>`;
-        return support + arrow(x, y, j.fx, j.fy, '(' + j.fx + ', ' + j.fy + ')') + `<circle data-node="${j.id}" cx="${x}" cy="${y}" r="7" fill="${j.id === chosen ? '#a84e17' : 'white'}" stroke="#17465c" stroke-width="2"/><text x="${x - 16}" y="${y - 11}" font-size="17">${j.id} <tspan font-size="11">(${j.x}, ${j.y})</tspan></text>`;
+        const support = j.support === 'free' ? '' : supportSymbol(j.support,x,y,rotation);
+        // Keep the full interaction target even when the joint is drawn to scale.
+        const selected = j.id === chosen ? `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${courseColors.reaction}" stroke-width="2"/>` : '';
+        const right = x > 300 && j.fx <= 0;
+        const label = `<text x="${x + (right ? 12 : -12)}" y="${y-13}" text-anchor="${right ? 'start' : 'end'}" font-size="17">${symbolLabel(j.id)} <tspan font-size="12">(${j.x}, ${j.y})</tspan></text>`;
+        return support + arrow(x,y,j.fx,j.fy,'(' + j.fx + ', ' + j.fy + ')',courseColors.force,true) +
+            openJoint(x,y) + selected + label + `<circle data-node="${j.id}" cx="${x}" cy="${y}" r="10" fill="transparent"/>`;
     }).join('');
     const ac = drawing.bars.some(([a, b]) => [a, b].sort().join('') === 'AC');
     el('diagonal').textContent = ac ? 'Remove AC' : 'Add AC';
@@ -296,16 +310,16 @@ function showResponse() {
         (family ? '<p id="proof-scope">Reference geometry, connectivity, supports and load pattern match the ' + family + ' rectangle theorem. The signed load P is a parameter of the proof.</p>' : '<p>The rank and equilibrium results for this edited drawing use exact rational elimination.</p>');
     if (forces) {
         el('free-bodies').innerHTML = drawing.joints.map((v, i) => {
-            const arrows = forces.map(f => arrow(85, 62, number(f.coefficient) * f.entries[2 * i], number(f.coefficient) * f.entries[2 * i + 1], f.name, '#235870')).join('');
-            return `<figure style="margin:8px"><svg width="175" height="125" viewBox="0 0 175 125" aria-label="Joint ${v.id} free body">${arrows}${arrow(85, 62, v.fx, v.fy, 'P')}<circle cx="85" cy="62" r="4"/></svg><figcaption>Joint ${v.id}</figcaption></figure>`;
+            const arrows = forces.map((f,index) => arrow(85, 62, number(f.coefficient) * f.entries[2 * i], number(f.coefficient) * f.entries[2 * i + 1], f.name, index < m ? courseColors.force : courseColors.reaction)).join('');
+            return `<figure style="margin:8px"><svg width="175" height="125" viewBox="0 0 175 125" aria-label="Joint ${v.id} free body">${arrows}${arrow(85, 62, v.fx, v.fy, 'P')}${openJoint(85,62,4)}</svg><figcaption>Joint ${v.id}</figcaption></figure>`;
         }).join('');
     }
     if (forces) {
         const external = drawing.joints.flatMap((v, i) => [
-            { x: v.x, y: v.y, dx: v.fx, dy: v.fy, label: '(' + v.fx + ', ' + v.fy + ')', color: '#aa410f' },
+            { x: v.x, y: v.y, dx: v.fx, dy: v.fy, label: '(' + v.fx + ', ' + v.fy + ')', color: courseColors.force },
             ...forces.slice(m).filter(f => f.entries[2 * i] || f.entries[2 * i + 1]).map(f => ({
                 x: v.x, y: v.y, dx: number(f.coefficient) * f.entries[2 * i], dy: number(f.coefficient) * f.entries[2 * i + 1],
-                label: f.name + ' ' + Number(Math.abs(f.value).toPrecision(6)), color: '#235870'
+                label: f.name + ' ' + Number(Math.abs(f.value).toPrecision(6)), color: courseColors.reaction
             }))
         ]);
         const whole = document.createElement('div');
@@ -313,7 +327,7 @@ function showResponse() {
         response.querySelector('h3')?.before(whole);
     }
     if (motions.length) {
-        const vectors = drawing.joints.map((v, i) => ({ x: v.x, y: v.y, dx: number(motions[0].u[2 * i]), dy: number(motions[0].u[2 * i + 1]), label: '', color: '#79509b' }));
+        const vectors = drawing.joints.map((v, i) => ({ x: v.x, y: v.y, dx: number(motions[0].u[2 * i]), dy: number(motions[0].u[2 * i + 1]), label: '', color: courseColors.reaction }));
         response.insertAdjacentHTML('beforeend', responseFigure('Permitted motion 1 · arrows show direction', vectors));
     }
     if (forces) {
@@ -409,9 +423,10 @@ function responseFigure(title: string, vectors: {
     const c = coordinates(), byId = new Map(drawing.joints.map(j => [j.id, j]));
     const bars = drawing.bars.map(([a, b]) => {
         const first = byId.get(a)!, second = byId.get(b)!;
-        return `<line x1="${c.x(first.x)}" y1="${c.y(first.y)}" x2="${c.x(second.x)}" y2="${c.y(second.y)}" stroke="#6e8788" stroke-width="3"/>`;
+        return `<line x1="${c.x(first.x)}" y1="${c.y(first.y)}" x2="${c.x(second.x)}" y2="${c.y(second.y)}" stroke="${courseColors.member}" stroke-width="${courseStroke.member}"/>`;
     }).join('');
-    const nodes = drawing.joints.map(j => `<circle cx="${c.x(j.x)}" cy="${c.y(j.y)}" r="4"/><text x="${c.x(j.x) - 14}" y="${c.y(j.y) - 10}">${j.id}</text>`).join('');
+    const nodes = drawing.joints.map(j => openJoint(c.x(j.x),c.y(j.y)) +
+        `<text x="${c.x(j.x)-14}" y="${c.y(j.y)-10}">${symbolLabel(j.id)}</text>`).join('');
     const actions = vectors.map(v => arrow(c.x(v.x), c.y(v.y), v.dx, v.dy, v.label, v.color)).join('');
     return `<figure><figcaption>${esc(title)}</figcaption><svg viewBox="0 0 600 360" style="width:min(100%,640px)" role="img" aria-label="${esc(title)}">${bars}${nodes}${actions}</svg></figure>`;
 }

@@ -1,0 +1,17 @@
+---
+import CourseProse from './CourseProse.astro';
+import Math from './Math.astro';
+import type { WorkedExample } from '../../web/curriculum';
+
+interface Props { steps: WorkedExample['steps']; }
+const { steps } = Astro.props;
+---
+<ol class="worked-steps">
+  {steps.map(step => (
+    <li>
+      <h3>{step.title}</h3>
+      <p><CourseProse text={step.text} /></p>
+      {step.equations?.map(tex => <Math tex={tex} display />)}
+    </li>
+  ))}
+</ol>

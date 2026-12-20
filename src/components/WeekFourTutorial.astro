@@ -1,0 +1,61 @@
+---
+import TutorialQuestions from './TutorialQuestions.astro';
+import Math from './Math.astro';
+
+// Each prompt points back to the relevant method. The second disclosure
+// gives a check that students can use without seeing the complete derivation.
+const questions = [
+  {
+    topic: 'Triangular load', method: 'triangular-load', link: 'Similar triangles and centroids',
+    prompt: String.raw`Where does the resultant of the retained load act as the cut moves towards $B$?`,
+    hint: String.raw`The load intensity $q$ increases from zero to 12 kN/m over 6 m. At a distance $x$ metres from $A$, the height of the retained triangle is $2x\,\mathrm{kN/m}$. Which end of that triangle has the greater intensity?`,
+    check: String.raw`The full load has a resultant of 36 kN acting 4 m from $A$, giving a vertical reaction $A_y=12\,\mathrm{kN}$. The resultant on the left segment is $W_x=x^2\,\mathrm{kN}$ with a lever arm $x/3$ about the cut. The expression for the bending moment $M$ gives zero at both supports.`,
+    equation: String.raw`V=12-x^2,\qquad M=12x-x^3/3.`,
+  },
+  {
+    topic: 'Two load regions', method: 'mixed-load', link: 'Worksheet Problem 4',
+    prompt: String.raw`Why does the expression for the lever arm of the distributed load change at $x=4\,\mathrm{m}$?`,
+    hint: String.raw`For a cut to the left of midspan, the loaded length on the left segment increases with the distance $x$ from $A$. Beyond midspan, the entire 120 kN resultant acts 2 m from $A$. Which other force now acts on the retained segment?`,
+    check: String.raw`The 90 kN force reduces the shear force $V$ from $+15$ to $-75\,\mathrm{kN}$. The bending moment $M$ reaches its maximum of $+300\,\mathrm{kN\,m}$ at midspan and remains positive on both sides. The beam therefore sags on both sides of the force.`,
+  },
+  {
+    topic: 'An end couple at a roller', method: 'applied-couple', link: 'Point forces and couples',
+    prompt: String.raw`The beam has a pin at $A$ and a roller at $B$. Which of the two actions at $B$ still contributes when you take moments about $B$?`,
+    hint: String.raw`The clockwise couple contributes $-20\,\mathrm{kN\,m}$ about any point on a free body containing $B$. The roller reaction passes through $B$.`,
+    check: String.raw`The roller supplies no reaction moment. The applied couple gives a bending moment $M=-20\,\mathrm{kN\,m}$ just inside $B$. At $D$, either segment gives the same internal actions, including a normal force $N=0$.`,
+  },
+  {
+    topic: 'Opposing couples and a point force', method: 'applied-couple', link: 'One-sided limits',
+    prompt: String.raw`The two couples cancel for the whole beam. Do they also cancel on the free body you have selected?`,
+    hint: String.raw`The right segment immediately beyond the 50 kN force at $D$ carries the reaction and the counterclockwise couple at $B$. On its exposed face, the positive shear force $V$ acts upwards and the positive bending moment $M$ acts clockwise.`,
+    check: String.raw`The vertical reaction $B_y=100/3\,\mathrm{kN}$ acts upwards. At $D$, the shear force $V$ decreases by 50 kN and the bending moment $M$ remains continuous. The left segment at $D^+$ includes the 50 kN force and gives the same signed values as the right segment.`,
+  },
+  {
+    topic: 'Partial trapezoidal load', method: 'trapezoidal-cut', link: 'Trapezoidal load',
+    prompt: String.raw`What fraction of the triangular load acts between $A$ and $C$? Where do the two resultants on this segment act?`,
+    hint: String.raw`Over the first 3 m, the rectangular component has an intensity of 0.5 kN/m. The triangular component reaches one third of its full height at $C$. How does its area compare with the area of the full triangle?`,
+    check: String.raw`The retained triangle has one ninth of the full area. Its resultant of 0.5 kN acts 1 m from $C$, and the uniform load contributes 1.5 kN at 1.5 m from $C$. Together they produce a counterclockwise moment of 2.75 kN m about $C$.`,
+  },
+  {
+    topic: 'Floor loads on a girder', method: 'floor-panels', link: 'Load transfer to a girder',
+    prompt: String.raw`Where do the two floor loads act on the girder? How many intervals will you need for the section equations?`,
+    hint: String.raw`The transferred forces act at $x=1\,\mathrm{m}$ and $x=3\,\mathrm{m}$. Beyond the second force, the right segment carries only the support reaction. Which segment would you retain for the last interval?`,
+    check: String.raw`The successive values of the shear force $V$ are $+4.5$, $+0.5$, and $-5.5\,\mathrm{kN}$. The two decreases correspond to the applied forces of 4 and 6 kN. The signed areas sum to zero, giving a bending moment $M=0$ at $B$.`,
+  },
+  {
+    topic: 'Partial loading and a tip couple', method: 'applied-couple', link: 'Moment balance with a couple',
+    prompt: String.raw`Which actions remain on the right segment as the cut approaches the free end? What changes just to the left of the end of the distributed load?`,
+    hint: String.raw`Beyond $x=3\,\mathrm{m}$, the right segment carries the 40 kN tip force and the clockwise couple. For $x<3\,\mathrm{m}$, it also carries the 50 kN force and a uniform load over a length of $3-x$ metres.`,
+    check: String.raw`Just inside the free end, the shear force $V=+40\,\mathrm{kN}$ and the bending moment $M=-100\,\mathrm{kN\,m}$. At $x=3\,\mathrm{m}$, the shear force $V$ decreases from $+90$ to $+40\,\mathrm{kN}$. The bending moment $M=-180\,\mathrm{kN\,m}$ on both sides of this section.`,
+  },
+  {
+    topic: 'Right-fixed cantilever', method: 'right-fixed', link: 'Equilibrium of the free-end segment',
+    prompt: String.raw`Which segment excludes the unknown support reactions when the distance $x$ is measured from the free end $A$?`,
+    hint: String.raw`The left segment carries the 4 kN force and the counterclockwise couple at $A$. At the cut, the load intensity is $q=0.3x\,\mathrm{kN/m}$ for $x$ in metres. The resultant has a lever arm $x/3$.`,
+    check: String.raw`Just inside $A$, the shear force $V=-4\,\mathrm{kN}$ and the bending moment $M=-2\,\mathrm{kN\,m}$. The triangular resultant varies with $x^2$ and its lever arm with $x$. Its contribution to the bending moment $M$ therefore varies with $x^3$. Does differentiating your expression for the bending moment give the shear force $V$?`,
+  },
+];
+---
+<h3 id="tutorial-05">Tutorial 05 · Selection of the free body</h3>
+<p>Use the diagrams on your tutorial sheet. Draw the cut and write the equilibrium equations before opening the check. In Questions 3 to 5, include the normal force <Math tex="N" /> and explain its value.</p>
+<TutorialQuestions number="05" questions={questions} />

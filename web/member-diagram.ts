@@ -1,3 +1,4 @@
+import { courseColors } from './symbols.js';
 /** Render the compiled checker's report. Rational endpoints remain available in the
  * table and receipt; only the SVG drawing is converted to screen coordinates. */
 import { math, measureUnits, numberLatex, quantity, rationalLatex } from './math.js';
@@ -65,10 +66,10 @@ function drawPlot(field: Field, length: number, peak: number, curves: number[][]
         const slope = c1+2*c2+3*c3;
         const controls = [x(a),y(c0),x(a+h/3),y(c0+c1/3),x(b-h/3),y(right-slope/3),x(b),y(right)];
         if (!controls.every(Number.isFinite)) drawable = false;
-        return `<path d="M ${controls.slice(0,2).join(' ')} C ${controls.slice(2).join(' ')}" fill="none" stroke="#087f78" stroke-width="2.5"/>`;
+        return `<path d="M ${controls.slice(0,2).join(' ')} C ${controls.slice(2).join(' ')}" fill="none" stroke="${courseColors.force}" stroke-width="2.5"/>`;
     }).join('');
     if (!drawable) return '<p>The drawing scale exceeds the plotting range. The table gives the checked values.</p>';
-    return `<svg viewBox="0 0 650 188" role="img" aria-label="${field} diagram, positive upward, distance along the member in metres" style="width:100%;max-width:650px"><path d="M52 17V155 M52 88H616" fill="none" stroke="currentColor" opacity=".5"/><text x="8" y="15">${field} (${unit[field]})</text><text x="47" y="177">0</text><text x="612" y="177" text-anchor="end">${length.toPrecision(5)} m</text>${paths}</svg>`;
+    return `<svg viewBox="0 0 650 188" role="img" aria-label="${field} diagram, positive upward, distance along the member in metres" style="width:100%;max-width:650px"><path d="M52 17V155 M52 88H616" fill="none" stroke="${courseColors.muted}"/><text x="8" y="15">${field} (${unit[field]})</text><text x="47" y="177">0</text><text x="612" y="177" text-anchor="end">${length.toPrecision(5)} m</text>${paths}</svg>`;
 }
 export function renderMemberDiagram(bytes: Uint8Array, member: string, label: string, cosine: number): HTMLElement {
     const lines = new TextDecoder('utf-8', {fatal:true}).decode(bytes).split('\n');
