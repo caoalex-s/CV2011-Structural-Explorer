@@ -1,0 +1,83 @@
+---
+import { weekOneCases } from '../../web/week01-workshop';
+import type { WeekOneId } from '../../web/week01-models';
+import { sandboxExamplePath } from '../../web/sandbox-course';
+import CourseProse from './CourseProse.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import WeekOneDrawing from './WeekOneDrawing.astro';
+interface Props { cases: WeekOneId[]; label: string; }
+const { cases, label } = Astro.props;
+const formattedTitle = (title: string) => title.replace(/\b[A-J]\b/g, label => '$' + label + '$');
+const hasExample = Astro.slots.has('example');
+const examples = cases.map(id => weekOneCases.find(item => item.sandbox.id === id)!);
+---
+<div class="week-one-study" data-study>
+  {cases.length > 1 && <nav class="case-picker" aria-label={label} hidden>
+    {hasExample && <a href="#compound-beam">Worked example</a>}
+    {examples.map(item => <a href={'#' + item.sandbox.id}>
+      <CourseProse text={formattedTitle(item.title)} />
+    </a>)}
+  </nav>}
+  {hasExample && <div class="case-content" data-example><slot name="example" /></div>}
+  {examples.map((item, index) => (
+    <div class="case-content" id={item.sandbox.id}>
+      <h3><CourseProse text={formattedTitle(item.title)} /></h3>
+      {hasExample && <slot name="task" />}
+      <p class="case-question"><CourseProse text={item.problem} /></p>
+      <WeekOneDrawing id={cases[index]} title={item.title} />
+      <slot name={item.sandbox.id + '-before'} />
+      <div class="study-actions">
+        <details class="derivation"><summary>Hint</summary><p><CourseProse text={item.sandbox.task} /></p></details>
+        <details class="derivation" data-solution>
+          <summary>Show worked solution</summary>
+          <slot name={item.sandbox.id} />
+          <CourseWorkedSteps steps={item.steps} />
+          <slot name={item.sandbox.id + '-check'} />
+        </details>
+        <a class="button" href={import.meta.env.BASE_URL + sandboxExamplePath(item)}>Open in Sandbox ↗</a>
+      </div>
+      <slot name={item.sandbox.id + '-practice'} />
+    </div>
+  ))}
+</div>
+<style>
+  .week-one-study { margin:1.5rem 0; }
+  .case-content { margin-top:1rem; scroll-margin-top:8rem; }
+  @media print {
+    .case-picker { display:none; }
+    .case-content[hidden] { display:block !important; }
+  }
+</style>
+<script>
+  // Show free motion only while the corresponding solution is open.
+  for (const study of document.querySelectorAll<HTMLElement>('.week-one-study')) {
+    const cases = [...study.querySelectorAll<HTMLElement>('.case-content')];
+    for (const item of cases) {
+      const motion = item.querySelector<SVGGElement>('[data-motion]');
+      if (!motion) continue;
+      const controls = item.querySelector<HTMLElement>('.motion-control')!;
+      const slider = controls.querySelector('input')!;
+      const answer = item.querySelector<HTMLDetailsElement>('[data-solution]')!;
+      const shape = motion.querySelector('polyline')!;
+      const points: {x:number; y:number; dx:number; dy:number}[] = JSON.parse(shape.dataset.points!);
+      function drawMotion() {
+        const scale = slider.valueAsNumber / 100;
+        shape.setAttribute('points', points.map(p => [p.x + scale * p.dx, p.y + scale * p.dy].join(',')).join(' '));
+        for (const node of motion!.querySelectorAll<SVGGElement>('[data-moving-node]')) {
+          const x = Number(node.dataset.x) + scale * Number(node.dataset.dx);
+          const y = Number(node.dataset.y) + scale * Number(node.dataset.dy);
+          node.querySelector('line')!.setAttribute('x2', String(x));
+          node.querySelector('line')!.setAttribute('y2', String(y));
+          node.querySelector('circle')!.setAttribute('cx', String(x));
+          node.querySelector('circle')!.setAttribute('cy', String(y));
+        }
+      }
+      slider.addEventListener('input', drawMotion);
+      answer.addEventListener('toggle', () => {
+        controls.hidden = !answer.open;
+        motion.toggleAttribute('hidden', !answer.open);
+        drawMotion();
+      });
+    }
+  }
+</script>

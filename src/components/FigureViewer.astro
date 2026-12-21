@@ -1,0 +1,53 @@
+<dialog class="figure-viewer" aria-label="Enlarged engineering figure">
+  <form method="dialog">
+    <button type="button" class="figure-zoom" aria-pressed="false">Zoom in</button>
+    <button type="submit" autofocus>Close ×</button>
+  </form>
+  <div class="figure-stage"></div>
+</dialog>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('.figure-viewer');
+  if (viewer) {
+    const stage = viewer.querySelector<HTMLElement>('.figure-stage')!;
+    const zoom = viewer.querySelector<HTMLButtonElement>('.figure-zoom')!;
+    function setZoom(enlarged: boolean) {
+      stage.classList.toggle('zoomed', enlarged);
+      zoom.textContent = enlarged ? 'Fit to width' : 'Zoom in';
+      zoom.setAttribute('aria-pressed', String(enlarged));
+      stage.scrollLeft = 0;
+    }
+    zoom.onclick = () => setZoom(!stage.classList.contains('zoomed'));
+    const figures = document.querySelectorAll<HTMLElement>('.cut-figure:not(:has(.long-beam)):not([data-support-motion]), .girder figure:has(img), .retained-load, .lesson-plot, .addition, .week-four-comparison');
+    for (const figure of figures) {
+      // Some independent problems have the dimensions in the image itself.
+      let caption = figure.querySelector('figcaption');
+      if (!caption) {
+        caption = document.createElement('figcaption');
+        figure.append(caption);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'enlarge';
+      const label = caption.cloneNode(true) as HTMLElement;
+      label.querySelectorAll('.katex-html, annotation').forEach(node => node.remove());
+      button.setAttribute('aria-label', 'Enlarge diagram · ' + (label.textContent.trim() || figure.querySelector('img')?.alt || 'Beam'));
+      button.title = 'Enlarge diagram';
+      button.innerHTML = '<svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>';
+      caption.append(button);
+      button.onclick = () => {
+        // Keep the same interactive plot, including the selected cut and radios.
+        const space = document.createElement('div');
+        space.style.height = figure.offsetHeight + 'px';
+        figure.replaceWith(space);
+        stage.append(figure);
+        setZoom(false);
+        viewer.showModal();
+        viewer.scrollTop = 0;
+        viewer.addEventListener('close', () => {
+          space.replaceWith(figure);
+          button.focus({preventScroll:true});
+        }, {once:true});
+      };
+    }
+  }
+</script>

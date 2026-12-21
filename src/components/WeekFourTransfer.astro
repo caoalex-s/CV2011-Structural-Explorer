@@ -1,37 +1,45 @@
 ---
+import IndependentPractice from './IndependentPractice.astro';
+import IndependentProblem from './IndependentProblem.astro';
 import WeekFourFigure from './WeekFourFigure.astro';
 import BeamBalances from './BeamBalances.astro';
 import Formula from './Math.astro';
 import CourseProse from './CourseProse.astro';
 import { balance, check } from '../../web/beam-equilibrium';
 import { courseColors } from '../../web/symbols';
-import { transferBeams, endActions } from '../../web/beam-transfer';
+import { transferBeams, endActions, pointBeamLowest, pointBeamShape, separateLoads, type TransferInterval } from '../../web/beam-transfer';
 
 const tasks = [
   {
     title: 'Point force',
-    question: 'Find the shear and moment just to either side of $C$. Explain which diagram jumps and which fibres are in tension at $C$.',
+    drawing: 'transfer-point-cut' as const,
+    check: String.raw`The vertical reactions sum to $16\,\mathrm{kN}$. The signed shear areas on the two sides of $C$ should cancel.`,
+    question: 'Find the shear and moment just to either side of $C$. Which diagram jumps? Mark the tension face on a sketch of the deflected beam. For constant $EI$, do the largest bending moment and the largest downward displacement occur at the same section?',
     hint: 'Take moments about one support. As the cut crosses $C$, what happens to the lever arm of the point force?',
     whole: [balance('M_A','8B_y-16(3)','B_y=6'), balance('F_y','A_y+6-16','A_y=10'), check('M_B','16(5)-10(8)')],
     segment: 'Retain the left segment on both sides of $C$. Take moments about the cut in the limit.',
     cuts: [balance('F_y','10-V^-','V^-=10'), balance('F_y','10-16-V^+','V^+=-6'),
       balance('M_C','-10(3)+M^-','M^-=30'), balance('M_C','-10(3)+16(0)+M^+','M^+=30')],
-    reason: String.raw`The point force gives $\Delta V=-16\,\mathrm{kN}$. Its lever arm at $C$ is zero and no couple acts there. The moment is continuous and positive, so the lower fibres are in tension. The shear areas give $10(3)-6(5)=0$, as required by the end moments.`,
-    marks: [0,3,8],
+    reason: String.raw`The point force gives $\Delta V=-16\,\mathrm{kN}$. Its lever arm at $C$ is zero and no couple acts there. The moment is continuous and positive. The lower fibres are in tension. The shear areas give $10(3)-6(5)=0$, as required by the end moments.`,
+    marks: [0,3,8], peak: [3,30],
   },
   {
     title: 'Cantilever',
+    drawing: 'transfer-cantilever-cut' as const,
+    check: String.raw`The moment at the free end vanishes. The moment just inside the wall is $-8\,\mathrm{kN\,m}$.`,
     question: 'Locate the change from hogging to sagging, the greatest positive moment and the greatest moment magnitude. Explain why the three locations differ.',
     hint: 'Work from the free end. Which condition determines zero curvature? Which condition determines a horizontal tangent to the moment diagram?',
-    whole: [],
+    whole: [balance('F_y','A_y+6-4(4)','A_y=10'), balance('M_A','M_A+6(4)-16(2)','M_A=8'), check('M_B','8-10(4)+16(2)')],
     segment: 'Retain the right segment of length $s=4-x$. The downward resultant $4s$ acts at a distance $s/2$ from the cut.',
     cuts: [balance('F_y','V-4s+6','V=4s-6'), balance('M_cut','-M-4s(s/2)+6s','M=2s(3-s)')],
-    reason: String.raw`The interior root $s=3\,\mathrm m$ gives $x=1\,\mathrm m$. There $M$ changes sign and so does the curvature. At $s=1.5\,\mathrm m$, $V=0$ and $M$ peaks at $+4.5\,\mathrm{kN\,m}$, $2.5\,\mathrm m$ from the wall. Comparing with $M(B)=0$ and $M(A)=-8\,\mathrm{kN\,m}$ gives the largest $|M|$ at the wall. Just inside the tip $V=-6\,\mathrm{kN}$ balances the upward force.`,
-    marks: [0,1,2.5,4],
+    reason: String.raw`The interior root $s=3\,\mathrm m$ gives $x=1\,\mathrm m$. The moment and curvature both change sign there. At $s=1.5\,\mathrm m$, $V=0$ and $M$ peaks at $+4.5\,\mathrm{kN\,m}$, $2.5\,\mathrm m$ from the wall. Comparing with $M(B)=0$ and $M(A)=-8\,\mathrm{kN\,m}$ gives the largest $|M|$ at the wall. Just inside the tip $V=-6\,\mathrm{kN}$ balances the upward force.`,
+    marks: [0,1,2.5,4], peak: [2.5,4.5],
   },
   {
     title: 'Part-span loading',
-    question: 'Choose the cut intervals. Derive the shear and moment equations throughout the span and locate the maximum moment. Explain what changes at $C$ and at $D$.',
+    drawing: 'transfer-mixed-cut' as const,
+    check: String.raw`The reactions sum to $24\,\mathrm{kN}$. At $C$ the two loads contribute $16$ and $8\,\mathrm{kN\,m}$ to the bending moment.`,
+    question: 'Sketch the shear and moment diagrams for each load separately. Add the ordinates at common sections. Derive $V(x)$ and $M(x)$ for the combined loading and locate the maximum moment. Explain what changes at $C$ and at $D$.',
     hint: 'At which section does the retained distributed load stop growing? Is there a concentrated force at that section?',
     whole: [balance('M_A','8B_y-16(2)-8(6)','B_y=10'), balance('F_y','A_y+10-16-8','A_y=14'), check('M_B','16(6)+8(2)-14(8)')],
     segment: 'Use left segments on $AC$ and $CD$, then the right segment on $DB$. Measure $x$ from $A$ throughout.',
@@ -39,15 +47,14 @@ const tasks = [
       balance('F_y','14-16-V','V=-2'), balance('M_cut','-14x+16(x-2)+M','M=32-2x'),
       balance('F_y','V+10','V=-10'), balance('M_cut','-M+10(8-x)','M=80-10x')],
     reason: String.raw`The shear changes sign at $x=14/4=3.5\,\mathrm m$. The maximum moment is $14(3.5)-2(3.5)^2=24.5\,\mathrm{kN\,m}$. At $C$ the shear stays at $-2\,\mathrm{kN}$ as its slope changes. At $D$ it drops by $8\,\mathrm{kN}$. The moment is continuous at both sections. Check the last two areas using $M(B)=24-2(2)-10(2)=0$.`,
-    marks: [0,3.5,4,6,8],
+    marks: [0,3.5,4,6,8], peak: [3.5,24.5],
   },
 ];
-const levels = ['Unaided', 'After a hint', 'After the solution', 'Still practising'];
+const items = tasks.map((task, i) => ({ id: transferBeams[i].name, title: task.title }));
 const { member, force, muted } = courseColors;
-function diagrams(index: number) {
-  const segments = transferBeams[index].intervals;
+function diagrams(index: number, segments: readonly TransferInterval[] = transferBeams[index].intervals) {
   const x = (value:number) => 45 + value * 405 / segments[segments.length-1].end;
-  const v = (value:number) => 59 - 3.5 * value;
+  const v = (value:number) => 62 - 2.8 * value;
   const m = (value:number) => 179 - (index === 1 ? 6 : 2) * value;
   let shear = '';
   let moment = '';
@@ -58,74 +65,87 @@ function diagrams(index: number) {
     const control = segment.moment + segment.shear * (limit - start) / 2;
     moment += `M${x(start)} ${m(segment.moment)}Q${x((start+limit)/2)} ${m(control)} ${x(limit)} ${m(end.moment)}`;
   }
-  return { shear, moment, x };
+  return { shear, moment, x, m, v };
 }
+const components = separateLoads.map(load => diagrams(2, load));
+const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).displacementEI;
 ---
-<div id="transfer">
-  <h3>Three new beams</h3>
-  <p>For each beam, draw the free bodies and sketch both diagrams before checking your work. Measure <Formula tex="x" /> from <Formula tex="A" /> in metres. Use <Formula tex={String.raw`\mathrm{kN}`} /> for forces and <Formula tex={String.raw`\mathrm{kN\,m}`} /> for moments. All loads act vertically, so <Formula tex={String.raw`\sum F_x=0`} /> gives <Formula tex="N=0" />.</p>
-  <p class="small">Record separately how you obtained the values and how you explained the diagrams. Your choices last until you reset or reload this page.</p>
+<IndependentPractice items={items}>
+  <p slot="instructions">Sketch the free bodies and both diagrams before using any help. Measure <Formula tex="x" /> from <Formula tex="A" /> in metres. Use <Formula tex={String.raw`\mathrm{kN}`} /> for forces and <Formula tex={String.raw`\mathrm{kN\,m}`} /> for moments.</p>
   {tasks.map((task, index) => {
-    const { shear, moment, x } = diagrams(index);
-    return <article data-transfer>
-      <h4>{index+1} · {task.title}</h4>
+    const { shear, moment, x, m, v } = diagrams(index);
+    const spans = transferBeams[index].intervals;
+    const startShear = spans[0].shear;
+    const endShear = endActions(spans[spans.length - 1]).shear;
+    const [peakStation, peakMoment] = task.peak;
+    return <IndependentProblem items={items} index={index}>
       <WeekFourFigure name={transferBeams[index].name} />
-      <p><CourseProse text={task.question} /></p>
-      <details class="derivation"><summary>Hint</summary><p><CourseProse text={task.hint} /></p></details>
-      <details class="derivation" data-solution>
-        <summary>Worked solution</summary>
-        {task.whole.length > 0 && <BeamBalances rows={task.whole} />}
-        <p><CourseProse text={task.segment} /></p>
-        {index === 2 ? ['0<x<4','4<x<6','6<x<8'].map((interval, i) => (
-          <div><Formula tex={interval} /><BeamBalances rows={task.cuts.slice(2*i, 2*i+2)} /></div>
-        )) : <BeamBalances rows={task.cuts} />}
-        <svg viewBox="0 0 500 262" fill="none" role="img" aria-label={task.title + '. Signed shear and moment diagrams. Positive moment is above the axis.'}>
-          {task.marks.map(value => (
-            <path d={`M${x(value)} 5V233`} stroke={muted} opacity=".65" stroke-dasharray="4 4"/>
-          ))}
-          <path d="M40 59H456 M40 179H456" stroke={muted} stroke-width="1.5"/>
-          <path d={shear} stroke={member} stroke-width="3"/>
-          <path d={moment} stroke={force} stroke-width="3"/>
-          <g fill={member} font-size="17" text-anchor="middle">
-            <text x="17" y="65" font-style="italic">V</text><text x="17" y="185" font-style="italic">M</text>
-            {task.marks.map(value => <text x={x(value)} y="251">{value}</text>)}
-            <text x="478" y="251" font-style="italic">x</text>
-          </g>
-        </svg>
-        <p><CourseProse text={task.reason} /></p>
-      </details>
-      {['Calculation','Explanation'].map(label => (
-        <fieldset><legend>{label}</legend>
-          {levels.map(level => <button type="button" aria-pressed="false">{level}</button>)}
-        </fieldset>
-      ))}
-    </article>;
+      <p class="case-question"><CourseProse text={task.question} /></p>
+      <div class="study-actions">
+        <details class="derivation"><summary>Hint</summary><p><CourseProse text={task.hint} /></p></details>
+        <details class="derivation"><summary>Free body</summary><WeekFourFigure name={task.drawing} /></details>
+        <details class="derivation"><summary>Check</summary><p><CourseProse text={task.check} /></p></details>
+        <details class="derivation" data-solution>
+          <summary>Worked solution</summary>
+          <h4>Support reactions</h4>
+          <p>The applied forces act vertically. Horizontal equilibrium of the complete beam gives <Formula tex={String.raw`\sum F_x=0\colon\ A_x=0`} />. At a cut, <Formula tex={String.raw`\sum F_x=0`} /> then gives <Formula tex="N=0" />.</p>
+          <BeamBalances rows={task.whole} />
+          {index === 1 && <p>The wall supplies a counterclockwise couple. The internal couple on the right segment just inside the wall also acts counterclockwise. The positive direction on this face is clockwise, giving <Formula tex={String.raw`M(0^+)=-8\,\mathrm{kN\,m}`} />.</p>}
+          <h4>Section equilibrium</h4>
+          <p><CourseProse text={task.segment} /></p>
+          <WeekFourFigure name={task.drawing} />
+          {index === 2 ? ['0<x<4','4<x<6','6<x<8'].map((interval, i) => (
+            <div><Formula tex={interval} /><BeamBalances rows={task.cuts.slice(2*i, 2*i+2)} /></div>
+          )) : <BeamBalances rows={task.cuts} />}
+          {index === 2 && <>
+            <h4>Superposition</h4>
+            <p>Take moments about the roller for each load separately. Write <Formula tex="A_{y,q}" /> for the reaction due to the distributed load and <Formula tex="A_{y,P}" /> for the reaction due to the point force.</p>
+            <BeamBalances rows={[
+              balance('M_B','16(6)-8A_{y,q}',String.raw`A_{y,q}=12\,\mathrm{kN}`),
+              balance('M_B','8(2)-8A_{y,P}',String.raw`A_{y,P}=2\,\mathrm{kN}`),
+            ]} />
+            <p>At <Formula tex={String.raw`x=3.5\,\mathrm m`} /> the two shear forces cancel.</p>
+            <Formula tex={String.raw`V=(12-4(3.5))+2=0.`} display />
+            <Formula tex={String.raw`M_q=12(3.5)-2(3.5)^2=17.5\,\mathrm{kN\,m},`} display />
+            <Formula tex={String.raw`M_P=2(3.5)=7\,\mathrm{kN\,m},`} display />
+            <Formula tex={String.raw`M=17.5+7=24.5\,\mathrm{kN\,m}.`} display />
+          </>}
+          <figure class="cut-figure signed-plots">
+            <svg viewBox={index === 0 ? '0 0 500 368' : '0 0 500 265'} fill="none" role="img" aria-label={task.title + '. Signed shear and moment diagrams. Positive moment is above the axis.'}>
+              {task.marks.map(value => (
+                <path d={'M' + x(value) + ' 5V' + (index === 0 ? 330 : 233)} stroke={muted} opacity=".65" stroke-dasharray="4 4"/>
+              ))}
+              <path d="M40 62H456 M40 179H456" stroke={muted} stroke-width="1.5"/>
+              {index === 2 && components.map((part,i) => (
+                <path d={part.shear + ' ' + part.moment} stroke={i ? member : force} stroke-width="2.2" stroke-dasharray={i ? '3 4' : '9 5'} />
+              ))}
+              <path d={shear} stroke={member} stroke-width="3"/>
+              <path d={moment} stroke={force} stroke-width="3"/>
+              <g fill={member} font-size="17" text-anchor="middle">
+                <text x="50" y={v(startShear)-7} text-anchor="start">+{startShear}</text>
+                <text x="446" y={v(endShear)+18} text-anchor="end">{endShear}</text>
+                <text x={x(peakStation)} y={m(peakMoment)-10}>+{peakMoment}</text>
+                {index === 1 && <text x="59" y="236" text-anchor="start">−8</text>}
+                <text x="17" y="67" font-style="italic">V</text><text x="17" y="185" font-style="italic">M</text>
+                {task.marks.map(value => <text x={x(value)} y={index === 0 ? 352 : 251}>{value}</text>)}
+                <text x="478" y={index === 0 ? 352 : 251} font-style="italic">x</text>
+              </g>
+              <circle cx={x(peakStation)} cy={m(peakMoment)} r="4.5" fill={courseColors.reaction} />
+              {index === 0 && <>
+                <path d="M45 268H450" stroke={muted} />
+                <text x="13" y="273" font-style="italic" font-size="18" fill={member}>v</text>
+                <polyline points={Array.from({ length: 161 }, (_, i) => x(i/20) + ',' + deflection(i/20)).join(' ')} stroke={member} stroke-width="3" />
+                <path d={'M' + x(pointBeamLowest) + ' 268V' + deflection(pointBeamLowest)} stroke={force} stroke-dasharray="4 3" />
+                <path d={'M' + (x(pointBeamLowest)-45) + ' ' + deflection(pointBeamLowest) + 'h90'} stroke={force} stroke-width="2"/>
+                <circle cx={x(pointBeamLowest)} cy={deflection(pointBeamLowest)} r="5" fill={courseColors.reaction} />
+              </>}
+            </svg>
+            <figcaption><Formula tex={String.raw`V\ (\mathrm{kN}),\ M\ (\mathrm{kN\,m}),\ x\ (\mathrm{m})`} />.<br />{index === 0 ? 'Maximum moment and maximum downward displacement. Deflection is exaggerated.' : index === 1 ? 'Shear force and bending moment.' : 'Uniform load (dashes), point force (dots) and combined loading (solid).'}</figcaption>
+          </figure>
+          <p><CourseProse text={task.reason} /></p>
+          {index === 0 && <p>The shear changes sign at <Formula tex="C" />, where the bending moment reaches <Formula tex={String.raw`30\,\mathrm{kN\,m}`} />. The beam still slopes downwards at <Formula tex="C" />. The lowest point lies farther to the right, where the tangent is horizontal and <Formula tex={String.raw`\theta=0`} />.</p>}
+        </details>
+      </div>
+    </IndependentProblem>;
   })}
-  <button type="button" data-clear>Reset self-checks</button>
-</div>
-<style>
-  #transfer { scroll-margin-top:6rem; }
-  [data-transfer] { margin-block:1rem 2rem; padding-top:.5rem; border-top:1px solid var(--line); }
-  [data-transfer] svg { display:block; width:min(100%,32rem); margin:auto; }
-  @container chapter (min-width:39rem) {
-    fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; }
-    legend { float:left; width:7rem; }
-  }
-  fieldset { border:none; margin:.9rem 0; padding:0; min-width:0; }
-  legend { font:600 .95rem var(--font-ui); padding:0; }
-  button { background:var(--surface); border:1px solid var(--line); border-radius:.25rem; padding:.45rem .6rem; margin:.35rem .25rem 0 0; font:500 .9rem var(--font-ui); color:var(--accent); }
-  button:hover { border-color:var(--accent); }
-  button[aria-pressed=true] { background:var(--accent); color:var(--surface); }
-  @media print { fieldset, button { display:none; } }
-</style>
-<script>
-  for (const group of document.querySelectorAll('#transfer fieldset')) {
-    const choices = group.querySelectorAll('button');
-    choices.forEach(button => button.onclick = () => {
-      choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
-    });
-  }
-  document.querySelector('#transfer [data-clear]')!.addEventListener('click', () => {
-    document.querySelectorAll('#transfer fieldset button').forEach(button => button.setAttribute('aria-pressed','false'));
-  });
-</script>
+</IndependentPractice>

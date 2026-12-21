@@ -1,0 +1,29 @@
+---
+interface Props { items: { id: string; title: string }[]; }
+const { items } = Astro.props;
+---
+<div id="transfer" data-study>
+  <h3>Independent problems</h3>
+  <slot name="instructions" />
+  <nav class="case-picker" aria-label="Independent problems" hidden>
+    {items.map(item => <a href={'#' + item.id}>{item.title}</a>)}
+  </nav>
+  <slot />
+</div>
+<style>
+  #transfer { margin-bottom:2rem; }
+  #transfer :global(.case-question) { font-weight:400; }
+  @container chapter (max-width:30rem) {
+    #transfer :global(.study-toolbar) { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+    #transfer :global(.study-toolbar button) { padding:.55rem .25rem; font-size:.92rem; }
+  }
+  @media screen {
+    #transfer .case-picker:not([hidden]) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+    #transfer .case-picker a { display:grid; align-items:center; text-align:center; text-wrap:balance; }
+    #transfer .case-picker:not([hidden]) ~ :global(article) > :global(h4) { position:absolute; clip-path:inset(50%); }
+  }
+  @media print {
+    #transfer .case-picker { display:none; }
+    #transfer :global(.case-content[hidden]) { display:block !important; }
+  }
+</style>

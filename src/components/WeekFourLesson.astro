@@ -1,10 +1,12 @@
 ---
+import FigureViewer from './FigureViewer.astro';
 import BeamBalances from './BeamBalances.astro';
 import {
   balance, check, midspanReactions, offsetReactions, uniformReactions,
   mixedReactions, mixedFirstCut, mixedSecondCut, combinedTipCut,
 } from '../../web/beam-equilibrium';
-import { rollerExample as originalOverhang } from '../../web/week04-workshop';
+import WeekOneDrawing from './WeekOneDrawing.astro';
+import { weekOneCases } from '../../web/week01-workshop';
 import WeekFourAddition from './WeekFourAddition.astro';
 import WeekFourStudy from './WeekFourStudy.astro';
 import WeekFourExample from './WeekFourExample.astro';
@@ -27,6 +29,7 @@ import { week04Workshop as workshop, superpositionPractice, optionalPractice, th
 interface Props { title: string; legacyBeamExample: WorkedExample; }
 const { title, legacyBeamExample } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const originalOverhang = weekOneCases.find(item => item.sandbox.id === 'week01-overhang')!;
 const comparisons = [...superpositionPractice, ...optionalPractice];
 const comparison = (name: string) => comparisons.find(item => item.sandbox.id === 'week04-' + name)!;
 const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
@@ -46,6 +49,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
   ['mixed-load', 'Part-span loading'],
   ['independent-practice', 'Independent practice'],
 ]}>
+  <Fragment slot="intro">How do the loads determine the shear force and bending moment along a beam? <a href="#transfer">Independent problems</a></Fragment>
   <section class="lesson-section" id="internal-actions">
     <p class="eyebrow">Section 4.1</p>
     <h2>Internal actions</h2>
@@ -116,7 +120,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <WeekFourPlot beam={workshop.midspan} description="Midspan load" />
     <details class="derivation">
       <summary>Moment at a roller</summary>
-      <p>The internal hinge permits relative rotation and transmits no bending moment. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the beam continues across the roller at <Math tex={String.raw`B`} />. Although the roller supplies no reaction moment, the load on the overhang produces a bending moment <Math tex={String.raw`M`} /> in the beam at <Math tex={String.raw`B`} />. Try the same check on <a href="#roller-moment">the overhanging beam</a>.</p>
+      <p>The <a href={base + 'learn/week-1/#compound-beam'}>internal hinge in Week 01</a> permits relative rotation and transmits no bending moment. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the beam continues across the roller at <Math tex={String.raw`B`} />. Although the roller supplies no reaction moment, the load on the overhang produces a bending moment <Math tex={String.raw`M`} /> in the beam at <Math tex={String.raw`B`} />. Try the same check on <a href="#roller-moment">the overhanging beam from Week 01</a>.</p>
     </details>
     <WeekFourReading topic="internal-actions" />
   </section>
@@ -161,7 +165,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     </div>
     <h3>Off-centre load</h3>
     <WeekFourFigure name="off-centre" />
-    <p>Replace the pin and roller by their reactions. Determine both vertical reactions for the <Math tex={String.raw`12\,\mathrm{kN}`} /> force and check your result by taking moments about the other support. Which reaction has the same value as in the midspan example?</p>
+    <p>Draw the free body of the <a href={base + 'learn/week-1/#week01-reactions'}>girder from Week 01</a>. Determine both vertical reactions for the <Math tex={String.raw`12\,\mathrm{kN}`} /> force and check your result by taking moments about the other support. Which reaction has the same value as in the midspan example?</p>
     <p class="think"><strong>Try both cuts</strong>Draw the left segment for a cut on each side of <Math tex="C" />. Mark the lever arms and write both equilibrium equations for each segment. Sketch the diagrams with signed values at both supports and on each side of the load. At which section is the tangent horizontal?</p>
     <details class="derivation">
       <summary>Reaction check</summary>
@@ -232,7 +236,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <h2>Distributed loads</h2>
     <p class="lead">How much of a distributed load belongs on the free body?</p>
     <WeekFourFigure name="uniform-beam" />
-    <p>Compare the pin and roller with a fixed support at one end and a free end at the other. Which end can rotate? Which end can move vertically?</p>
+    <p>Which movements does the fixed end prevent? Sketch the part to the right of a cut. As the cut moves towards the free end, what happens to the <a href={base + 'learn/week-1/#load-resultants'}>resultant of the retained load</a>?</p>
     <p>A <Math tex={String.raw`3\,\mathrm{m}`} /> cantilever carries a uniform downward load of intensity <Math tex={String.raw`q=6\,\mathrm{kN/m}`} />. The area of the load diagram gives a resultant of <Math tex={String.raw`18\,\mathrm{kN}`} /> acting <Math tex={String.raw`1.5\,\mathrm{m}`} /> from the fixed end <Math tex={String.raw`A`} />. Take the reaction moment <Math tex="M_A" /> as counterclockwise. It enters the moment sum about either end.</p>
     <BeamBalances rows={uniformReactions} />
     <p>At the fixed end <Math tex={String.raw`A`} />, the deflection <Math tex={String.raw`v`} /> and rotation <Math tex={String.raw`\theta`} /> are both zero. On a sketch of the deflected beam, mark where the magnitudes of the curvature <Math tex={String.raw`|\kappa|`} /> and deflection <Math tex={String.raw`|v|`} /> are greatest. For a cut at a distance <Math tex={String.raw`x`} /> from <Math tex={String.raw`A`} />, what length of the load acts on the segment containing the free end <Math tex={String.raw`B`} />?</p>
@@ -494,16 +498,16 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
   <section class="lesson-section" id="independent-practice">
     <p class="eyebrow">Section 4.9</p>
     <h2>Independent practice</h2>
-    <p>Mark the loads, reactions and internal actions on your free body. Which moment centre eliminates the most unknowns? After the eight questions, try <a href="#transfer">three new beams</a> without help.</p>
+    <p>Choose a free body and mark the actions at the cut. Work through the <a href="#cut-practice">eight questions</a> or try the <a href="#transfer">three independent problems</a> without help.</p>
+    <WeekFourPractice />
+    <WeekFourTransfer />
+    <h3>Further examples</h3>
     <details class="derivation" id="roller-moment">
       <summary>Moment at a roller</summary>
       <p>The beam has a pin at <Math tex="A" /> and a roller at <Math tex="B" />. Downward forces of <Math tex={String.raw`8\,\mathrm{kN}`} /> and <Math tex={String.raw`4\,\mathrm{kN}`} /> act at <Math tex="D" /> and the free end <Math tex="C" />, respectively. The distances <Math tex="AD" />, <Math tex="DB" />, and <Math tex="BC" /> are each <Math tex={String.raw`3\,\mathrm{m}`} />. Determine the shear force immediately on either side of <Math tex="B" /> and the bending moment at <Math tex="B" />. Which face of the beam is in compression there?</p>
-      <figure class="cut-figure">
-        <img src={base + 'course/week01-overhang.svg'} alt="Beam supported at A and B with 8 kN at D and 4 kN at the free end C." />
-        <figcaption>Pin at <Math tex="A" /> and roller at <Math tex="B" />.</figcaption>
-      </figure>
+      <WeekOneDrawing id="week01-overhang" title="Beam with a 3 m overhang and a 4 kN tip load">Pin at <Math tex="A" />, roller at <Math tex="B" />.</WeekOneDrawing>
       <details class="derivation"><summary>Hint</summary>
-        <p>Take moments about the pin to find the roller reaction. For the bending moment, choose the segment with fewer forces. What moment does the tip load produce about <Math tex="B" />?</p>
+        <p>Recover the reactions from <a href={base + 'learn/week-1/#week01-overhang'}>Week 01</a>. For the bending moment, choose the segment with fewer forces. What moment does the tip load produce about <Math tex="B" />?</p>
       </details>
       <details class="derivation"><summary>Section equilibrium</summary>
         <p>The tip force acts <Math tex={String.raw`9\,\mathrm{m}`} /> from <Math tex="A" /> and <Math tex={String.raw`3\,\mathrm{m}`} /> to the right of <Math tex="B" />. Its moment about either support is clockwise.</p>
@@ -523,12 +527,11 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
           balance('M_B', '-M(B^+)-4(3)', String.raw`M(B^+)=-12\,\mathrm{kN\,m}`),
           balance('M_B', 'M(B^-)-2(6)+8(3)', String.raw`M(B^-)=-12\,\mathrm{kN\,m}`),
         ]} />
-        <p>The roller exerts no couple. The beam continues over it and transmits a bending moment through the section. The beam hogs at <Math tex="B" />, placing the lower fibres in compression. An internal hinge would release this moment and allow the loaded overhang to rotate.</p>
+        <p>The roller exerts no couple. The beam continues over it and transmits a bending moment through the section. The beam hogs at <Math tex="B" />, placing the lower fibres in compression. An <a href={base + 'learn/week-1/#compound-beam'}>internal hinge</a> would release this moment and allow the loaded overhang to rotate.</p>
         <p>In the Sandbox, compare the end of <Math tex="DB" /> with the start of <Math tex="BC" />. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the same tip force acts on a shorter overhang. Predict how the bending moment above the roller changes.</p>
-        <a class="button" href={sandbox(originalOverhang)}>Open the overhanging beam in Sandbox</a>
+        <a class="button" href={sandbox(originalOverhang)}>Open the Week 01 beam in Sandbox</a>
       </details>
     </details>
-    <WeekFourPractice />
     <div id="example-2">
       <details class="derivation">
         <summary>One-sided limits</summary>
@@ -539,16 +542,9 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
         <div class="actions"><a class="button" href={sandbox(legacyBeamExample)}>Open the extra practice beam</a></div>
       </details>
     </div>
-    <WeekFourTransfer />
     <WeekFourReading topic="independent-practice" />
   </section>
-  <dialog class="figure-viewer" aria-label="Enlarged engineering figure">
-    <form method="dialog">
-      <button type="button" class="figure-zoom" aria-pressed="false">Zoom in</button>
-      <button type="submit" autofocus>Close ×</button>
-    </form>
-    <div class="figure-stage"></div>
-  </dialog>
+  <FigureViewer />
 </ChapterWeek>
 
 <script>
@@ -580,45 +576,6 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
         other.dispatchEvent(new Event('input'));
       }
     });
-  }
-  const viewer = document.querySelector<HTMLDialogElement>('.figure-viewer');
-  if (viewer) {
-    const stage = viewer.querySelector<HTMLElement>('.figure-stage')!;
-    const zoom = viewer.querySelector<HTMLButtonElement>('.figure-zoom')!;
-    function setZoom(enlarged: boolean) {
-      stage.classList.toggle('zoomed', enlarged);
-      zoom.textContent = enlarged ? 'Fit to width' : 'Zoom in';
-      zoom.setAttribute('aria-pressed', String(enlarged));
-      stage.scrollLeft = 0;
-    }
-    zoom.onclick = () => setZoom(!stage.classList.contains('zoomed'));
-    const figures = document.querySelectorAll<HTMLElement>('.cut-figure, .retained-load, .lesson-plot, .addition, .week-four-comparison');
-    for (const figure of figures) {
-      const caption = figure.querySelector('figcaption')!;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'enlarge';
-      const label = caption.cloneNode(true) as HTMLElement;
-      label.querySelectorAll('.katex-html, annotation').forEach(node => node.remove());
-      button.setAttribute('aria-label', 'Enlarge diagram · ' + label.textContent.trim());
-      button.title = 'Enlarge diagram';
-      button.innerHTML = '<svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>';
-      caption.append(button);
-      button.onclick = () => {
-        // Keep the same interactive plot, including the selected cut and radios.
-        const space = document.createElement('div');
-        space.style.height = figure.offsetHeight + 'px';
-        figure.replaceWith(space);
-        stage.append(figure);
-        setZoom(false);
-        viewer.showModal();
-        viewer.scrollTop = 0;
-        viewer.addEventListener('close', () => {
-          space.replaceWith(figure);
-          button.focus({preventScroll:true});
-        }, {once:true});
-      };
-    }
   }
 </script>
 <style>

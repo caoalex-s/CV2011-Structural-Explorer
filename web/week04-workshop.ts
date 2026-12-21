@@ -447,19 +447,3 @@ export const optionalPractice: WorkshopCase[] = [
 export const week04WorkshopCases: WorkshopCase[] = [
     ...Object.values(week04Workshop), ...Object.values(beamExamples), threeLoads, ...superpositionPractice, ...optionalPractice,
 ];
-
-// The same overhanging beam is revisited for the two limits at the roller.
-export const rollerExample: WorkedExample = {
-    title: 'Moment at a roller',
-    sandbox: { id: 'week01-overhang', anchor: 'roller-moment',
-        task: 'Compare the end of $DB$ with the start of $BC$. Does the bending moment change at the roller?' },
-    problem: String.raw`The pin at $A$ and roller at $B$ are $6\,\mathrm m$ apart. Downward forces of $8$ and $4\,\mathrm{kN}$ act at $D$ and $C$, respectively $3$ and $9\,\mathrm m$ from $A$.`,
-    steps: [
-        { title: 'Reactions', text: 'Take moments about the pin. Use the roller as the moment centre for the check.',
-            balances: [balance('F_x','A_x'), balance('M_A','6B_y-8(3)-4(9)','B_y=10'),
-                balance('F_y','A_y+10-8-4','A_y=2'), check('M_B','8(3)-2(6)-4(3)')] },
-        { title: 'Roller section', text: String.raw`The shear increases by $10\,\mathrm{kN}$. The moment remains continuous. Retain the overhang to calculate the moment.`,
-            balances: [balance('F_y','2-8-V^-','V^-=-6'), balance('F_y','2-8+10-V^+','V^+=4'),
-                balance('M_B','-M(B)-4(3)',String.raw`M(B)=-12\,\mathrm{kN\,m}`)] },
-    ],
-};

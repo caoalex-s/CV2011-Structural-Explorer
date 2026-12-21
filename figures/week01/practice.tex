@@ -1,0 +1,183 @@
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{beamview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+
+% Each page is exported to public/week01 under the name in its comment.
+\newcommand{\metres}[3]{\SAHorizontalDimension{#1}{#2}{-1.4}{$#3\,\mathrm m$}}
+\newcommand{\EndLabels}{\SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}}
+\newcommand{\loadat}[2]{\SAPointLoadDown{#1}{$#2\,\mathrm{kN}$}}
+\newcommand{\triangular}[1]{%
+  \draw[cvteal] (A)--($(#1)+(0,1.6)$);
+  \foreach \i in {2,...,10}
+    \draw[cvarrow] ($(A)!\i/10!(#1)+(0,.16*\i)$)--($(A)!\i/10!(#1)+(0,.07)$);}
+\begin{document}
+% resultant
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{6}{0}\beam{2}{A}{B}\EndLabels
+  % Leave the midspan cut clear of the distributed-load arrows.
+  \draw[cvteal] (A)--(6,1.6);
+  \foreach \i in {2,...,9}
+    \draw[cvarrow] ({6*\i/9},{1.6*\i/9})--({6*\i/9},.07);
+  \node[cvlabel,text=cvteal,above] at (6,1.6) {$6\,\mathrm{kN/m}$};
+  \draw[cvundeformed] (3,-.6)--(3,1.9);
+  \metres{A}{B}{3}
+  \begin{scope}[yshift=-3.8cm]
+    \draw[cvundeformed] (3,-.6)--(3,1.9);
+    \point{A}{0}{0}\point{P}{4}{0}\point{B}{6}{0}\beam{2}{A}{B}\EndLabels
+    \loadat{P}{9}\metres{A}{P}{2}\metres{P}{B}{1}
+  \end{scope}
+\end{beamview}
+% contact-5, contact-6, contact-8. Show the required force for assumed contact.
+\newcommand{\contact}[2]{%
+  \begin{beamview}
+    \path[use as bounding box] (-1.3,-2) rectangle (7.6,2);
+    \point{E}{0}{0}\point{F}{2}{0}\point{R}{3}{0}\point{G}{6}{0}
+    \beam{2}{E}{G}
+    \SAPointLabel[left]{E}{$E$}\SAPointLabel[above left]{F}{$F$}\SAPointLabel[right]{G}{$G$}
+    \loadat{E}{#1}\loadat{R}{6}
+    \SAReactionUpCompact[left]{F}{$F_y$}
+    \ifnum#2=5 \SAReactionUpCompact[right]{G}{$G_y$}\fi
+    \ifnum#2=6 \node[cvlabel,above] at (G) {$G_y=0$};\fi
+    \ifnum#2=8 \draw[cvreact] (6,1.05)--(6,.08) node[midway,right,cvlabel] {$|G_y|$};\fi
+    \metres{E}{F}{1}\metres{F}{R}{0.5}\metres{R}{G}{1.5}
+  \end{beamview}}
+\contact{2.5}{5}
+\contact{3}{6}
+\contact{4}{8}
+% independent
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2}{0}\point{B}{4}{0}\point{H}{6}{0}\point{Q}{8}{0}\point{C}{10}{0}
+  \beam{2}{A}{H}\beam{2}{H}{C}
+  \support{1}{A}\support{2}{B}\support{2}{C}\SAHinge{H}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[above]{H}{$H$}\SAPointLabel[above]{C}{$C$}
+  \loadat{P}{12}\loadat{Q}{8}
+  \metres{A}{P}{2}\metres{P}{B}{2}\metres{B}{H}{2}\metres{H}{Q}{2}\metres{Q}{C}{2}
+\end{beamview}
+% independent-parts
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2}{0}\point{B}{4}{0}\point{H}{6}{0}
+  \beam{2}{A}{H}\loadat{P}{12}
+  \SAReactionUpCompact[left]{A}{$A_y$}\SAReactionRightCompact[above]{A}{$A_x$}
+  \SAReactionUpCompact[right]{B}{$B_y$}
+  \draw[cvinternalforce] (6,1.05)--(6,.08) node[midway,right,cvlabel] {$H_y$};
+  \draw[cvinternalforce] (5.92,0)--(5,0) node[midway,below,cvlabel] {$H_x$};
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{B}{$B$}\SAPointLabel[right]{H}{$H$}
+  \metres{A}{P}{2}\metres{P}{B}{2}\metres{B}{H}{2}
+  \begin{scope}[yshift=-4cm]
+    \point{H}{0}{0}\point{Q}{2}{0}\point{C}{4}{0}
+    \beam{2}{H}{C}\loadat{Q}{8}
+    \draw[cvinternalforce] (0,-1.05)--(0,-.08) node[midway,left,cvlabel] {$H_y$};
+    \draw[cvinternalforce] (.08,0)--(1,0) node[midway,above,cvlabel] {$H_x$};
+    \SAReactionUpCompact[right]{C}{$C_y$}
+    \SAPointLabel[left]{H}{$H$}\SAPointLabel[right]{C}{$C$}
+    \metres{H}{Q}{2}\metres{Q}{C}{2}
+  \end{scope}
+\end{beamview}
+
+% practice-1
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{3}{0}\point{Q}{6}{0}\point{B}{7.5}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}\SAPointLabel[left]{A}{$A$}\SAPointLabel[above left]{B}{$B$}
+  \loadat{P}{20}\loadat{Q}{20}
+  \draw[cvarrow] (8.25,1.8)--(7.54,.096);
+  \node[cvlabel,text=cvteal,above] at (8.25,1.8) {$26\,\mathrm{kN}$};
+  \draw[cvnavy,thin] (8.25,1.8)--(8.25,0) node[midway,right,cvlabel] {$12$} --(7.5,0) node[midway,below right,cvlabel] {$5$};
+  \metres{A}{P}{6}\metres{P}{Q}{6}\metres{Q}{B}{3}
+\end{beamview}
+% practice-2
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{8}{0}\point{P}{4}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}[60]
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[below left]{B}{$B$}
+  \draw[cvteal] (0,1)--(4,2)--(8,1);
+  \foreach \x in {0,.5,...,8} \draw[cvarrow] (\x,{2-abs(\x-4)/4})--(\x,.08);
+  \foreach \x in {0,8} \node[cvlabel,above,text=cvteal] at (\x,1) {$25\,\mathrm{kN/m}$};
+  \node[cvlabel,above,text=cvteal] at (4,2) {$50\,\mathrm{kN/m}$};
+  \draw[cvappliedmoment] (4.55,-.1) arc (-10:-170:.56);
+  \node[cvlabel,below,text=cvteal] at (4,-.55) {$810\,\mathrm{kN\,m}$};
+  \metres{A}{P}{3.6}\metres{P}{B}{3.6}
+\end{beamview}
+% practice-3
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{6}{2.5}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}[22.62]\SAPointLabel[left]{A}{$A$}\SAPointLabel[above right]{B}{$B$}
+  \begin{scope}[rotate=22.62]
+    \draw[cvteal] (0,.7)--(6.5,2.1);
+    \foreach \i in {0,...,12} \draw[cvarrow] ({6.5*\i/12},{.7+1.4*\i/12})--({6.5*\i/12},.08);
+    \node[cvlabel,text=cvteal,above] at (-.5,1.1) {$10\,\mathrm{kN/m}$};
+    \node[cvlabel,text=cvteal,above] at (6.5,2.1) {$30\,\mathrm{kN/m}$};
+  \end{scope}
+  \point{X}{6}{0}\metres{A}{X}{6}\SAVerticalDimension{X}{B}{7.4}{$2.5\,\mathrm m$}
+\end{beamview}
+% practice-4
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{4.8}{0}\point{B}{8.4}{0}
+  \beam{2}{A}{C}\beam{2}{C}{B}\support{2}{A}\support{3}{B}[90]
+  \triangular{C}\node[cvlabel,text=cvteal,above] at (4.8,1.6) {$4\,\mathrm{kN/m}$};
+  \draw[cvteal] (4.8,1.6)--(B);
+  \foreach \i in {1,...,7} \draw[cvarrow] ({4.8+.45*\i},{1.6-.2*\i})--({4.8+.45*\i},.07);
+  \SAHinge{C}\SAPointLabel[left]{A}{$A$}\SAPointLabel[below]{C}{$C$}\node[cvlabel] at (8,.6) {$B$};
+  \metres{A}{C}{6}\metres{C}{B}{4.5}
+\end{beamview}
+% practice-5
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{3.6}{0}\point{C}{0}{4.2}\point{D}{3.6}{4.2}\point{P}{1.8}{4.2}
+  \beam{2}{A}{C}\beam{2}{C}{D}\beam{2}{D}{B}\support{2}{A}\support{1}{B}
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[left]{B}{$B$}
+  \loadat{P}{90}
+  \draw[cvteal] (4.6,0)--(4.6,4.2) node[midway,right,cvlabel,text=cvteal] {$12\,\mathrm{kN/m}$};
+  \foreach \i in {0,...,8} \draw[cvarrow] (4.6,.525*\i)--(3.68,.525*\i);
+  \metres{A}{B}{6}\SAVerticalDimension{A}{C}{-1}{$7\,\mathrm m$}
+\end{beamview}
+% practice-6
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2.5}{0}\point{B}{5}{0}\point{D}{5}{-2.5}\point{C}{2.5}{-2.5}
+  \beam{2}{A}{B}\beam{2}{B}{D}\beam{2}{D}{C}
+  \support{1}{A}\support{1}{C}\SAHinge{B}\EndLabels\SAPointLabel[left]{C}{$C$}
+  \SAPointLoadDown{P}{$600\,\mathrm N$}
+  \metres{A}{P}{2}\metres{P}{B}{2}\SAVerticalDimension{D}{B}{6.2}{$2\,\mathrm m$}
+\end{beamview}
+% practice-7
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{0}{3.6}\point{C}{5.4}{3.6}\point{D}{5.4}{0}
+  \beam{2}{A}{B}\beam{2}{B}{C}\beam{2}{C}{D}
+  \support{3}{A}\support{1}{D}
+  \draw[cvteal] (-1,0)--(-1,3.6) node[midway,left,cvlabel,text=cvteal] {$w$};
+  \foreach \i in {0,...,6} \draw[cvarrow] (-1,.6*\i)--(-.08,.6*\i);
+  \draw[cvteal] (0,4.6)--(5.4,4.6) node[midway,above,cvlabel,text=cvteal] {$w$};
+  \foreach \i in {0,...,9} \draw[cvarrow] (.6*\i,4.6)--(.6*\i,3.68);
+  \SAHinge{B}\SAHinge{C}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[below right]{B}{$B$}
+  \SAPointLabel[below left]{C}{$C$}\SAPointLabel[left]{D}{$D$}
+  \SAHorizontalDimension{A}{D}{-1.3}{$1.5L$}\SAVerticalDimension{D}{C}{6.5}{$L$}
+\end{beamview}
+% practice-8
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{4}{0}\point{D}{6}{0}\point{B}{6}{2.667}
+  \beam{2}{A}{D}\beam{2}{D}{B}\support{1}{A}
+  % A narrow slider keeps the bearing surface clear of the vertical member.
+  {\renewcommand{\supportLength}{4.4mm}\renewcommand{\supportBasicLength}{6mm}%
+   \renewcommand{\supportHeight}{5.4mm}\support{2}{B}[36.87]}
+  \draw[thin,cvnavy] (3.45,1.32)--(4.65,1.32) node[midway,below,cvlabel] {$4$} --(4.65,2.22) node[midway,right,cvlabel] {$3$} --cycle;
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[above left]{B}{$B$}
+  \draw[cvteal] (0,.94)--(4,.94);
+  \foreach \i in {0,...,8} \draw[cvarrow] (.5*\i,.94)--(.5*\i,.07);
+  \node[above,cvlabel,text=cvteal] at (1.5,.94) {$10\,\mathrm{kN/m}$};
+  \metres{A}{P}{3}\metres{P}{D}{1.5}
+  \SAVerticalDimension{D}{B}{7.8}{$2\,\mathrm m$}
+\end{beamview}
+\end{document}

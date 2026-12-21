@@ -3,14 +3,17 @@ import { readPlace, savePlace } from '../../web/reading-place.js';
 const article = document.querySelector<HTMLElement>('.unit-content')!;
 const week = Number(article.closest<HTMLElement>('[data-week]')!.dataset.week);
 const sections = [...article.querySelectorAll<HTMLElement>('.lesson-section')];
-const controls = 'input[type="range"], input[name="plot-side"]';
+const controls = 'input[type="range"], input[name="plot-side"], input[name="beam-action"]';
 
 function currentPlace() {
     const target = document.getElementById(location.hash.slice(1));
     const section = sections.find(item => item.contains(target)) ?? sections.find(item => !item.hidden)!;
     // Re-entering a study from the chapter menu retains the last selected case.
-    const selected = section.querySelector<HTMLElement>('[data-study]:has(.case-picker) .case-content:not([hidden])');
-    const destination = week === 4 && target === section && selected ? selected : target;
+    const studies = section.querySelectorAll('[data-study]:has(.case-picker)');
+    // A practice section has several pickers. Keep its heading when the
+    // student has not yet chosen a particular question or independent task.
+    const selected = studies.length === 1 ? studies[0].querySelector<HTMLElement>('.case-content:not([hidden])') : null;
+    const destination = target === section && selected ? selected : target;
     const anchor = destination && section.contains(destination) ? destination.id : section.id;
     const chapter = document.querySelector<HTMLAnchorElement>('.unit-nav nav [aria-current="step"]');
     const number = chapter?.querySelector('span')?.textContent;
@@ -47,7 +50,7 @@ window.addEventListener('pageshow', event => {
     if (!event.persisted) {
         // A direct case link can shift as the diagrams and course fonts load.
         const target = document.getElementById(location.hash.slice(1));
-        if (week === 4 && target?.matches('.case-content') && !new URLSearchParams(location.search).has('resume')) {
+        if (target?.matches('.case-content') && target.closest('[data-study]') && !target.closest('#compound-beam') && !new URLSearchParams(location.search).has('resume')) {
             target.closest('[data-study]')?.scrollIntoView({ behavior: 'instant' });
         }
         restoreReading();

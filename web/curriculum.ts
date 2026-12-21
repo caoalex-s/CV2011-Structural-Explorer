@@ -1,7 +1,8 @@
 /** The AY 2026–27 course outline sets the teaching order. Examples use the
  * lecture and tutorial methods and the Explorer's internal-force convention. */
 import { balance, check, type Balance } from './beam-equilibrium.js';
-import { week04WorkshopCases, rollerExample } from './week04-workshop.js';
+import { weekOneCases } from './week01-workshop.js';
+import { week04WorkshopCases } from './week04-workshop.js';
 
 export interface WorkedExample {
     title: string;
@@ -24,21 +25,53 @@ const beamCut = { label: 'Practise at a point load', path: '?exercise=simple-bea
 const joints = { label: 'Build and analyse an ideal truss', path: '?exercise=ideal-planar-truss' };
 const sections = { label: 'Try the method of sections', path: '?exercise=week04-truss-sections' };
 
+// The eight-metre exercise already has a Sandbox entry in Week 02.
+// Use the Week 01 explanation here without duplicating that entry in the picker.
+export const additionalSpan: WorkedExample = {
+    title: 'Extra practice · Two support arrangements',
+    sandbox: { id: 'support-equilibrium', anchor: 'beam-equilibrium', task: 'Find the reactions. Replace the pin with a roller and add a third roller at midspan. Which movement remains possible?' },
+    problem: String.raw`An $8\,\mathrm m$ beam has a pin at $A$, a vertical roller at $B$, and a downward force of $24\,\mathrm{kN}$ at $2\,\mathrm m$ from $A$. Check stability and find the reactions. Would three vertical rollers also give a stable beam?`,
+    steps: [
+        { title: 'Check the restraints before solving', text: 'The pin restrains both translations. The separated roller prevents rigid-body rotation about the pin. The single planar component has three independent reaction components and is statically determinate.' },
+        { title: 'Draw the whole-beam free body', text: String.raw`Show rightward $A_x$ and upward $A_y$ and $B_y$, together with the applied load. Take anticlockwise moments about $A$ to eliminate the two pin reactions. Then use horizontal and vertical equilibrium.`,
+            balances: [balance('M_A', '8B_y-24(2)', String.raw`B_y=6\,\mathrm{kN}`), balance('F_x','A_x'),
+                balance('F_y','A_y+6-24', String.raw`A_y=18\,\mathrm{kN}`), check('M_B','24(6)-18(8)')] },
+        { title: 'Test the alternative arrangement', text: 'Three vertical rollers also contribute three reaction components. Their parallel directions leave a horizontal rigid-body translation free. The arrangement is unstable despite the reaction count.' },
+    ],
+};
+
 export const curriculum: CourseWeek[] = [
     {
-        week: 1, title: 'Structural forms, loads, and idealisation',
-        methods: 'Trace a load path and replace a floor load by a line load on a beam.',
-        source: 'Week 1 lecture on structural idealisation and loads.',
+        week: 1, title: 'Structural idealisation, stability, and equilibrium',
+        methods: 'Identify the rigid parts of a beam or frame, check for free motion, and determine the reactions.',
+        source: 'Week 01 idealisation, stability and equilibrium of beams and frames.',
         activities: [beamActivity],
-        examples: [{
-            title: 'From slab load to beam load',
-            sandbox: { id: 'tributary-load', task: 'Change the converted line load and inspect how the reactions change.' },
+        examples: [...weekOneCases, {
+            title: 'Supplement · From slab load to beam load',
+            sandbox: { id: 'tributary-load', anchor: 'example-1', task: 'Change the converted line load and inspect how the reactions change.' },
             problem: String.raw`A one-way slab transfers a uniform surface load of $4\,\mathrm{kN/m^2}$ to parallel beams at $2\,\mathrm m$ centres. An internal beam spans $6\,\mathrm m$ and weighs $1\,\mathrm{kN/m}$. Idealise the beam and determine its line load and total load.`,
             steps: [
                 { title: 'Identify the load path', text: String.raw`The slab spans between adjacent beams. The internal beam receives the slab load from half the spacing on each side, giving a tributary width of $2\,\mathrm m$. The beam transfers this load to its end supports.` },
                 { title: 'Choose the model and convert the load', text: 'Model the span as a line member with simple supports if the connections provide no effective moment restraint. Multiply the slab pressure by the tributary width and add the beam self-weight once.',
                     equations: [String.raw`w=(4)(2)+1=9\,\mathrm{kN/m},\qquad W=wL=54\,\mathrm{kN}.`] },
                 { title: 'Locate the resultant', text: String.raw`The resultant acts at the centroid of the uniform load diagram, $3\,\mathrm m$ from either end. Use it for external equilibrium and retain the distributed load when analysing a cut within the span. The reactions and internal forces from the analysis are inputs to the subsequent design checks.` },
+            ],
+        }, {
+            title: 'Reactions in a compound beam',
+            sandbox: { id: 'compound-beam', anchor: 'compound-beam', task: 'Move the load along $BC$. How does the force transmitted through the hinge change as the load approaches $C$?' },
+            problem: String.raw`A horizontal beam is fixed at $A$, hinged internally at $B$ and supported by a vertical roller at $C$. Both $AB$ and $BC$ are $2\,\mathrm m$ long. A downward force of $6\,\mathrm{kN}$ acts at the midpoint of $BC$. Check stability and static determinacy, then find the support reactions and the forces at $B$.`,
+            steps: [
+                { title: 'Stability', text: String.raw`The fixed support holds $AB$ in place. The position of $B$ is therefore fixed, although $BC$ can rotate relative to $AB$ at the hinge. The roller at $C$ prevents $BC$ from rotating about $B$. The beam is stable.` },
+                { title: 'Hinge forces and reactions', text: String.raw`Draw the three reactions at $A$ and one at $C$. Show equal and opposite horizontal and vertical forces at $B$ on the two free bodies. Each pair counts once. The hinge transfers no couple. There are six unknowns and six independent equilibrium equations. The beam is therefore statically determinate.`,
+                    equations: [String.raw`n=2,\quad r=3+1+2=6.`, String.raw`D=6-3(2)=0.`] },
+                { title: 'Secondary part', text: String.raw`The free body of $AB$ has five unknowns. On $BC$ the only unknowns are $B_x,B_y$ and $C_y$. Taking moments about $B$ eliminates both hinge forces.`,
+                    balances: [balance('M_B','2C_y-6(1)',String.raw`C_y=3\,\mathrm{kN}`),
+                        balance('F_y','B_y+3-6',String.raw`B_y=3\,\mathrm{kN}`), balance('F_x','B_x')] },
+                { title: 'Primary part', text: String.raw`The $3\,\mathrm{kN}$ force that acts upwards on $BC$ acts downwards on $AB$. Its moment about $A$ is clockwise. The fixed support supplies an upward reaction and an anticlockwise moment.`,
+                    balances: [balance('F_y','A_y-3',String.raw`A_y=3\,\mathrm{kN}`), balance('F_x','A_x'),
+                        balance('M_A','M_A-3(2)',String.raw`M_A=6\,\mathrm{kN\,m}`)] },
+                { title: 'Check on the whole beam', text: 'The two forces at $B$ cancel when the parts are combined. Taking moments about $A$ checks the support moment against the original load and the roller reaction.',
+                    balances: [check('M_A','6+3(4)-6(3)'), check('F_y','3+3-6')] },
             ],
         }],
     },
@@ -123,7 +156,7 @@ export const curriculum: CourseWeek[] = [
                       balance('M_cut', 'M-10(4)', String.raw`M^-=M^+=40\,\mathrm{kN\,m}`),
                     ] },
             ],
-        }, ...week04WorkshopCases, rollerExample],
+        }, ...week04WorkshopCases],
     },
     {
         week: 5, title: 'Beam shear and moment functions',

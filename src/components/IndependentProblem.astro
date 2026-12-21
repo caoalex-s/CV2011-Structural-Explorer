@@ -1,0 +1,44 @@
+---
+import CasePager from './CasePager.astro';
+interface Props { items: { id: string; title: string }[]; index: number; }
+const { items, index } = Astro.props;
+const levels = ['None', 'Hint or check', 'Worked solution', 'Still practising'];
+---
+<article data-transfer class="case-content" id={items[index].id}>
+  <h4>{items[index].title}</h4>
+  <slot />
+  <form class="self-check" autocomplete="off">
+    <p>How much help did you use? Count opening a free body as a hint.</p>
+    <div class="headings" aria-hidden="true">
+      <span></span>{levels.map(level => <span>{level}</span>)}
+    </div>
+    {['Calculation','Explanation'].map(label => (
+      <div class="choices" role="radiogroup" aria-label={label}>
+        <strong>{label}</strong>
+        {levels.map(level => (
+          <label><input type="radio" name={items[index].id + '-' + label} value={level} aria-label={level} /></label>
+        ))}
+      </div>
+    ))}
+    <div class="reset"><span>Choices clear on reload.</span><button type="reset" data-clear>Reset self-check</button></div>
+  </form>
+  <CasePager kind="problem" items={items} index={index} />
+</article>
+<style>
+  .self-check { margin:.9rem auto; padding-top:.9rem; border-top:1px solid var(--line); font:.92rem/1.35 var(--font-ui); color:var(--ink); }
+  .self-check p { margin:0 0 .65rem; }
+  .headings, .choices { display:grid; grid-template-columns:7rem .7fr repeat(3,1fr); align-items:center; text-align:center; }
+  .choices { border-bottom:1px solid var(--line); }
+  .choices strong { text-align:left; font-weight:600; }
+  .headings { color:var(--muted); text-wrap:balance; }
+  .choices label { display:grid; place-items:center; min-height:2.5rem; cursor:pointer; }
+  .choices label:hover { background:var(--paper-deep); }
+  input { margin:0; width:1rem; height:1rem; cursor:pointer; accent-color:var(--accent); }
+  .reset { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:.86rem; }
+  .reset button { padding:.55rem 0; border:0; background:none; color:var(--accent); font:inherit; text-decoration:underline; }
+  @container chapter (max-width:28rem) {
+    .headings, .choices { grid-template-columns:5rem .65fr .9fr 1.1fr 1.2fr; font-size:.8rem; }
+    .reset { font-size:.8rem; }
+  }
+  @media print { .self-check { display:none; } }
+</style>

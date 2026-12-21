@@ -1,3 +1,4 @@
+import { weekOneModels, type WeekOneId } from './week01-models.js';
 import { week04WorkshopCases } from './week04-workshop.js';
 /** Starting drawings for the matching problems on the weekly Learn pages. */
 import { example, type Model } from './engine.js';
@@ -78,6 +79,7 @@ function rightAngleCantilever(): Model {
 
 const examples = new Map([
     ['tributary-load', { week: 1, member: 'AB', layer: 'none', create: tributaryBeam }],
+    ['compound-beam', { week: 1, member: 'AB', layer: 'none', station: 1, create: hingedBeam }],
     ['support-equilibrium', { week: 2, member: 'AB', layer: 'none',
         create: () => lessonBeam({ load: 24, span: 8, position: 0.25 }) }],
     ['beam-internal-forces', { week: 4, member: 'AB', layer: 'V', create: lessonBeam }],
@@ -99,6 +101,12 @@ export function courseDrawingContext(search: string) {
     const lesson = new URLSearchParams(search).get('lesson') ?? '';
     const workshop = week04WorkshopCases.find(entry => entry.sandbox.id === lesson);
     const storageKey = 'cv2011-course-drawing:' + lesson;
+    // Keep the published overhang's stored drawing and initial cut at the roller.
+    if (lesson !== 'week01-overhang' && Object.hasOwn(weekOneModels, lesson)) {
+        const model = weekOneModels[lesson as WeekOneId]();
+        return { week: 1, member: model.members[0].id, station: 0.5, layer: 'none', model,
+            storageKey, momentSide: 'compression' as const };
+    }
     if (lesson === 'week01-overhang' || lesson === 'week04-overhang' || lesson === 'week04-moved-load') {
         // Node order determines the letters shown in the editor.
         const practice = lesson === 'week01-overhang';
@@ -118,7 +126,7 @@ export function courseDrawingContext(search: string) {
                 ? { ...load, member: load.t === 0 ? 'AC' : 'CB', t: 0, end: 1 }
                 : { ...load, member: 'BD' });
         }
-        return { week: 4, member: order[2], station: 0, layer: 'M', model: beam,
+        return { week: practice ? 1 : 4, member: order[2], station: 0, layer: 'M', model: beam,
             storageKey: storageKey + ':' + order.join('-'), momentSide: 'compression' as const };
     }
     if (workshop) return { week: 4, member: 'AB', layer: 'M', station: workshop.station,
@@ -127,7 +135,7 @@ export function courseDrawingContext(search: string) {
     const drawing = examples.get(lesson);
     if (!drawing) return null;
     return { week: drawing.week, member: drawing.member, layer: drawing.layer, station: drawing.station ?? 0.5,
-        model: drawing.create(), storageKey, momentSide: drawing.week === 4 ? 'compression' : 'tension' };
+        model: drawing.create(), storageKey, momentSide: drawing.week === 4 || drawing.week === 1 ? 'compression' : 'tension' };
 }
 
 /** Week 04 uses one global coordinate even on the three-member overhang.

@@ -1,0 +1,70 @@
+---
+import { courseColors, forceSymbol } from '../../web/symbols';
+import Math from './Math.astro';
+
+// The bars share end stations. The third set of normals meets at (180,32).
+const cases = [
+  { title: 'Pin and roller', caption: 'No free motion', kind: 'stable',
+    forces: [[60,1,0],[60,0,1],[300,0,1]] },
+  { title: 'Parallel reactions', caption: 'Horizontal translation', kind: 'slide',
+    forces: [[60,0,1],[180,0,1],[300,0,1]] },
+  { title: 'Concurrent reactions', caption: 'Rotation about', kind: 'turn',
+    forces: [[60,120,80],[180,0,80],[300,-120,80]] },
+];
+---
+<div class="directions" data-directions>
+  {cases.map(item => (
+    <figure>
+      <svg viewBox="0 0 360 170" role="img" aria-label={item.title + '. ' + item.caption + (item.kind === 'turn' ? ' O' : '')}>
+        <g stroke={courseColors.muted} stroke-dasharray="4 4">
+          {item.forces.map(([x,dx,dy]) => (
+            <line x1={x} y1="112" x2={item.kind === 'turn' ? 180 : dx ? 345 : x} y2={dy ? 32 : 112} />
+          ))}
+        </g>
+        {item.kind === 'turn' && <g fill={courseColors.member}>
+          <circle cx="180" cy="32" r="3" /><text x="174" y="23" class="svg-variable">O</text>
+        </g>}
+        <path d="M60 112H300" stroke={courseColors.member} stroke-width="3" />
+        {item.forces.map(([x,dx,dy]) => (
+          <g set:html={forceSymbol(x,112,dx,dy,courseColors.reaction,'',40,4)} />
+        ))}
+        {item.kind !== 'stable' && <g data-displacement={item.kind} stroke={courseColors.force} stroke-width="3"
+          transform={item.kind === 'turn' ? 'rotate(7 180 32)' : 'translate(24 0)'}>
+          <path d="M60 112H300" stroke-dasharray="9 4" />
+          <circle cx="60" cy="112" r="3" fill="white" />
+          <circle cx="300" cy="112" r="3" fill="white" />
+        </g>}
+      </svg>
+      <figcaption><strong>{item.title}</strong>{item.caption}{item.kind === 'turn' && <span> <Math tex="O" /></span>}</figcaption>
+    </figure>
+  ))}
+  <label hidden>Possible motion <input type="range" min="0" max="100" value="65" /></label>
+  <p>Gold arrows show the reaction directions. The dashed teal lines exaggerate the initial motion.</p>
+</div>
+<style>
+  .directions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
+  figure { margin:0; text-align:center; }
+  svg { display:block; width:100%; background:white; font-size:23px; }
+  strong { display:block; }
+  label, p { grid-column:1/-1; margin:0; font:.94rem/1.5 var(--font-ui); }
+  input { vertical-align:middle; width:min(50%,14rem); }
+  @container chapter (max-width:40rem) {
+    .directions { grid-template-columns:1fr; }
+    figure { display:grid; grid-template-columns:1.55fr 1fr; align-items:center; }
+  }
+</style>
+<script>
+  const group = document.querySelector<HTMLElement>('[data-directions]')!;
+  const slider = group.querySelector('input')!;
+  const slide = group.querySelector('[data-displacement="slide"]')!;
+  const turn = group.querySelector('[data-displacement="turn"]')!;
+  function moveBeams() {
+    const fraction = slider.valueAsNumber / 100;
+    slide.setAttribute('transform', 'translate(' + 36 * fraction + ' 0)');
+    turn.setAttribute('transform', 'rotate(' + 11 * fraction + ' 180 32)');
+    for (const shape of [slide, turn]) shape.setAttribute('visibility', fraction ? 'visible' : 'hidden');
+  }
+  group.querySelector('label')!.hidden = false;
+  slider.addEventListener('input', moveBeams);
+  moveBeams();
+</script>

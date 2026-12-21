@@ -68,10 +68,10 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         const place = new URLSearchParams(location.search).has('fromCourse') ? readPlace(active.example.sandbox.id) : undefined;
         const anchor = active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
         const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + active.week + '/#' + anchor;
-        if (active.week === 4) {
+        if (active.week === 4 || active.week === 1 || place?.week === 1) {
             const back = document.createElement('a');
             back.href = lessonPath;
-            back.textContent = '← Return to ' + (place?.section ?? 'Week 04');
+            back.textContent = '← Return to ' + (place?.section ?? 'Week ' + String(active.week).padStart(2, '0'));
             host.append(back);
         }
         const reference = '<p class="sandbox-course-task">' + courseProse(active.example.sandbox.task) +
@@ -80,7 +80,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
             (placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
             courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol>' +
             '<a href="' + escapeHtml(lessonPath) + '">Open the Week ' +
-            active.week + ' lesson</a></details>';
+            (place?.week ?? active.week) + ' lesson</a></details>';
         host.insertAdjacentHTML('beforeend', placement
             ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);
         state = host.querySelector('.sandbox-course-state');

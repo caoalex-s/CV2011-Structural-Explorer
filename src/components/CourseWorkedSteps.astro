@@ -1,11 +1,12 @@
 ---
+import FreeBody, { type FreeBodyView } from './FreeBody.astro';
 import WeekFourFigure, { type BeamView } from './WeekFourFigure.astro';
 import BeamBalances from './BeamBalances.astro';
 import CourseProse from './CourseProse.astro';
 import Math from './Math.astro';
 import type { WorkedExample } from '../../web/curriculum';
 
-interface Props { steps: (WorkedExample['steps'][number] & { drawing?: BeamView })[]; }
+interface Props { steps: (WorkedExample['steps'][number] & { drawing?: BeamView; freeBody?: FreeBodyView })[]; }
 const { steps } = Astro.props;
 ---
 <ol class="worked-steps">
@@ -14,6 +15,7 @@ const { steps } = Astro.props;
       <h3>{step.title}</h3>
       <p><CourseProse text={step.text} /></p>
       {step.drawing && <WeekFourFigure name={step.drawing} />}
+      {step.freeBody && <FreeBody view={step.freeBody} />}
       {step.balances && <BeamBalances rows={step.balances} />}
       {step.equations?.map(tex => <Math tex={tex} display />)}
     </li>

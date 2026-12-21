@@ -1,0 +1,293 @@
+% CV2011 web lesson figures. Each named view is exported to one SVG.
+% Geometry and actions correspond to the initial, unedited Sandbox models.
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+\newsavebox{\coursebox}
+\newenvironment{courseview}[1]
+  {\begin{lrbox}{\coursebox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\coursebox+12pt\relax
+   \dimen2=\dimexpr\ht\coursebox+\dp\coursebox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\coursebox}}}}
+
+% Shared models. Names belong to the worksheet, including skipped letters.
+\newcommand{\Portal}{%
+  \point{A}{0}{0}\point{C}{0}{3}\point{H}{3}{3}
+  \point{D}{6}{3}\point{B}{6}{0}
+  \beam{2}{A}{C}
+  \beam{2}{C}{H}
+  \beam{2}{H}{D}
+  \beam{2}{D}{B}
+  \SAPointLabel[above left]{A}{$A$}\SAPointLabel[above right]{B}{$B$}
+  \SAPointLabel[above]{C}{$C$}\SAPointLabel[above]{D}{$D$}}
+\newcommand{\SimpleSpan}[1]{%
+  \point{A}{0}{0}\point{B}{#1}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}}
+\newcommand{\DownwardLoad}[4]{%
+  \draw[cvteal] ($(#1)+(0,.9)$) -- ($(#2)+(0,.9)$)
+    node[midway,above,cvlabel,text=cvteal]{#3};
+  \foreach \i in {0,...,#4}{
+    \draw[cvarrow] ($(#1)!\i/#4!(#2)+(0,.9)$) -- ($(#1)!\i/#4!(#2)+(0,.08)$);}}
+\newcommand{\RightwardLoad}[3]{%
+  \draw[cvteal] ($(#1)+(-.9,0)$) -- ($(#2)+(-.9,0)$)
+    node[midway,above=1mm,rotate=90,cvlabel,text=cvteal]{#3};
+  \foreach \i in {1,...,7}{
+    \draw[cvarrow] ($(#1)!\i/8!(#2)+(-.9,0)$) -- ($(#1)!\i/8!(#2)+(-.1,0)$);}}
+% Long spans need larger labels when scaled down to a phone column.
+\newcommand{\WideLabels}{%
+  \tikzset{cvmini/.append style={font=\sffamily\fontsize{11}{13}\selectfont},
+           cvlabel/.append style={font=\sffamily\fontsize{11}{13}\selectfont}}}
+\begin{document}
+% Week 01. Support vocabulary and supplementary exercises.
+\begin{courseview}{support-pin}
+  \point{A}{0}{0}\point{B}{1}{0}\beam{2}{A}{B}\support{1}{A}
+\end{courseview}
+\begin{courseview}{support-roller}
+  \point{A}{0}{0}\point{B}{1}{0}\beam{2}{A}{B}\support{2}{A}
+\end{courseview}
+\begin{courseview}{support-fixed}
+  \point{A}{0}{0}\point{B}{1}{0}\beam{2}{A}{B}\support{3}{A}[270]
+\end{courseview}
+\begin{courseview}{tributary-load}
+  \SimpleSpan{6}
+  \DownwardLoad{A}{B}{$w$}{10}
+  \SAHorizontalDimension{A}{B}{-1.25}{$6\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{support-equilibrium}
+  \SimpleSpan{8}\point{P}{2}{0}
+  \SAPointLoadDown{P}{$24\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{P}{-1.25}{$2\,\mathrm m$}
+  \SAHorizontalDimension{P}{B}{-1.25}{$6\,\mathrm m$}
+\end{courseview}
+
+% Rigid and hinged frames, Problems 1 to 4.
+\begin{courseview}{week01-frame}
+  \Portal\support{1}{A}\support{2}{B}
+\end{courseview}
+\begin{courseview}{week01-hinged-frame}
+  \Portal\support{3}{A}\support{1}{B}
+  \SAHinge{H}\SAPointLabel[above]{H}{$H$}
+\end{courseview}
+\begin{courseview}{week01-bracket}
+  \point{A}{0}{0}\point{H}{0}{3}\point{B}{4}{3}
+  \beam{2}{A}{H}
+  \beam{2}{H}{B}
+  \support{3}{A}
+  \SAPointLabel[above left]{A}{$A$}
+  \SAPointLabel[above]{H}{$H$}
+  \SAPointLabel[above]{B}{$B$}
+\end{courseview}
+\begin{courseview}{week01-pin-roller}
+  \SimpleSpan{6}
+\end{courseview}
+\begin{courseview}{week01-propped}
+  \point{A}{0}{0}\point{B}{6}{0}
+  \beam{2}{A}{B}\support{3}{A}[270]\support{2}{B}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+\end{courseview}
+\begin{courseview}{week01-portal}
+  \Portal\support{1}{A}\support{1}{B}
+\end{courseview}
+\begin{courseview}{week01-hinged-portal}
+  \Portal\support{1}{A}\support{1}{B}\SAHinge{H}
+  \SAPointLabel[above]{H}{$H$}
+\end{courseview}
+
+% Beam equilibrium and compound beams.
+\begin{courseview}{week01-reactions}
+  \SimpleSpan{6}\point{C}{2}{0}
+  \SAPointLoadDown{C}{$12\,\mathrm{kN}$}\SAPointLabel[below]{C}{$C$}
+  \SAHorizontalDimension{A}{C}{-1.25}{$2\,\mathrm m$}
+  \SAHorizontalDimension{C}{B}{-1.25}{$4\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{week01-overhang}
+  \point{A}{0}{0}\point{D}{3}{0}\point{B}{6}{0}\point{C}{9}{0}
+  \beam{2}{A}{C}\support{1}{A}\support{2}{B}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[below]{D}{$D$}\SAPointLabel[below]{C}{$C$}
+  \SAPointLoadDown{D}{$8\,\mathrm{kN}$}\SAPointLoadDown{C}{$4\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{D}{-1.25}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{B}{-1.25}{$3\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.25}{$3\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{compound-beam}
+  \point{A}{0}{0}\point{B}{3.6}{0}\point{P}{5.4}{0}\point{C}{7.2}{0}
+  \beam{2}{A}{B}
+  \beam{2}{B}{C}
+  \support{3}{A}[270]\support{2}{C}\SAHinge{B}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[below=1mm]{B}{$B$}\SAPointLabel[above]{C}{$C$}
+  \SAPointLoadDown{P}{$6\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{B}{-1.25}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{P}{-1.25}{$1\,\mathrm m$}
+  \SAHorizontalDimension{P}{C}{-1.25}{$1\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{week01-compound-a}
+  \WideLabels
+  \point{A}{0}{0}\point{B}{2}{0}\point{C}{3}{0}\point{D}{4}{0}
+  \point{P}{5.5}{0}\point{E}{7}{0}\point{F}{8}{0}\point{G}{10}{0}
+  \beam{2}{A}{D}
+  \beam{2}{D}{E}
+  \beam{2}{E}{G}
+  \support{1}{A}\support{2}{C}\support{2}{F}\support{2}{G}
+  \SAMomentCCW{B}{$3\,\mathrm{kN\,m}$}\SAPointLoadDown{P}{$5\,\mathrm{kN}$}
+  \DownwardLoad{E}{G}{$2\,\mathrm{kN/m}$}{6}
+  \SAHinge{D}\SAHinge{E}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[below=4mm]{B}{$B$}
+  \SAPointLabel[above]{C}{$C$}\SAPointLabel[below=1mm]{D}{$D$}
+  \SAPointLabel[below=1mm]{E}{$E$}\SAPointLabel[below=7mm]{F}{$F$}\SAPointLabel[below=7mm]{G}{$G$}
+  \SAHorizontalDimension{A}{B}{-1.65}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.65}{$1\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-1.65}{$1\,\mathrm m$}
+  \SAHorizontalDimension{D}{P}{-1.65}{$1.5\,\mathrm m$}
+  \SAHorizontalDimension{P}{E}{-1.65}{$1.5\,\mathrm m$}
+  \SAHorizontalDimension{E}{F}{-1.65}{$1\,\mathrm m$}
+  \SAHorizontalDimension{F}{G}{-1.65}{$2\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{week01-compound-b}
+  \WideLabels
+  \point{A}{0}{0}\point{B}{1.6}{0}\point{C}{4.8}{0}
+  \point{D}{6.4}{0}\point{E}{9.6}{0}\point{F}{11.2}{0}
+  \beam{2}{A}{C}
+  \beam{2}{C}{E}
+  \beam{2}{E}{F}
+  \support{2}{B}\support{2}{D}\support{3}{F}[90]
+  \SAPointLoadDown{A}{$30\,\mathrm{kN}$}
+  \SAPointLoadDown{C}{$20\,\mathrm{kN}$}
+  \DownwardLoad{D}{E}{$30\,\mathrm{kN/m}$}{6}
+  \SAHinge{C}\SAHinge{E}
+  \SAPointLabel[below]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[below=1mm]{C}{$C$}\SAPointLabel[below=7mm]{D}{$D$}
+  \SAPointLabel[below=1mm]{E}{$E$}\SAPointLabel[right=2mm]{F}{$F$}
+  \SAHorizontalDimension{A}{B}{-1.65}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.65}{$4\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-1.65}{$2\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-1.65}{$4\,\mathrm m$}
+  \SAHorizontalDimension{E}{F}{-1.65}{$2\,\mathrm m$}
+\end{courseview}
+
+% Optional mechanisms and frames, Problems 7 to 10.
+\begin{courseview}{week01-four-hinges}
+  \WideLabels
+  \point{J}{0}{0}\point{A}{1.25}{0}\point{B}{2.5}{0}\point{C}{3.75}{0}
+  \point{D}{5}{0}\point{E}{6.25}{0}\point{F}{8.75}{0}
+  \point{G}{10}{0}\point{H}{11.25}{0}\point{I}{12.5}{0}
+  \beam{2}{J}{B}
+  \beam{2}{B}{D}
+  \beam{2}{D}{G}
+  \beam{2}{G}{H}
+  \beam{2}{H}{I}
+  \foreach \p in {A,C,E,F}{\support{2}{\p}\SAPointLabel[above]{\p}{$\p$}}
+  \support{3}{I}[90]\SAPointLabel[above left]{I}{$I$}\SAPointLabel[below]{J}{$J$}
+  \foreach \p in {B,D,G,H}{
+    \SAPointLoadDown{\p}{$20\,\mathrm{kN}$}\SAHinge{\p}\SAPointLabel[below=1mm]{\p}{$\p$}}
+\end{courseview}
+\begin{courseview}{week01-three-hinges}
+  \WideLabels
+  \point{A}{0}{0}\point{E}{0}{1.6}\point{B}{0}{3.2}
+  \point{F}{4}{3.2}\point{C}{8}{3.2}\point{G}{8}{.8}\point{D}{8}{-1.6}
+  \beam{2}{A}{E}
+  \beam{2}{E}{B}
+  \beam{2}{B}{F}
+  \beam{2}{F}{C}
+  \beam{2}{C}{G}
+  \beam{2}{G}{D}
+  \support{3}{A}\support{3}{D}
+  \RightwardLoad{A}{B}{$4\,\mathrm{kN/m}$}
+  \DownwardLoad{B}{C}{$12\,\mathrm{kN/m}$}{14}
+  \SAForce[above left]{B}{0}{$25\,\mathrm{kN}$}
+  \foreach \p in {E,F,G}{\SAHinge{\p}}
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[below right]{B}{$B$}
+  \SAPointLabel[right]{C}{$C$}\SAPointLabel[above right]{D}{$D$}
+  \SAPointLabel[right=1mm]{E}{$E$}\SAPointLabel[below=1mm]{F}{$F$}\SAPointLabel[right=1mm]{G}{$G$}
+\end{courseview}
+\begin{courseview}{week01-side-frame}
+  \WideLabels
+  \point{E}{-2}{0}\point{F}{-2}{2}\point{A}{0}{0}\point{G}{0}{2}
+  \point{C}{0}{4}\point{D}{9}{4}\point{H}{10}{4}\point{B}{9}{0}
+  \beam{2}{A}{C}
+  \beam{2}{C}{D}
+  \beam{2}{D}{H}
+  \beam{2}{D}{B}
+  \beam{2}{E}{F}
+  \beam{2}{F}{G}
+  \support{2}{E}\support{2}{A}\support{1}{B}
+  % Only the side member is released. The column is continuous.
+  \coordinate (release) at ($(G)+(-.14,0)$);
+  \SAHinge{release}
+  \RightwardLoad{E}{F}{$10\,\mathrm{kN/m}$}
+  \DownwardLoad{C}{D}{$20\,\mathrm{kN/m}$}{16}
+  \SAPointLoadDown{H}{$60\,\mathrm{kN}$}
+  \SAPointLabel[right]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \SAPointLabel[left]{C}{$C$}\SAPointLabel[below left]{D}{$D$}
+  \SAPointLabel[right]{E}{$E$}\SAPointLabel[above]{F}{$F$}
+  \SAPointLabel[right]{G}{$G$}\SAPointLabel[below]{H}{$H$}
+\end{courseview}
+\begin{courseview}{week01-corner}
+  \point{A}{0}{0}\point{C}{0}{4.2}\point{D}{6}{4.2}\point{B}{6}{0}
+  \point{P}{0}{2.1}\point{Q}{6}{2.1}
+  \beam{2}{A}{C}
+  \beam{2}{C}{D}
+  \beam{2}{D}{B}
+  \support{1}{A}\support{1}{B}\SAHinge{D}
+  \SAForce[above]{P}{0}{$20\,\mathrm{kN}$}
+  \SAForce[above]{Q}{0}{$20\,\mathrm{kN}$}
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \SAPointLabel[above]{C}{$C$}\SAPointLabel[above=1mm]{D}{$D$}
+\end{courseview}
+% Week 04. V = w(L-x)+P and M = -w(L-x)^2/2-P(L-x) for L=3 m.
+% Both component curves and the sum use one ordinate scale per quantity.
+\newcommand{\CantileverAxes}[3]{%
+  \draw[cvmuted] (0,-1.42)--(0,1.42) (0,0)--(6,0);
+  \node[cvlabel,above right] at (0,1.48) {#1};
+  \foreach \i in {0,1,2,3}{
+    \draw[cvline,dashed] (2*\i,-1.4)--(2*\i,1.4);
+    \node[cvmini,below] at (2*\i,-1.4) {$\i$};}
+  \node[cvmini,left] at (0,0) {$0$};
+  \node[cvmini,left] at (0,#2) {#3};
+  \node[cvmini,below left] at (6,-1.95) {$x\;(\mathrm m)$};}
+\tikzset{udl/.style={cvnavy,dashed,thick},tip/.style={cvochre,densely dotted,very thick},total/.style={cvteal,very thick}}
+\begin{courseview}{superposition-shear}
+  \CantileverAxes{$V\;(\mathrm{kN})$}{1.3}{$+26$}
+  \draw[udl] (0,.9)--(6,0);
+  \draw[tip] (0,.4)--(6,.4);
+  \draw[total] (0,1.3)--(6,.4);
+\end{courseview}
+\begin{courseview}{superposition-moment}
+  \CantileverAxes{$M\;(\mathrm{kN\,m})$}{-1.3}{$-51$}
+  \draw[udl] plot[domain=0:3,samples=61] ({2*\x},{-1.3*3*(3-\x)^2/51});
+  \draw[tip] (0,{-1.3*24/51})--(6,0);
+  \draw[total] plot[domain=0:3,samples=61] ({2*\x},{-1.3*(3*(3-\x)^2+8*(3-\x))/51});
+\end{courseview}
+% Fixed margins register these views with their live motion overlays.
+\begin{courseview}{week01-hinged-canopy}
+  \point{A}{0}{0}\point{H}{0}{3}\point{B}{4}{3}
+  \beam{2}{A}{H}
+  \beam{2}{H}{B}
+  \support{3}{A}\SAHinge{H}
+  \SAPointLabel[above left]{A}{$A$}
+  \SAPointLabel[above=1mm]{H}{$H$}\SAPointLabel[right=1mm]{B}{$B$}
+  \SACanvas{-1}{-1}{5}{4}
+\end{courseview}
+\newcommand{\RollerBeam}{%
+  \point{A}{0}{0}\point{B}{6}{0}
+  \beam{2}{A}{B}\support{2}{A}\support{2}{B}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{B}{$B$}}
+\begin{courseview}{week01-two-rollers}
+  \RollerBeam\SACanvas{-1}{-1}{7}{1}
+\end{courseview}
+\begin{courseview}{week01-three-rollers}
+  \RollerBeam\point{C}{3}{0}\support{2}{C}\SAPointLabel[above]{C}{$C$}
+  \SACanvas{-1}{-1}{7}{1}
+\end{courseview}
+\begin{courseview}{week01-sway}
+  \Portal\support{1}{A}\support{2}{B}\SAHinge{H}
+  \SAPointLabel[above=1mm]{H}{$H$}
+  \SACanvas{-1}{-1}{7}{4}
+\end{courseview}
+\end{document}

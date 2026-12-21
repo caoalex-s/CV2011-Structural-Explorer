@@ -23,6 +23,7 @@ function checkBeamNotation(content) {
 
 const base = process.env.EXPLORER_BASE || '/';
 let references = 0;
+const courseViews = new Set();
 const weekRoutes = Array.from({ length: 13 }, (_, index) => 'learn/week-' + (index + 1) + '/');
 const routes = ['learn/', 'learn/beam-basics/', ...weekRoutes];
 for (const route of routes) {
@@ -37,13 +38,91 @@ for (const route of routes) {
     if (route === 'learn/week-3/') {
         assert.ok(html.includes('id="example-3"') && html.includes('lesson=truss-section'));
     }
-    if (route === 'learn/week-4/') {
-        const content = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-        assert.doesNotMatch(content, /\b(?:worksheets?|tutorials?|lecture notes|lectures? \d+|problems? \d+)\b/i);
+    const content = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    if (route === 'learn/week-1/' || route === 'learn/week-4/') {
+        assert.doesNotMatch(content, /\b(?:worksheets?|tutorials?|lecture notes|lectures? \d+|problems? \d+|pages? \d+)\b/i);
+    }
+    if (route === 'learn/week-1/' || route === 'learn/week-4/') {
+        assert.equal((content.match(/class="chapter-group"/g) ?? []).length, 3);
+        assert.equal((content.match(/<article data-transfer/g) ?? []).length, 3);
+        assert.ok(content.includes('class="figure-viewer"') && content.includes('id="transfer"'));
+        for (const [, task] of content.matchAll(/<article data-transfer([\s\S]*?)<\/article>/g)) {
+            assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?Free bod(?:y|ies)<\/summary>[\s\S]*?Check<\/summary>[\s\S]*?data-solution/);
+            assert.equal((task.match(/role="radiogroup"/g) ?? []).length, 2);
+            assert.ok(task.includes('data-clear') && task.includes('class="case-pager"'));
+        }
+        const practice = route === 'learn/week-1/' ? 'reaction-practice' : 'cut-practice';
+        assert.equal((html.match(/class="practice-setup"/g) ?? []).length, practice === 'reaction-practice' ? 8 : 0, route + ' practice setups');
         const ids = new Set(Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]));
-        for (const match of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(match[1]), 'Missing target ' + match[1]);
+        for (const match of html.matchAll(/href="#([^"]+)"/g)) {
+            assert.ok(ids.has(match[1]), route + ' missing target ' + match[1]);
+        }
+        for (let question = 1; question <= 8; question++) {
+            const anchor = practice + '-q' + question;
+            assert.ok(ids.has(anchor) && html.includes('href="#' + anchor + '"'), 'Missing question or link ' + anchor);
+        }
+    }
+    if (route === 'learn/week-1/') {
+        checkBeamNotation(content);
+        assert.ok(html.includes('id="overhang-practice"'));
+        assert.ok(html.includes(base + 'learn/week-4/#roller-moment'));
+        const cases = [...html.matchAll(/\bid="(week01-[a-z-]+)"/g)].map(match => match[1]);
+        assert.equal(new Set(cases).size, 19);
+        for (const id of cases) assert.ok(html.includes('lesson=' + id + '#sandbox'), id);
+        assert.equal([...html.matchAll(/<g data-motion\b/g)].length, 4);
+        assert.ok(!html.includes('id="truss-introduction"'));
+        assert.ok(!html.includes('exercise=ideal-planar-truss'));
+        const views = [...html.matchAll(/<img\b[^>]*\/week01\/([^"]+)\.svg"[^>]*>/g)];
+        const freeBodies = [['1'], ['2'], ['3-global','3'], ['4-ac','4-cb'], ['5'], ['6-ab','6-bc'], ['7-cd','7-bc','7-ab'], ['8']];
+        assert.deepEqual(views.map(match => match[1]), [
+            'bearing-pin', 'reaction-pin', 'bearing-roller', 'reaction-roller', 'bearing-fixed', 'reaction-fixed', 'girder', 'girder-model', 'girder-forces', 'elbow-rigid', 'elbow-hinged',
+            'bracket', 'elbow-parts', 'rigid', 'hinge', 'motion-x', 'motion-y', 'motion-turn',
+            'two-rollers', 'pin-roller', 'propped', 'three-rollers', 'portal-left', 'portal-right',
+            'normal-reaction', 'force-moments', 'couple', 'resultant', 'six-metre', 'overhang', 'eight-metre',
+            'primary-secondary', 'single-hinge', 'compound-a', 'contact-5', 'contact-6', 'contact-8',
+            'compound-b', 'load-on-ac', 'load-on-ce',
+            ...freeBodies.flatMap((parts, i) => ['practice-' + (i + 1), ...parts.map(p => 'forces-' + p), ...parts.map(p => 'forces-' + p)]),
+            'independent', 'independent-parts', 'mixed-beam', 'mixed-forces', 'wall-beam', 'wall-forces', 'corner',
+        ]);
+        assert.equal((html.match(/data-prediction="week01-/g) ?? []).length, 5);
+        assert.equal((html.match(/class="book-reading"/g) ?? []).length, 7);
+        assert.ok(html.includes('practice-return'), 'Week 01 method links need a return to the question');
+        const practice = html.split(/id="reaction-practice-q\d"/).slice(1);
+        assert.equal(practice.length, freeBodies.length);
+        practice.forEach((question, i) => {
+            const panels = question.split('</details>');
+            const drawing = panels.find(panel => panel.includes('Free body</summary>'));
+            const solution = panels.find(panel => panel.includes('data-solution'));
+            assert.ok(solution?.includes('data-balance') && solution.includes('verification'), 'Worked equilibrium and check');
+            assert.ok(!solution.includes('All applied forces act vertically'));
+            for (const part of freeBodies[i]) {
+                const path = 'week01/forces-' + part + '.svg';
+                assert.ok(drawing?.includes(path) && solution.includes(path), 'Missing isolated body ' + path);
+                assert.ok(!panels[0].includes(path), 'First attempt must conceal ' + path);
+            }
+        });
+        assert.ok(practice[2].includes('Ws_G=W_1(L/2)+W_2(2L/3)') && practice[2].includes('65(L/3)'), 'Centroid and local check');
+        assert.ok(practice[2].includes(String.raw`A_x=-\tfrac{125}{6}`) && practice[2].includes('A_y=50'));
+        assert.ok(practice[3].includes('M_B+8(4.5)+9(3)') && practice[3].includes('M_B=-63'));
+        assert.ok(practice[7].includes('W=10(3)=30'));
+        for (const id of ['independent-beam','independent-loading','independent-wall']) {
+            assert.ok(html.includes('href="#' + id + '"'), id);
+        }
+        assert.ok(html.includes('data-displacement="turn"') && html.includes('data-fibres'));
+        assert.ok(html.includes(base + 'learn/week-4/#distributed-load'));
+        assert.ok(html.includes('week01/single-hinge-stacked.svg'), 'Stacked free bodies on narrow screens');
+        for (const [tag, name] of views) assert.match(tag, /alt="[^"]+"/, name);
+        assert.ok(html.indexOf('id="beam-equilibrium"') < html.indexOf('id="compound-beam"'));
+        for (const label of ['Two rollers', 'Pin and roller', 'Fixed end and roller', 'Three rollers']) {
+            assert.ok(html.includes(label), 'Missing support arrangement ' + label);
+        }
+        assert.ok(!html.includes('<select'), 'Week 01 exposes its choices directly');
+        assert.ok(html.includes('data-example') && html.includes('id="roller-contact"'));
+        const firstProblem = html.slice(html.indexOf('id="free-bodies"'), html.indexOf('id="equilibrium"'));
+        assert.ok(!firstProblem.includes('Stability and static determinacy'));
+    }
+    if (route === 'learn/week-4/') {
         assert.ok(html.includes('id="roller-moment"') && html.includes('lesson=week01-overhang#sandbox'));
-        assert.equal((html.match(/class="chapter-group"/g) ?? []).length, 3);
         checkBeamNotation(content);
         // Require the actual signed equilibrium check, not just the reaction values.
         const checks = [...content.matchAll(/class="balance-row verification"[^>]*data-balance="M_B"[^>]*>([\s\S]*?)<\/div>/g)];
@@ -55,7 +134,7 @@ for (const route of routes) {
             assert.ok(content.includes('/week04/element-' + action + '.svg'), 'Missing element ' + action);
         }
         assert.equal((content.match(/data-prediction="week04-/g) ?? []).length, 15);
-        assert.equal((content.match(/<article data-transfer/g) ?? []).length, 3);
+        assert.ok(content.includes(base + 'learn/week-1/#week01-reactions') && content.includes(base + 'learn/week-1/#load-resultants'));
         assert.ok(content.includes('data-resultant') && content.includes('data-arm'));
         assert.equal((content.match(/aria-label="Show shear for /g) ?? []).length, 5);
         for (const action of ['normal', 'shear', 'moment']) await stat('dist/week04/faces-' + action + '.svg');
@@ -70,7 +149,7 @@ for (const route of routes) {
         assert.ok(content.includes('§4.3, Example 4.11, p. 158') && content.includes('§4.3, Example 4.10, p. 158'));
         assert.ok(html.includes('class="figure-viewer"'));
         assert.ok(html.includes('class="figure-zoom"'));
-        assert.equal((html.match(/class="case-pager"/g) ?? []).length, 5 + 6 + 8);
+        assert.equal((html.match(/class="case-pager"/g) ?? []).length, 5 + 6 + 8 + 3);
         assert.equal((html.match(/src="[^"]*\/week04\/off-centre\.svg"/g) ?? []).length, 2);
         for (let i = 1; i <= 8; i++) {
             const start = html.indexOf('id="cut-practice-q' + i + '"');
@@ -89,15 +168,16 @@ for (const route of routes) {
         assert.equal((html.match(/class="lesson-section"/g) ?? []).length, 9);
         const plots = html.match(/class="plot-controls"/g) ?? [];
         assert.ok(plots.length > 0);
-        assert.equal((content.match(/name="plot-side"/g) ?? []).length, plots.length * 2);
+        assert.equal((html.match(/name="plot-side"/g) ?? []).length, plots.length * 2);
         assert.ok(!html.includes('<select'), 'Both plotting conventions should be visible');
         assert.ok(html.includes('id="compare-loads"'));
         assert.equal((html.match(/class="small comparison-reading"/g) ?? []).length, 2);
         assert.ok(html.includes('data-other="18\\,\\mathrm{kN}\\text{ at }1.5\\,\\mathrm{m}"'));
         const sections = [...html.matchAll(/<img\b[^>]*src="[^"]*\/week04\/([^"]+)\.svg"[^>]*>/g)];
-        assert.equal(new Set(sections.map(match => match[1])).size, 49, 'Week 4 beam views');
+        assert.equal(new Set(sections.map(match => match[1])).size, 52, 'Week 4 beam views');
         for (const [image, name] of sections) assert.match(image, /alt="[^"]+"/, name);
-        assert.equal(content.match(/\$[^$<>]+\$/)?.[0], undefined, 'Week 4 inline maths must be typeset');
+        const lessonMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        assert.equal(lessonMarkup.match(/\$[^$<>]+\$/)?.[0], undefined, 'Week 4 inline maths must be typeset');
         // The solved diagrams can be correct even when the beam sketch omits a force.
         assert.equal((html.match(/class="addition"/g) ?? []).length, 13, 'Week 4 component comparisons');
         for (const anchor of ['practice-e', 'practice-f', 'interchanged']) {
@@ -112,14 +192,19 @@ for (const route of routes) {
         assert.ok(html.includes('data-applied-couple="M1"'));
         assert.equal([...html.matchAll(/<rect\b[^>]*\bdata-shear-area\b/g)].length, 2);
     }
-    for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    for (const match of html.matchAll(/(?:href|src|srcset)="([^"]+)"/g)) {
         const url = new URL(match[1].replaceAll('&amp;', '&'), `https://lesson.invalid${base}${route}`);
         if (url.origin !== 'https://lesson.invalid') continue;
         assert.ok(url.pathname.startsWith(base), `${route}: link escapes deployment base: ${url.pathname}`);
         const relative = decodeURIComponent(url.pathname.slice(base.length));
+        if (relative.startsWith('course/') && relative.endsWith('.svg')) courseViews.add(relative.slice(7,-4));
         const target = `dist/${relative}${relative.endsWith('/') || relative === '' ? 'index.html' : ''}`;
         assert.ok((await stat(target)).isFile(), `${route}: missing ${target}`);
         references++;
     }
 }
+const source = await readFile('figures/course/models.tex','utf8');
+const declared = [...source.matchAll(/^\\begin\{courseview\}\{([a-z0-9-]+)\}/gm)].map(match => match[1]);
+assert.equal(declared.length, new Set(declared).size, 'Each TikZ view has a unique name');
+assert.deepEqual([...courseViews].sort(), declared.sort(), 'Static teaching figures must match the course TikZ views');
 console.log(`Checked ${routes.length} Learn routes and ${references} local links/assets at base ${base}`);

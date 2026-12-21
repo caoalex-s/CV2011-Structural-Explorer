@@ -12,7 +12,7 @@ const base = import.meta.env.BASE_URL;
 <div class="unit-shell chapter-week" data-week={week}>
   <aside class="unit-nav" aria-label="In this week">
     <a class="back-link" href={base + 'learn/#week-' + week}>← Contents</a>
-    {week === 4 && <a class="back-link practice-return" hidden></a>}
+    {(week === 1 || week === 4) && <a class="back-link practice-return" hidden></a>}
     <button class="chapter-toggle" aria-expanded="false" aria-controls="chapter-list" hidden>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" stroke="currentColor" stroke-width="1.5">
         <path d="M1 4h2m3 0h11M1 9h2m3 0h11M1 14h2m3 0h11" />
@@ -84,7 +84,7 @@ const base = import.meta.env.BASE_URL;
 
   // Keep the original worked-example and tutorial bookmarks after moving lessons.
   const moved: Record<string, string> = {
-    '1#truss-introduction': '../week-2/#truss-introduction',
+    '1#truss-introduction': '../week-3/#example-1',
     '2#example-1': '../week-1/#beam-equilibrium',
     '3#example-1': '../week-2/#method-of-joints',
     '4#example-1': '../week-3/#example-3',
@@ -125,7 +125,8 @@ const base = import.meta.env.BASE_URL;
       summary.hidden = true;
       row.append(button);
     });
-    row.append(group.querySelector(':scope > a')!);
+    const methodLink = group.querySelector(':scope > a');
+    if (methodLink) row.append(methodLink);
     group.prepend(row);
   }
 
@@ -138,7 +139,9 @@ const base = import.meta.env.BASE_URL;
       picker.hidden = false;
       const cases = [...study.querySelectorAll<HTMLElement>('.case-content')];
       const choices = picker.querySelectorAll('a');
-      const first = root.dataset.week !== '4' && target === study.closest('section');
+      // Preserve the chosen question through a detour to the method.
+      const first = root.dataset.week !== '4' && !study.matches('.practice-study, #transfer')
+        && target === study.closest('section');
       const current = cases.find(item => !item.hidden);
       const selected = cases.find(item => item.contains(target)) ?? (first ? cases[0] : current ?? cases[0]);
       cases.forEach((item,i) => {

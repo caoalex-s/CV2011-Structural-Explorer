@@ -1,0 +1,44 @@
+---
+import BookReading from './BookReading.astro';
+
+const readings = {
+  idealisation: {
+    main: 'Which translations and rotations does each support prevent?',
+    eighth: '§2.1, pp. 33–45', ninth: '§2.1, pp. 35–47',
+    supporting: 'Free expansion under uniform heating', gere: '§2.5, p. 93',
+  },
+  'free-bodies': {
+    main: 'Forces on the two sides of a pin connection',
+    eighth: '§2.5, pp. 59–60', ninth: '§2.6, pp. 58–59',
+    supporting: 'Support symbols and reaction directions', gere: '§4.2, pp. 264–267',
+  },
+  equilibrium: {
+    main: 'Independent equilibrium equations in a plane and in space',
+    eighth: '§2.3, p. 47', ninth: '§2.4, p. 50',
+    supporting: 'Why a redundant reaction requires a deformation condition', gere: '§2.4, p. 84',
+  },
+  stability: {
+    main: 'Can the structure move when the reaction count is sufficient?',
+    eighth: '§2.4, pp. 48–54', ninth: '§2.5, pp. 51–57',
+    supporting: 'Support arrangements for beams', gere: '§4.2, pp. 264–267',
+  },
+  'beam-equilibrium': {
+    main: 'Choice of moment centre and calculation of reactions',
+    eighth: '§2.5, pp. 61–63', ninth: '§2.6, pp. 60–63',
+    supporting: 'Concentrated and distributed loads', gere: '§4.2, pp. 264–267',
+  },
+  'compound-beam': {
+    main: 'Which part of a compound beam can we solve first?',
+    eighth: '§2.5, Example 2.11, p. 64', ninth: '§2.6, Example 2.11, p. 64',
+    supporting: 'Reactions at a fixed end', gere: '§4.2, pp. 264–267',
+  },
+  extensions: {
+    main: 'Classification of beams with different supports and connections',
+    eighth: '§2.4, Example 2.4, p. 49', ninth: '§2.5, Example 2.4, p. 52',
+    supporting: 'Centroid of a composite load diagram', gere: '§12.3, p. 832',
+  },
+};
+interface Props { topic: keyof typeof readings; }
+const { topic } = Astro.props;
+---
+<BookReading topic={topic} {...readings[topic]} />

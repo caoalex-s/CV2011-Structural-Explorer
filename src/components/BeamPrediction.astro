@@ -9,6 +9,46 @@ interface Prediction {
 }
 const raw = String.raw;
 const predictions: Record<string, Prediction> = {
+  'week01-expansion': {
+    prompt: 'Uniform heating increases the length of $AB$. What happens at $B$?', correct: 1,
+    answers: [
+      ['It stays fixed', 'Which support prevents horizontal motion? Trace the path of the roller along the surface.'],
+      ['It moves right', 'The pin holds $A$ in place. The roller at $B$ moves along the surface and can still carry a vertical force.'],
+      ['It moves up', 'The roller remains in contact with a horizontal surface. Which direction is tangent to that surface?'],
+    ],
+  },
+  'week01-hinge': {
+    prompt: 'When you separate two parts at one internal hinge, how many unknowns does the hinge add to $r$?', correct: 1,
+    answers: [
+      ['One', 'The hinge can transfer a horizontal force as well as a vertical force.'],
+      ['Two', 'For each direction the two arrows have equal magnitude and opposite senses. The hinge transmits no couple.'],
+      ['Four', 'Pair each arrow with its counterpart on the other part. Can the two magnitudes differ?'],
+    ],
+  },
+  'week01-stability': {
+    prompt: 'Replace the pin by a roller and add a roller at midspan. All three surfaces are horizontal. Which motion remains possible?', correct: 0,
+    answers: [
+      ['Horizontal translation', 'All three reactions are vertical. The beam can slide sideways even though $D=0$.'],
+      ['Vertical translation', 'A vertical translation would move the beam through the supports or break contact. Assume the rollers stay in contact.'],
+      ['None', 'A count of three reactions leaves their directions unspecified. Which one could balance a horizontal push?'],
+    ],
+  },
+  'week01-tip': {
+    prompt: raw`Increase the load at $C$ from $4$ to $8\,\mathrm{kN}$. What happens to $A_y$?`, correct: 2,
+    answers: [
+      ['It increases', 'Take moments about $B$. The extra force at $C$ turns the beam clockwise, as would an upward force at $A$.'],
+      ['It acts downwards', 'Compare the distances of $D$ and $C$ from $B$. Which load has the larger moment now?'],
+      ['It vanishes', raw`The moments about $B$ cancel. $\sum M_B=0$ gives $-6A_y+8(3)-8(3)=0$, so the roller carries all $16\,\mathrm{kN}$.`],
+    ],
+  },
+  'week01-first-body': {
+    prompt: 'Which free body gives three independent equations for just three unknowns?', correct: 1,
+    answers: [
+      ['$AB$', 'The fixed end supplies three reactions. Include the two forces at $B$ as well.'],
+      ['$BC$', 'The two hinge components and the roller reaction make three. Moments about $B$ eliminate both hinge forces.'],
+      ['Whole beam', 'The hinge forces cancel, leaving the three reactions at $A$ and one at $C$.'],
+    ],
+  },
   'week04-concentrated': {
     prompt: 'Which vertical reaction stays the same?', correct: 1,
     answers: [
@@ -131,10 +171,10 @@ const predictions: Record<string, Prediction> = {
 };
 const { prompt, answers, correct } = predictions[topic];
 ---
-<div class="prediction" data-prediction={topic} hidden>
+<div class="prediction" data-prediction={topic} data-correct={correct} hidden>
   <p><CourseProse text={prompt} /></p>
   <div class="choices">
-    {answers.map(([label]) => <button type="button" aria-pressed="false"><CourseProse text={label} /></button>)}
+    {answers.map(([label]) => <button type="button" aria-pressed="false" aria-label={topic === 'week01-first-body' ? label.replaceAll('$','') : undefined}><CourseProse text={label} /></button>)}
   </div>
   <div aria-live="polite">
     {answers.map(([, feedback], i) => <p hidden><strong>{i === correct ? 'Correct.' : 'Try again.'}</strong> <CourseProse text={feedback} /></p>)}
@@ -157,6 +197,11 @@ const { prompt, answers, correct } = predictions[topic];
     buttons.forEach((button, index) => button.onclick = () => {
       buttons.forEach((choice, i) => choice.setAttribute('aria-pressed', String(i === index)));
       feedback.forEach((message, i) => message.hidden = i !== index);
+      // Students can also open the explanation directly or work on paper.
+      const answer = block.nextElementSibling;
+      if (index === Number(block.dataset.correct) && answer instanceof HTMLDetailsElement && answer.hasAttribute('data-answer')) {
+        answer.open = true;
+      }
     });
   }
 </script>

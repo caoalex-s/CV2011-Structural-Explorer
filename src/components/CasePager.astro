@@ -1,7 +1,7 @@
 ---
 import CourseProse from './CourseProse.astro';
 interface Props {
-  kind: 'case' | 'question';
+  kind: 'case' | 'question' | 'problem';
   items: { id: string; title: string }[];
   index: number;
 }
@@ -10,7 +10,7 @@ const before = items[index - 1];
 const after = items[index + 1];
 ---
 {items.length > 1 && (
-  <nav class="case-pager" aria-label={kind === 'case' ? 'Beam cases' : 'Practice questions'}>
+  <nav class="case-pager" aria-label={kind === 'case' ? 'Beam cases' : kind === 'problem' ? 'Independent problems' : 'Practice questions'}>
     {before && <a href={'#' + before.id}><span>← Previous {kind}</span><CourseProse text={before.title} /></a>}
     <span>{index + 1} of {items.length}</span>
     {after && <a href={'#' + after.id}><span>Next {kind} →</span><CourseProse text={after.title} /></a>}

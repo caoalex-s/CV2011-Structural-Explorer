@@ -1,0 +1,69 @@
+---
+import Math from './Math.astro';
+import BeamBalances from './BeamBalances.astro';
+import { balance, check } from '../../web/beam-equilibrium';
+interface Props { href: string; }
+const { href } = Astro.props;
+const loads = [5, 6, 8].map(load => {
+  const hinge = load / 2;
+  const reaction = (6 * 0.5 - hinge) / 2;
+  const atF = 6 + hinge - reaction;
+  return {
+    load, hinge, reaction,
+    rows: [
+      balance('M_F', `${hinge}(1)-6(0.5)+2G_y`, String.raw`G_y=${reaction}\,\mathrm{kN}`),
+      balance('F_y', `F_y+(${reaction})-${hinge}-6`, String.raw`F_y=${atF}\,\mathrm{kN}`),
+      check('M_E', `${atF}(1)+(${reaction})(3)-6(1.5)`),
+    ],
+  };
+});
+---
+<div data-contact>
+  <h3>Contact at the roller</h3>
+  <p>Increase the midspan load <Math tex="P" /> on <Math tex="DE" />. When will the roller at <Math tex="G" /> lose contact? Sketch the reaction you expect before choosing a load.</p>
+  <div class="loads" hidden>
+    {loads.map(({ load }, index) => <button type="button" aria-pressed={index === 0 ? 'true' : 'false'}>
+      <Math tex={String.raw`P=${load}\,\mathrm{kN}`} />
+    </button>)}
+  </div>
+  <p>Each hinge carries half the midspan load. On <Math tex="EG" /> the hinge force acts downwards, to the left of <Math tex="F" />. The uniform load acts to its right through its resultant. Take <Math tex="G_y" /> as positive upwards.</p>
+  <div aria-live="polite">
+    {loads.map(({ load, hinge, reaction, rows }) => <div data-load={load}>
+      <figure class="cut-figure">
+        <img src={import.meta.env.BASE_URL + 'week01/contact-' + load + '.svg'} alt={`Free body of EG with ${hinge} kN down at E, 6 kN down between F and G and a required reaction of ${reaction} kN at G, positive upwards.`} />
+        <figcaption>Forces required for equilibrium of <Math tex="EG" /> at <Math tex={String.raw`P=${load}\,\mathrm{kN}`} />.</figcaption>
+      </figure>
+      <BeamBalances rows={rows} />
+      {reaction > 0 ? <p>The roller pushes upwards. The beam remains in contact.</p>
+        : reaction === 0 ? <p>The two loads balance about <Math tex="F" />. The beam just touches the roller at <Math tex="G" /> without pressing on it.</p>
+        : <p>Equilibrium would require a downward pull at <Math tex="G" />. The roller can only push upwards. Once contact is lost, the remaining restraints leave a mechanism. The calculated forces describe the assumed restraint and cannot act on the released beam.</p>}
+    </div>)}
+  </div>
+  <a class="text-link" href={href}>Change the midspan load in the Sandbox ↗</a>
+</div>
+<style>
+  .loads:not([hidden]) { margin-block:.8rem 1.1rem; display:flex; gap:.5rem; flex-wrap:wrap; }
+  button { font:inherit; padding:.4rem .65rem; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:.25rem; cursor:pointer; }
+  button[aria-pressed=true] { background:var(--accent); color:var(--surface); }
+  .cut-figure img { max-width:26rem; }
+  @media (max-width:24rem) {
+    .loads:not([hidden]) { gap:.25rem; }
+    button { padding:.4rem .28rem; font-size:.94rem; }
+    .cut-figure { padding-inline:0; }
+  }
+  @media print { .loads:not([hidden]) { display:none; } [data-load][hidden] { display:block; } }
+</style>
+<script>
+  for (const block of document.querySelectorAll('[data-contact]')) {
+    const controls = block.querySelector<HTMLElement>('.loads')!;
+    const panels = block.querySelectorAll<HTMLElement>('[data-load]');
+    const buttons = controls.querySelectorAll('button');
+    function showLoad(selected: number) {
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
+      panels.forEach((panel, i) => panel.hidden = i !== selected);
+    }
+    buttons.forEach((button, i) => button.addEventListener('click', () => showLoad(i)));
+    showLoad(0);
+    controls.hidden = false;
+  }
+</script>

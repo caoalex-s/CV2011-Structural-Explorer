@@ -1,0 +1,432 @@
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{beamview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+
+
+% Export each named page with pdftocairo -svg to public/week01/.
+\newcommand{\groundX}[1]{\draw[cvreact] ($(#1)+(-1,0)$)--($(#1)+(-.06,0)$) node[midway,above,cvlabel] {$#1_x$};}
+\newcommand{\groundY}[1]{\draw[cvreact] ($(#1)+(0,-1)$)--($(#1)+(0,-.06)$) node[midway,right,cvlabel] {$#1_y$};}
+\newcommand{\wallM}[1]{\draw[cvreactionmoment] ($(#1)+(.55,0)$) arc(0:145:.55) node[midway,above,cvlabel] {$M_{#1}$};}
+\newcommand{\pinA}{\groundX{A}\groundY{A}\SAPointLabel[above]{A}{$A$}}
+\newcommand{\mspan}[3]{\SAHorizontalDimension{#1}{#2}{-1.37}{$#3\,\mathrm m$}}
+\newcommand{\applied}[2]{\SAPointLoadDown{#1}{$#2\,\mathrm{kN}$}}
+\newcommand{\jointUp}[1]{\draw[cvinternalforce] ($(#1)+(0,-1)$)--($(#1)+(0,-.06)$) node[midway,right,cvlabel] {$#1_y$};}
+\newcommand{\jointDown}[1]{\draw[cvinternalforce] ($(#1)+(0,1)$)--($(#1)+(0,.06)$) node[midway,left,cvlabel] {$#1_y$};}
+\newcommand{\jointRight}[1]{\draw[cvinternalforce] ($(#1)+(-1,0)$)--($(#1)+(-.06,0)$) node[midway,above,cvlabel] {$#1_x$};}
+\newcommand{\jointLeft}[1]{\draw[cvinternalforce] ($(#1)+(1,0)$)--($(#1)+(.06,0)$) node[midway,above,cvlabel] {$#1_x$};}
+\begin{document}
+
+% view: forces-1
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{3}{0}\point{Q}{6}{0}\point{B}{7.5}{0}
+  \beam{2}{A}{B}\pinA\applied{P}{20}\applied{Q}{20}\groundY{B}
+  \SAPointLabel[below left]{B}{$B$}
+  \draw[cvarrow] (7.5,1.25)--(7.5,.07) node[above=12mm,cvlabel] {$24\,\mathrm{kN}$};
+  \draw[cvarrow] (8.8,0)--(7.57,0) node[midway,above,cvlabel] {$10\,\mathrm{kN}$};
+  \mspan{A}{P}{6}\mspan{P}{Q}{6}\mspan{Q}{B}{3}
+\end{beamview}
+% view: forces-2
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{3.6}{0}\point{B}{7.2}{0}
+  \beam{2}{A}{B}\pinA\applied{P}{270}
+  \draw[cvappliedmoment] (4.17,-.06) arc (-6:-174:.57);
+  \node[below,cvlabel] at (3.6,-.61) {$810\,\mathrm{kN\,m}$};
+  \SAPointLabel[above right]{B}{$B$}
+  \draw[cvundeformed] (7.2,0)--++(-1.56,0)--++(0,.9)--(7.2,.9)--cycle;
+  \draw[cvreact] (7.2,0)--++(150:1.8) node[above,cvlabel] {$F_B$};
+  \draw[cvbaseline] (6.28,0) arc (180:150:.92);
+  \node[below,cvlabel] at (6,0) {$30^\circ$};
+  \mspan{A}{P}{3.6}\mspan{P}{B}{3.6}
+\end{beamview}
+% view: forces-3-global
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{6}{2.5}
+  \beam{2}{A}{B}\pinA
+  \draw[cvundeformed] (0,0)--(6,0)--(B);
+  \draw[cvbaseline] (1,0) arc(0:22.62:1);
+  \node[cvlabel] at (1.37,.26) {$\theta$};
+  \begin{scope}[rotate=22.62]
+    \draw[cvarrow] ({6.5*7/12},1.45)--({6.5*7/12},.07) node[pos=0,above,cvlabel] {$W$};
+    \node[below right,cvlabel] at ({6.5*7/12},0) {$G$};
+    \draw[cvreact] (6.5,-1.52)--(6.5,-.06) node[midway,right,cvlabel] {$F_B$};
+    \draw[cvbaseline] (0,-1.34)--({6.5*7/12},-1.34) node[midway,sloped,cvlabel,fill=white,inner sep=1pt] {$s_G$};
+    \foreach \x in {0,3.79167} \draw[cvbaseline] (\x,-1.21)--(\x,-1.47);
+  \end{scope}
+  \SAPointLabel[right]{B}{$B$}
+\end{beamview}
+% view: forces-3
+\begin{beamview}
+  \begin{scope}[rotate=22.62]
+    \point{A}{0}{0}\point{B}{7.2}{0}
+    \point{P}{3.6}{0}\point{Q}{4.8}{0}
+    \draw[bigLine] (0,0)--(7.2,0);\node[above left,cvlabel] at (0,0) {$A$};\node[right,cvlabel] at (7.2,0) {$B$};
+    \draw[cvreact] (-1,0)--(-.06,0) node[midway,above left,cvlabel] {$A_{\parallel}$};
+    \draw[cvreact] (0,-1)--(0,-.06) node[midway,left,cvlabel] {$A_\perp$};
+    \draw[cvreact] (7.2,-1)--(7.2,-.06) node[midway,right,cvlabel] {$F_B$};
+    \foreach \x/\i in {3.6/1,4.8/2}{
+      \draw[cvarrow] (\x,1.25)--(\x,.07);
+      \node[above,cvlabel] at (\x,1.25) {$W_\i$};}
+    \draw[cvbaseline] (3.34,0)--(3.34,.26)--(3.6,.26);
+    \foreach \y/\x/\lab in {-1.3/3.6/{L/2},-1.9/4.8/{2L/3},-2.5/7.2/{L}}{
+      \draw[cvbaseline,|<->|] (0,\y)--(\x,\y) node[midway,sloped,cvlabel,fill=white,inner sep=1pt] {$\lab$};}
+    \draw[cvundeformed] (3.6,0)--(3.6,-1.3) (4.8,0)--(4.8,-1.9) (7.2,-1.1)--(7.2,-2.5);
+    \draw[cvbaseline,->] (.3,1.05)--(1.4,1.05) node[right,cvlabel] {$x$};
+    \draw[cvbaseline,->] (.3,1.05)--(.3,2.15) node[above,cvlabel] {$y$};
+  \end{scope}
+\end{beamview}
+% view: forces-4-ac
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{4}{0}\point{C}{6}{0}
+  \beam{2}{A}{C}\groundY{A}\applied{P}{12}
+  \jointUp{C}\jointLeft{C}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{C}{$C$}
+  \mspan{A}{P}{4}\mspan{P}{C}{2}
+\end{beamview}
+% view: forces-4-cb
+\begin{beamview}
+  \point{C}{0}{0}\point{P}{1.5}{0}\point{B}{4.5}{0}
+  \beam{2}{C}{B}\jointDown{C}\draw[cvinternalforce] (-1.1,0)--(-.07,0) node[midway,below,cvlabel] {$C_x$};\applied{P}{9}
+  \SAPointLabel[below]{C}{$C$}\SAPointLabel[above right]{B}{$B$}
+  \groundY{B}\draw[cvreact] (4.55,0)--(5.5,0) node[right,cvlabel] {$B_x$};
+  \wallM{B}\mspan{C}{P}{1.5}\mspan{P}{B}{3}
+\end{beamview}
+% view: forces-5
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{4.8}{0}\point{C}{0}{5.6}\point{D}{4.8}{5.6}\point{P}{2.4}{5.6}\point{R}{4.8}{2.8}
+  \beam{2}{A}{C}\beam{2}{C}{D}\beam{2}{D}{B}
+  \groundY{A}\groundY{B}\groundX{B}\applied{P}{90}
+  \draw[cvarrow] (6.45,2.8)--(4.88,2.8) node[midway,above,cvlabel] {$84\,\mathrm{kN}$};
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \point{X}{2.4}{0}\mspan{A}{X}{3}\mspan{X}{B}{3}
+  \SAVerticalDimension{B}{R}{6.85}{$3.5\,\mathrm m$}
+  \SAVerticalDimension{R}{D}{6.85}{$3.5\,\mathrm m$}
+\end{beamview}
+% view: forces-6-ab
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2}{0}\point{B}{4}{0}
+  \beam{2}{A}{B}\pinA\SAPointLoadDown{P}{$600\,\mathrm N$}
+  \jointUp{B}\draw[cvinternalforce] (4.06,0)--(5,0) node[midway,above,cvlabel] {$B_x$};
+  \SAPointLabel[above]{B}{$B$}\mspan{A}{P}{2}\mspan{P}{B}{2}
+\end{beamview}
+% view: forces-6-bc
+\begin{beamview}
+  \point{C}{0}{0}\point{D}{2.8}{0}\point{B}{2.8}{2.8}
+  \beam{2}{C}{D}\beam{2}{D}{B}
+  \draw[cvundeformed] (-.3,-.3)--(3.1,3.1);
+  \jointLeft{B}\jointDown{B}\groundX{C}\groundY{C}
+  \SAPointLabel[above]{C}{$C$}\node[cvlabel] at (2.12,2.74) {$B$};
+  \mspan{C}{D}{2}\SAVerticalDimension{D}{B}{4.25}{$2\,\mathrm m$}
+\end{beamview}
+% view: forces-7-cd
+\begin{beamview}
+  \point{C}{0}{3}\point{D}{0}{0}
+  \beam{2}{C}{D}\jointDown{C}\draw[cvinternalforce] (-1.1,3)--(-.07,3) node[midway,below,cvlabel] {$C_x$};\groundX{D}\groundY{D}
+  \SAPointLabel[right]{C}{$C$}\SAPointLabel[right]{D}{$D$}
+  \SAVerticalDimension{D}{C}{1.15}{$L$}
+\end{beamview}
+% view: forces-7-bc
+\begin{beamview}
+  \point{B}{0}{0}\point{C}{4.5}{0}\point{P}{2.25}{0}
+  \beam{2}{B}{C}\SAPointLoadDown{P}{$1.5wL$}
+  \jointUp{B}\jointUp{C}\jointRight{B}\jointLeft{C}
+  \SAPointLabel[above]{B}{$B$}\SAPointLabel[above]{C}{$C$}
+  \SAHorizontalDimension{B}{P}{-1.35}{$0.75L$}
+  \SAHorizontalDimension{P}{C}{-1.35}{$0.75L$}
+\end{beamview}
+% view: forces-7-ab
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{0}{3}\point{P}{0}{1.5}
+  \beam{2}{A}{B}\groundX{A}\groundY{A}\jointDown{B}\jointLeft{B}
+  \draw[cvreactionmoment] (.48,-.22) arc(-25:125:.53);
+  \node[cvlabel] at (.82,.67) {$M_A$};
+  \draw[cvarrow] (-1.4,1.5)--(-.07,1.5) node[midway,above,cvlabel] {$wL$};
+  \SAPointLabel[left]{B}{$B$}\SAPointLabel[below left=1mm]{A}{$A$}
+  \SAVerticalDimension{A}{P}{1.96}{$L/2$}\SAVerticalDimension{P}{B}{1.96}{$L/2$}
+\end{beamview}
+% view: forces-8
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{2}{0}\point{D}{6}{0}\point{B}{6}{2.667}
+  \beam{2}{A}{D}\beam{2}{D}{B}\pinA\applied{P}{30}
+  \draw[cvreact] (6,2.667)--(4.5,2.667) node[midway,below,cvlabel] {$3F_B/5$};
+  \draw[cvreact] (6,2.667)--(6,4.667) node[midway,right,cvlabel] {$4F_B/5$};
+  \draw[cvundeformed] (4.5,2.667)--(4.5,4.667)--(6,4.667);
+  \draw[cvbaseline,dashed] (6,2.667)--(4.5,4.667) node[above,cvlabel] {$F_B$};
+  \SAPointLabel[below right]{B}{$B$}
+  \mspan{A}{P}{1.5}\mspan{P}{D}{3}
+  \SAVerticalDimension{D}{B}{7.2}{$2\,\mathrm m$}
+\end{beamview}
+
+% A bearing detail, the corresponding line model and the reactions on the beam.
+\newcommand{\baseplate}{
+  \draw[cvnavy,fill=cvnavy!10] (-.78,-.76) rectangle (.78,-.61);
+  \foreach \x in {-.61,.61} \draw[cvnavy] (\x,-.54)--(\x,-.88);}
+\newcommand{\steelbeam}{
+  \draw[cvnavy,fill=cvnavy!7] (0,-.2) rectangle (1.33,.2);
+  \draw[cvnavy] (0,-.13)--(1.33,-.13) (0,.13)--(1.33,.13);}
+\newcommand{\supportrow}[1]{%
+  \begin{beamview}
+    \path[use as bounding box] (-1.12,-1.03) rectangle (1.58,1.04);
+    \steelbeam
+    \ifnum#1=1
+      \baseplate
+      \draw[cvnavy,fill=cvteal!17] (-.48,-.6)--(-.21,.06) arc (164:16:.22)--(.48,-.6)--cycle;
+      \draw[cvnavy,fill=white] (0,0) circle (.095);
+    \fi
+    \ifnum#1=2
+      \baseplate
+      \draw[cvnavy,fill=cvteal!17] (-.33,-.2) rectangle (1.25,-.3);
+      \foreach \x in {-.13,.29,.71} \draw[cvnavy,fill=white] (\x,-.455) circle(.155);
+    \fi
+    \ifnum#1=3
+      \draw[cvnavy,fill=cvnavy!14] (-.72,-.7) rectangle (.29,.7);
+      \draw[cvundeformed] (0,-.2)--(.29,-.2) (0,.2)--(.29,.2);
+      \foreach \y in {-.5,-.1,.3} \draw[cvbaseline] (-.63,\y)--(-.46,\y+.17);
+    \fi
+  \end{beamview}
+  \begin{beamview}
+    \path[use as bounding box] (5.88,-1.03) rectangle (8.58,1.04);
+    \point{R}{7}{0}\point{K}{8.34}{0}\beam{2}{R}{K}
+    \groundY{R}
+    \ifnum#1=2\else\groundX{R}\fi
+    \ifnum#1=3
+      \draw[cvreactionmoment] (7.45,.03) arc(4:132:.45);
+      \node[cvlabel] at (7,.7) {$M$};
+    \fi
+  \end{beamview}}
+% view: bearing-pin
+% view: reaction-pin
+\supportrow{1}
+% view: bearing-roller
+% view: reaction-roller
+\supportrow{2}
+% view: bearing-fixed
+% view: reaction-fixed
+\supportrow{3}
+% The solid line is the displaced bar. The dashed line is the reference.
+\newcommand{\motion}[1]{
+  \begin{beamview}
+    \path[use as bounding box] (-2.1,-1.25) rectangle (2.1,1.25);
+    \draw[cvundeformed] (-1.5,-.15) rectangle (1.5,.15);
+    \ifnum#1=1
+      \draw[cvmembersection] (-1.17,-.15) rectangle (1.83,.15);
+      \draw[cvreact] (-.55,.48)--(.55,.48) node[right,cvlabel] {$x$};
+    \fi
+    \ifnum#1=2
+      \draw[cvmembersection] (-1.5,.52) rectangle (1.5,.82);
+      \draw[cvreact] (0,-.9)--(0,.42) node[below right,cvlabel] at (0,-.35) {$y$};
+    \fi
+    \ifnum#1=3
+      \draw[cvmembersection,rotate=22] (-1.5,-.15) rectangle (1.5,.15);
+      \fill[cvnavy] (0,0) circle (.055);
+      \node[cvlabel,below right=1mm] at (0,0) {$O$};
+      \draw[cvreactionmoment] (1,-.1) arc (-6:73:1);
+    \fi
+  \end{beamview}}
+% view: motion-x
+\motion{1}
+% view: motion-y
+\motion{2}
+% view: motion-turn
+\motion{3}
+% view: elbow-rigid
+\begin{beamview}
+  \path[use as bounding box] (-.9,-.85) rectangle (3.85,3.15);
+  \point{A}{0}{0}\point{H}{0}{2.4}\point{B}{3.4}{2.4}
+  \beam{2}{A}{H}\beam{2}{H}{B}\support{3}{A}
+  \draw[cvbaseline] (.39,2.4)--(.39,2.01)--(0,2.01);
+  \SAPointLabel[above left]{A}{$A$}\SAPointLabel[above]{H}{$H$}\SAPointLabel[above]{B}{$B$}
+\end{beamview}
+% view: elbow-hinged
+\begin{beamview}
+  \path[use as bounding box] (-.9,-.85) rectangle (3.85,3.15);
+  \point{A}{0}{0}\point{H}{0}{2.4}\point{B}{3.4}{2.4}
+  \beam{2}{A}{H}\beam{2}{H}{B}\support{3}{A}
+  \draw[cvundeformed] (H)--++(-18:3.4);
+  \draw[cvreactionmoment] (2.65,2.3) arc (-2:-18:2.65);
+  \SAHinge{H}
+  \SAPointLabel[above left]{A}{$A$}\SAPointLabel[above]{H}{$H$}\SAPointLabel[above]{B}{$B$}
+\end{beamview}
+% Isolate the two possible rotations so the diagonal from the other
+% support cannot be mistaken for a second direction of displacement.
+\newcommand{\portalpath}[1]{
+  \begin{beamview}
+    \path[use as bounding box] (-.8,-.88) rectangle (6.8,4.4);
+    \point{A}{0}{0}\point{H}{3}{3}\point{B}{6}{0}
+    \ifnum#1=1
+      \draw[bigLine] (A)--(0,3)--(H);
+      \draw[cvundeformed] (H)--(6,3)--(B) (A)--(H);
+      \draw[cvreactionmoment,<->] (2,4)--(4,2);
+      \draw[cvbaseline] (2.7,2.7)--(3,2.4)--(3.3,2.7);
+      \SAPointLabel[above right=1mm]{H}{$H$}
+    \else
+      \draw[bigLine] (H)--(6,3)--(B);
+      \draw[cvundeformed] (H)--(0,3)--(A) (B)--(H);
+      \draw[cvreactionmoment,<->] (2,2)--(4,4);
+      \draw[cvbaseline] (2.7,2.7)--(3,2.4)--(3.3,2.7);
+      \SAPointLabel[above left=1mm]{H}{$H$}
+    \fi
+    \support{1}{A}\support{1}{B}\SAHinge{H}
+    \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \end{beamview}}
+% view: portal-left
+\portalpath{1}
+% view: portal-right
+\portalpath{2}
+% view: normal-reaction
+\begin{beamview}
+  \point{B}{0}{0}\draw[bigLine] (-2,0)--(B);
+  \support{2}{B}[36.87]\SAPointLabel[above right]{B}{$B$}
+  \draw[cvbaseline] (.17,-.66)--(1.84,.5925);
+  \draw[cvundeformed] (.17,-.66)--(1.84,-.66);
+  \draw[cvbaseline] (.87,-.66) arc (0:36.87:.7);
+  \node[cvlabel] at (1.23,-.36) {$\theta$};
+  \draw[cvreact] (0,0)--(-1.5,2) node[above,cvlabel] {$F_B$};
+  \draw[cvundeformed] (0,0)--(0,2.2);
+  \draw[cvbaseline] (0,.88) arc (90:126.87:.88);
+  \node[cvlabel] at (-.4,1.17) {$\theta$};
+  \begin{scope}[xshift=5cm]
+    \draw[bigLine] (-2,0)--(0,0);
+    \draw[cvundeformed] (-1.5,0)--(-1.5,2)--(0,2);
+    \draw[cvreact] (0,0)--(-1.5,0) node[midway,below,cvlabel] {$F_B\sin\theta$};
+    \draw[cvreact] (0,0)--(0,2) node[midway,right,cvlabel] {$F_B\cos\theta$};
+    \node[cvlabel,below right] at (0,0) {$B$};
+  \end{scope}
+\end{beamview}
+% view: force-moments
+\begin{beamview}
+  \point{O}{0}{0}\point{P}{4}{2.3}\point{X}{4}{0}
+  \draw[bigLine] (O)--(X)--(P);
+  \draw[cvundeformed] (0,0)--(0,2.3)--(4,2.3);
+  \draw[cvarrow] (4,2.3)--(5.3,2.3) node[right,cvlabel] {$F_x$};
+  \draw[cvarrow] (4,2.3)--(4,3.6) node[above,cvlabel] {$F_y$};
+  \draw[cvundeformed] (4,3.6)--(5.3,3.6)--(5.3,2.3);
+  \draw[cvbaseline] (4,2.3)--(5.3,3.6) node[right,cvlabel] {$F$};
+  \SAPointLabel[above left]{P}{$P$}\SAPointLabel[left]{O}{$O$}
+  \SAHorizontalDimension{O}{X}{-.6}{$x$}\SAVerticalDimension{X}{P}{-.64}{$y$}
+  \draw[cvreactionmoment] (.6,.03) arc (3:88:.6);
+  \node[cvlabel] at (.77,.76) {$+$};
+\end{beamview}
+% view: primary-secondary
+\begin{beamview}
+  \point{A}{0}{0}\point{B}{3.2}{0}\point{H}{4.65}{0}\point{C}{7.85}{0}
+  \beam{2}{A}{B}\beam{2}{H}{C}\support{3}{A}[270]\support{2}{C}
+  \draw[cvundeformed] (C)--++(198:3.2);
+  \draw[cvreactionmoment] (5.38,-.06) arc (181:198:2.47);
+  \SAPointLabel[above right]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \SAPointLabel[above]{H}{$B$}\SAPointLabel[above]{C}{$C$}
+  \node[cvlabel] at (1.6,.86) {Primary};
+  \node[cvlabel] at (6.25,.86) {Secondary};
+\end{beamview}
+
+% view: couple
+\begin{beamview}
+  \point{A}{0}{0}\point{P}{1.5}{0}\point{Q}{4.5}{0}\point{B}{6}{0}
+  \beam{2}{A}{B}\SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \SAPointLoadDown{P}{$F$}
+  \draw[cvarrow] (4.5,-1.25)--(4.5,-.08) node[midway,right,cvlabel] {$F$};
+  \SAHorizontalDimension{A}{P}{-1.5}{$a$}
+  \SAHorizontalDimension{P}{Q}{-1.5}{$d$}
+  \SAHorizontalDimension{Q}{B}{-1.5}{$b$}
+
+\end{beamview}
+
+% view: elbow-parts
+\begin{beamview}
+  \point{A}{0}{0}\point{H}{0}{2.4}\point{K}{2.75}{2.4}\point{B}{6.15}{2.4}
+  \beam{2}{A}{H}\beam{2}{K}{B}
+  \groundX{A}\groundY{A}
+  \draw[cvreactionmoment] (.52,-.22) arc (-23:120:.56);
+  \node[cvlabel] at (.78,.62) {$M_A$};
+  \draw[cvinternalforce] (1,2.4)--(.06,2.4) node[midway,below,cvlabel] {$H_x$};
+  \jointDown{H}
+  \draw[cvinternalforce] (1.75,2.4)--(2.69,2.4) node[midway,above,cvlabel] {$H_x$};
+  \draw[cvinternalforce] (2.75,1.4)--(2.75,2.34) node[midway,right,cvlabel] {$H_y$};
+  \SAPointLabel[below left=1mm]{A}{$A$}\SAPointLabel[left]{H}{$H$}
+  \SAPointLabel[above right]{K}{$H$}\SAPointLabel[right]{B}{$B$}
+\end{beamview}
+
+% view: girder
+\begin{beamview}
+  \path[use as bounding box] (-1.1,-1.69) rectangle (8.3,2.96);
+  % Side elevation. The crossbeam bears on the top flange.
+  \foreach \x in {0,7.2}{
+    \draw[cvnavy,fill=cvnavy!8] (\x-.62,-1.12) rectangle (\x+.62,-.45);
+    \draw[cvnavy,fill=cvnavy!16] (\x-.56,-.45) rectangle (\x+.56,-.36);
+    \draw[cvnavy,fill=cvnavy!16] (\x-.56,-.09) rectangle (\x+.56,0);}
+  \draw[cvnavy,fill=cvteal!15] (-.48,-.36)--(0,.08)--(.48,-.36)--cycle;
+  \draw[cvnavy,fill=white] (0,-.1) circle(.085);
+  \foreach \x in {6.9,7.2,7.5} \draw[cvnavy,fill=cvteal!15] (\x,-.225) circle(.135);
+  \draw[cvnavy,fill=cvteal!9] (-.56,0) rectangle (7.76,.52);
+  \foreach \y in {0,.45} \draw[cvnavy,fill=cvnavy!25] (-.56,\y) rectangle (7.76,\y+.07);
+  \draw[cvnavy,fill=cvnavy!25] (2,.52)--(2.8,.52)--(2.8,.61)--(2.45,.61)--(2.45,1.15)--(2.8,1.15)--(2.8,1.24)--(2,1.24)--(2,1.15)--(2.35,1.15)--(2.35,.61)--(2,.61)--cycle;
+  \point{A}{0}{0}\point{C}{2.4}{1.24}\point{B}{7.2}{0}
+  \applied{C}{12}
+  \node[above,cvlabel] at (0,.54) {$A$};\node[above,cvlabel] at (7.2,.54) {$B$};
+  \node[right,cvlabel] at (2.85,.9) {$C$};
+  \mspan{A}{C}{2}\mspan{C}{B}{4}
+\end{beamview}
+% view: girder-model
+\begin{beamview}
+  \path[use as bounding box] (-1.1,-1.69) rectangle (8.3,2.96);
+  \point{A}{0}{0}\point{C}{2.4}{0}\point{B}{7.2}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}\applied{C}{12}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[below]{C}{$C$}\SAPointLabel[above]{B}{$B$}
+  \mspan{A}{C}{2}\mspan{C}{B}{4}
+\end{beamview}
+% view: mixed-beam
+\begin{beamview}
+  \point{A}{0}{0}\point{D}{4.2}{0}\point{P}{6.3}{0}\point{B}{8.4}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}
+  \draw[cvteal] (0,0)--(4.2,1.6);
+  \foreach \i in {1,...,9} \draw[cvarrow] ({4.2*\i/9},{1.6*\i/9})--({4.2*\i/9},.06);
+  \node[above,cvlabel,text=cvteal] at (4.2,1.6) {$6\,\mathrm{kN/m}$};
+  \draw[cvarrow] (7.5,1.6)--(6.345,.06) node[pos=0,above,cvlabel] {$10\,\mathrm{kN}$};
+  \draw[cvbaseline] (6.3,0)--(7.5,0) node[midway,below,cvlabel] {$3$}--(7.5,1.6) node[midway,right,cvlabel] {$4$};
+  \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
+  \mspan{A}{D}{3}\mspan{D}{P}{1.5}\mspan{P}{B}{1.5}
+\end{beamview}
+% view: mixed-forces
+\begin{beamview}
+  \point{A}{0}{0}\point{G}{2.8}{0}\point{P}{6.3}{0}\point{B}{8.4}{0}
+  \beam{2}{A}{B}\pinA\groundY{B}\applied{G}{9}\applied{P}{8}
+  \draw[cvarrow] (7.85,0)--(6.35,0) node[midway,above,cvlabel] {$6\,\mathrm{kN}$};
+  \SAPointLabel[above]{B}{$B$}
+  \mspan{A}{G}{2}\mspan{G}{P}{2.5}\mspan{P}{B}{1.5}
+\end{beamview}
+% view: wall-beam
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{3.6}{0}\point{B}{7.2}{0}
+  \beam{2}{A}{B}\support{1}{A}\support{2}{B}[90]\applied{C}{8}
+  \SAPointLabel[above]{A}{$A$}\SAPointLabel[above]{B}{$B$}
+  \mspan{A}{C}{3}\mspan{C}{B}{3}
+\end{beamview}
+% view: wall-forces
+\begin{beamview}
+  \point{A}{0}{0}\point{C}{3.6}{0}\point{B}{7.2}{0}
+  \beam{2}{A}{B}\pinA\applied{C}{8}
+  \draw[cvreact] (8.4,0)--(7.26,0) node[midway,above,cvlabel] {$B_x$};
+  \SAPointLabel[below]{B}{$B$}
+  \mspan{A}{C}{3}\mspan{C}{B}{3}
+\end{beamview}
+% view: girder-forces
+\begin{beamview}
+  \path[use as bounding box] (-1.1,-1.69) rectangle (8.3,2.96);
+  \point{A}{0}{0}\point{C}{2.4}{0}\point{B}{7.2}{0}
+  \beam{2}{A}{B}\pinA\groundY{B}\applied{C}{12}
+  \SAPointLabel[below]{C}{$C$}\SAPointLabel[above]{B}{$B$}
+  \mspan{A}{C}{2}\mspan{C}{B}{4}
+\end{beamview}
+\end{document}

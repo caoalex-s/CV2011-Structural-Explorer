@@ -551,4 +551,31 @@
 \begin{beamview}\FacePair{1}{.16}{.16}\end{beamview}
 \begin{beamview}\FacePair{.16}{1}{.16}\end{beamview}
 \begin{beamview}\FacePair{.16}{.16}{1}\end{beamview}
+% Independent problems. The first attempt shows only the supported beams.
+% transfer-point-cut
+\begin{beamview}
+  \FromPin{10}
+  \point{C}{4.5}{0}\SAPointLoadDown{C}{$16\,\mathrm{kN}$}
+  \SAPointLabel[below]{C}{$C$}
+  \SAHorizontalDimension{C}{X}{-1.8}{$x-3$}
+  \SAHorizontalDimension{A}{X}{-2.5}{$x$}
+\end{beamview}
+% transfer-cantilever-cut
+\begin{beamview}
+  \point{X}{0}{0}\point{W}{3.75}{0}\point{B}{7.5}{0}
+  \beam{2}{X}{B}\RightSegment{X}
+  \SAPointLabel[above right=1mm]{B}{$B$}
+  \SAPointLoadDown{W}{$4s\,\mathrm{kN}$}
+  \draw[cvarrow] (7.5,-1.15)--(7.5,-.05) node[midway,right,cvlabel] {$6\,\mathrm{kN}$};
+  \SAHorizontalDimension{X}{W}{-1.55}{$s/2$}
+  \SAHorizontalDimension{X}{B}{-2.25}{$s=4-x$}
+\end{beamview}
+% transfer-mixed-cut
+\begin{beamview}
+  \FromPin{14}
+  \point{G}{3}{0}\SAPointLoadDown{G}{$16\,\mathrm{kN}$}
+  \SAPointLabel[below]{G}{$G$}
+  \SAHorizontalDimension{G}{X}{-1.8}{$x-2$}
+  \SAHorizontalDimension{A}{X}{-2.5}{$x$}
+\end{beamview}
 \end{document}

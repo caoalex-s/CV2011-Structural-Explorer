@@ -1,0 +1,53 @@
+---
+interface Props {
+  topic: string;
+  main: string;
+  eighth: string;
+  ninth: string;
+  supporting: string;
+  gere: string;
+}
+const { topic, main, eighth, ninth, supporting, gere } = Astro.props;
+---
+<aside class="book-reading" id={topic + '-reading'} aria-labelledby={topic + '-reading-title'}>
+  <header>
+    <h3 id={topic + '-reading-title'}>Optional reading</h3>
+    <a href={'#' + topic}>Back to section ↑</a>
+  </header>
+  <div>
+    <span>Main text</span>
+    <div>
+      <strong>Hibbeler</strong> · <cite>Structural Analysis</cite>
+      <p>{main}</p>
+      {eighth === ninth
+        ? <small>8th and 9th editions · {eighth}</small>
+        : <><small>8th edition · {eighth}</small><small>9th edition · {ninth}</small></>}
+    </div>
+  </div>
+  <div>
+    <span>Supporting text</span>
+    <div>
+      <strong>Gere</strong> · <cite>Mechanics of Materials</cite>
+      <p>{supporting}</p>
+      <small>6th edition · {gere}</small>
+    </div>
+  </div>
+</aside>
+<style>
+  .book-reading { margin-top:2.25rem; padding-top:1.15rem; border-top:1px solid var(--line); scroll-margin-top:5rem; font:400 .99rem/1.45 var(--font-ui); }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .book-reading header h3 { margin:0; font-size:1.4rem; }
+  header a { font-size:.92rem; font-weight:600; text-decoration:none; }
+  header a:hover { text-decoration:underline; }
+  .book-reading > div { display:grid; grid-template-columns:8.75rem minmax(0,1fr); align-items:baseline; }
+  .book-reading span { font-weight:600; color:var(--accent); }
+  .book-reading div + div { margin-top:1rem; }
+  .book-reading > div + div span { color:var(--muted); }
+  .book-reading p { margin:.15rem 0; }
+  .book-reading small { display:block; color:var(--muted); font-size:.93rem; }
+  @container chapter (max-width:36rem) {
+    .book-reading > div { display:block; }
+    .book-reading span { display:block; font-size:.9rem; }
+  }
+  @media print { header a { display:none; } .book-reading { break-inside:avoid; } }
+</style>

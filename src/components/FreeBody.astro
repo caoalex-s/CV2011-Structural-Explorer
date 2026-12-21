@@ -1,0 +1,19 @@
+---
+import CourseProse from './CourseProse.astro';
+
+export interface FreeBodyView {
+  source: string;
+  description: string;
+  caption: string;
+}
+interface Props { view: FreeBodyView; }
+const { view } = Astro.props;
+---
+<figure class="cut-figure free-body">
+  <img src={import.meta.env.BASE_URL + view.source} alt={view.description} />
+  <figcaption><CourseProse text={view.caption} /></figcaption>
+</figure>
+<style>
+  .free-body img { width:100%; max-width:34rem; max-height:21rem; object-fit:contain; }
+  .free-body figcaption { text-align:center; }
+</style>

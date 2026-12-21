@@ -1,0 +1,116 @@
+---
+import IndependentPractice from './IndependentPractice.astro';
+import IndependentProblem from './IndependentProblem.astro';
+import Math from './Math.astro';
+import BeamBalances from './BeamBalances.astro';
+import { balance, check } from '../../web/beam-equilibrium';
+const base = import.meta.env.BASE_URL;
+const right = [
+  balance('F_x','H_x'),
+  balance('M_H','4C_y-8(2)',String.raw`C_y=4\,\mathrm{kN}`),
+  balance('F_y','H_y+4-8',String.raw`H_y=4\,\mathrm{kN}`),
+];
+const left = [
+  balance('F_x','A_x'),
+  balance('M_A','4B_y-12(2)-4(6)',String.raw`B_y=12\,\mathrm{kN}`),
+  balance('F_y','A_y+12-12-4',String.raw`A_y=4\,\mathrm{kN}`),
+  check('M_C',String.raw`12(8)+8(2)\\-4(10)-12(6)`),
+];
+const items = [
+  { id: 'independent-beam', title: 'Internal hinge' },
+  { id: 'independent-loading', title: 'Combined loads' },
+  { id: 'independent-wall', title: 'Wall roller' },
+];
+---
+<IndependentPractice items={items}>
+<p slot="instructions">Draw the free bodies before opening any hints. State your assumptions, count the unknowns and test for possible motion. Where equilibrium is possible, determine each reaction and check your answer about a second point.</p>
+<IndependentProblem items={items} index={0}>
+  <figure class="cut-figure">
+    <img src={base + 'week01/independent.svg'} alt="Pin A at 0, rollers B and C at 4 and 10 m, hinge H at 6 m. Downward loads of 12 and 8 kN act at 2 and 8 m respectively." />
+    <figcaption>Each interval measures <Math tex={String.raw`2\,\mathrm m`} />. The loads from left to right are <Math tex={String.raw`12\,\mathrm{kN}`} /> and <Math tex={String.raw`8\,\mathrm{kN}`} />.</figcaption>
+  </figure>
+  <p>Classify the beam and determine the forces at the supports and the internal connection. Justify your first equation.</p>
+  <p>Now replace the pin at <Math tex="A" /> with a roller on a horizontal surface. What motion becomes possible?</p>
+  <div class="study-actions">
+    <details class="derivation"><summary>Hint</summary>
+      <p>Which connection permits relative rotation? Count the unknowns on each free body.</p>
+    </details>
+    <details class="derivation"><summary>Free bodies</summary>
+      <figure class="cut-figure">
+        <img class="parts" src={base + 'week01/independent-parts.svg'} alt="ABH continues over B. Hinge forces act left and down on ABH, right and up on HC." />
+      </figure>
+    </details>
+    <details class="derivation"><summary>Check</summary>
+      <p>The vertical reactions sum to <Math tex={String.raw`20\,\mathrm{kN}`} />. The end supports carry equal loads. Can you explain why the beam can slide after the replacement even though both applied loads are vertical?</p>
+    </details>
+    <details class="derivation" data-solution><summary>Worked solution</summary>
+      <p>The pin and roller hold <Math tex="ABH" /> in place. The roller at <Math tex="C" /> prevents rotation of <Math tex="HC" /> about <Math tex="H" />. The beam is stable. Four external reactions and two hinge components give</p>
+      <Math tex="D=r-3n=(4+2)-3(2)=0." display />
+      <p>Equilibrium suffices. On <Math tex="HC" />, moments about <Math tex="H" /> eliminate both hinge forces. Assume the force there acts upwards and to the right.</p>
+      <BeamBalances rows={right} />
+      <p>On <Math tex="ABH" /> the hinge force acts downwards. Its lever arm extends past <Math tex="B" />. The hinge forces cancel on the complete beam. Use the original loads to check moments about <Math tex="C" />.</p>
+      <BeamBalances rows={left} />
+      <p>Replacing the pin removes the only horizontal restraint. The entire beam can translate horizontally. A vertical loading alone may fail to reveal the instability.</p>
+    </details>
+  </div>
+</IndependentProblem>
+<IndependentProblem items={items} index={1}>
+  <figure class="cut-figure">
+    <img src={base + 'week01/mixed-beam.svg'} alt="Pin A and roller B span 6 m. The load rises from zero to 6 kN/m over the first 3 m. A 10 kN force acts down and left at 4.5 m, with horizontal to vertical ratio 3 to 4." />
+  </figure>
+  <p>The triangular load ends halfway along the beam. Determine the reactions at <Math tex="A" /> and <Math tex="B" />. Which reaction would change if the inclined force acted downwards and to the right at the same angle?</p>
+  <div class="study-actions">
+    <details class="derivation"><summary>Hint</summary>
+      <p>Measure the centroid from the larger end of the triangle. Which component of the inclined force acts through both supports?</p>
+    </details>
+    <details class="derivation"><summary>Free body</summary>
+      <figure class="cut-figure"><img src={base + 'week01/mixed-forces.svg'} alt="A 9 kN resultant acts at 2 m. Components of 6 kN left and 8 kN down act at 4.5 m." /></figure>
+    </details>
+    <details class="derivation"><summary>Check</summary>
+      <p>The downward forces sum to <Math tex={String.raw`17\,\mathrm{kN}`} />. Their combined line of action lies just to the right of midspan.</p>
+    </details>
+    <details class="derivation" data-solution><summary>Worked solution</summary>
+      <p>The pin prevents translation and the roller prevents rotation about <Math tex="A" />. The beam is stable and <Math tex="D=3-3(1)=0" />. The triangular load acts over half the span. Its resultant and distance from <Math tex="A" /> are</p>
+      <Math tex={String.raw`W=\tfrac12(3)(6)=9\,\mathrm{kN},`} display />
+      <Math tex={String.raw`x_G=3-\tfrac33=2\,\mathrm m.`} display />
+      <p>The direction triangle gives the horizontal and vertical components of the inclined force.</p>
+      <Math tex={String.raw`F_x=-10(\tfrac35)=-6\,\mathrm{kN},`} display />
+      <Math tex={String.raw`F_y=-10(\tfrac45)=-8\,\mathrm{kN}.`} display />
+      <p>Take moments about the pin to eliminate both pin reactions. Check moments about the roller.</p>
+      <BeamBalances rows={[
+        balance('M_A','6B_y-9(2)-8(4.5)',String.raw`B_y=9\,\mathrm{kN}`),
+        balance('F_y','A_y+9-9-8',String.raw`A_y=8\,\mathrm{kN}`),
+        balance('F_x','A_x-6',String.raw`A_x=6\,\mathrm{kN}`),
+        check('M_B','9(4)+8(1.5)-8(6)'),
+      ]} />
+      <p>Reversing the horizontal component reverses <Math tex="A_x" />. Its line of action passes through both supports, leaving both vertical reactions unchanged.</p>
+    </details>
+  </div>
+</IndependentProblem>
+<IndependentProblem items={items} index={2}>
+  <figure class="cut-figure"><img src={base + 'week01/wall-beam.svg'} alt="A horizontal beam pinned at A rests against a smooth vertical wall at B. An 8 kN force acts downwards at midspan of the 6 m span." /></figure>
+  <p>The roller at <Math tex="B" /> bears against a smooth vertical wall. Can the beam carry the load shown? Justify your answer with a moment equation. Then move the roller onto level ground beneath <Math tex="B" /> and determine the reactions.</p>
+  <div class="study-actions">
+    <details class="derivation"><summary>Hint</summary>
+      <p>Extend the normal to the wall through the roller. What is its perpendicular distance from the pin?</p>
+    </details>
+    <details class="derivation"><summary>Free body</summary>
+      <figure class="cut-figure"><img src={base + 'week01/wall-forces.svg'} alt="The horizontal wall reaction at B passes through A. Both pin reactions also pass through A." /></figure>
+    </details>
+    <details class="derivation"><summary>Check</summary>
+      <p>Both arrangements have three unknowns. Which one can supply an anticlockwise moment about <Math tex="A" />?</p>
+    </details>
+    <details class="derivation" data-solution><summary>Worked solution</summary>
+      <p>In both arrangements <Math tex="D=3-3(1)=0" />. With the roller against the wall, all three reactions pass through <Math tex="A" />. Only the applied load has a moment about the pin.</p>
+      <Math tex={String.raw`\sum M_A=-8(3)=-24\,\mathrm{kN\,m}\ne0.`} display />
+      <p>The beam rotates clockwise about <Math tex="A" /> and loses contact with the wall. A roller on level ground supplies an upward reaction with a lever arm of <Math tex={String.raw`6\,\mathrm m`} />. The beam is now stable and statically determinate.</p>
+      <BeamBalances rows={[
+        balance('M_A','6B_y-8(3)',String.raw`B_y=4\,\mathrm{kN}`),
+        balance('F_x','A_x'), balance('F_y','A_y+4-8',String.raw`A_y=4\,\mathrm{kN}`),
+        check('M_B','8(3)-4(6)'),
+      ]} />
+    </details>
+  </div>
+</IndependentProblem>
+</IndependentPractice>
+<style>.parts { max-width:24rem; }</style>

@@ -112,7 +112,7 @@ p + p { margin-top: 16px; }
 .worked-steps li p { margin-top: 8px; }
 .course-worked .source-note { margin-top: 22px; }
 .cut-figure { background: white; border-radius: var(--radius-control); padding: 12px; margin: 24px 0; }
-.cut-figure svg { display: block; max-width: 560px; width: 100%; margin: auto; }
+.cut-figure svg, .cut-figure img { display: block; max-width: 560px; width: 100%; margin: auto; }
 .cut-panel { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 22px; }
 .cut-panel summary { cursor: pointer; font-weight: 600; color: var(--teal); }
 .proof-link { display: inline-block; margin-top: 16px; font-size: .85rem; }

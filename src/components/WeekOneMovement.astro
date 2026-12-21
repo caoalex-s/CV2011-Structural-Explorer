@@ -1,0 +1,90 @@
+---
+import { forceSymbol, supportShape, courseColors } from '../../web/symbols';
+---
+<figure class="cut-figure" data-support-motion>
+  <div class="movement-inputs">
+    <fieldset>
+      <legend>Action</legend>
+      <label><input type="radio" name="beam-action" value="heat" checked />Uniform heating</label>
+      <label><input type="radio" name="beam-action" value="force" />Downward force at midspan</label>
+    </fieldset>
+    <label>Relative magnitude <input type="range" min="0" max="100" value="70" /></label>
+  </div>
+  <svg viewBox="0 0 500 200" role="img" aria-label="Beam pinned at A and supported on a roller at B">
+    <path data-original d="M48 83H412" stroke={courseColors.muted} stroke-width="2" stroke-dasharray="6 4"/>
+    <g stroke={courseColors.member} stroke-width="1.8" fill="none">
+      <g transform="translate(48 83)" set:html={supportShape('pin')} />
+      <g transform="translate(412 83)" data-roller set:html={supportShape('roller')} />
+    </g>
+    <path data-shape d="M48 83H412" stroke={courseColors.reaction} stroke-width="4" fill="none"/>
+    <g data-fibres visibility="hidden">
+      <path data-top stroke={courseColors.member} stroke-width="3" fill="none" />
+      <path data-bottom stroke={courseColors.force} stroke-width="3" fill="none" />
+      <text x="213" y="36" text-anchor="end" fill={courseColors.member}>Compression</text>
+      <path d="M164 41V62" stroke={courseColors.member} data-top-leader />
+      <g data-tension>
+        <text x="230" y="120" text-anchor="middle" fill={courseColors.force}>Tension</text>
+        <path d="M230 85V103" stroke={courseColors.force} />
+      </g>
+    </g>
+    <text x="43" y="54" font-style="italic">A</text>
+    <text x="407" y="54" font-style="italic" data-end>B</text>
+    <g data-load visibility="hidden" set:html={forceSymbol(230,83,0,-1,courseColors.force,'',47,5)} />
+    <path d="M412 48V122" stroke={courseColors.muted} stroke-dasharray="3 3" data-guide />
+  </svg>
+  <figcaption aria-live="polite">Roller movement under uniform heating. The vertical dashed line marks the original position. Movement is exaggerated.</figcaption>
+</figure>
+<style>
+  .movement-inputs, .movement-inputs label { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+  .movement-inputs { justify-content:space-between; color:var(--muted); font-size:.9rem; }
+  fieldset { display:flex; flex-wrap:wrap; gap:.6rem 1rem; padding:0; margin:0; border:0; }
+  legend { position:absolute; clip-path:inset(50%); }
+  .movement-inputs input[type=range] { width:8rem; }
+  svg { font:18px var(--font-ui); }
+</style>
+<script>
+  const diagram = document.querySelector<HTMLElement>('[data-support-motion]')!;
+  const action = diagram.querySelector('fieldset')!;
+  const amount = diagram.querySelector<HTMLInputElement>('input[type="range"]')!;
+  function updateShape() {
+    const load = !!action.querySelector('input[value="force"]:checked');
+    const fraction = amount.valueAsNumber / 100;
+    const extension = load ? 0 : 52 * fraction;
+    const sag = load ? 49 * fraction : 0;
+    // Normalised small-deflection shape of a prismatic simply supported
+    // beam with a central point force. Heating produces free expansion.
+    // The lower face bears on both supports. Draw the upper face along its normal.
+    function fibre(offset: number) {
+      return Array.from({length: 81}, (_, i) => {
+        const t = i / 80;
+        const u = Math.min(t, 1 - t);
+        const slope = sag * (3 - 12 * u * u) * Math.sign(.5 - t) / 364;
+        const normal = offset / Math.hypot(1, slope);
+        const x = 48 + (364 + extension) * t - slope * normal;
+        const y = 83 + sag * u * (3 - 4 * u * u) + normal;
+        return (i === 0 ? 'M' : 'L') + x + ' ' + y;
+      }).join(' ');
+    }
+    diagram.querySelector('[data-shape]')!.setAttribute('d', fibre(0));
+    diagram.querySelector('[data-shape]')!.setAttribute('visibility', sag ? 'hidden' : 'visible');
+    diagram.querySelector('[data-fibres]')!.setAttribute('visibility', sag ? 'visible' : 'hidden');
+    diagram.querySelector('[data-original]')!.setAttribute('transform', sag ? 'translate(0 -10)' : 'translate(0 0)');
+    diagram.querySelector('[data-top]')!.setAttribute('d', fibre(-20));
+    diagram.querySelector('[data-bottom]')!.setAttribute('d', fibre(0));
+    diagram.querySelector('[data-tension]')!.setAttribute('transform', 'translate(0 ' + sag + ')');
+    diagram.querySelector('[data-top-leader]')!.setAttribute('d', 'M164 41V' + (63 + .82 * sag));
+    diagram.querySelector('[data-roller]')!.setAttribute('transform', `translate(${412 + extension} 83)`);
+    diagram.querySelector('[data-end]')!.setAttribute('x', String(407 + extension));
+    const arrow = diagram.querySelector('[data-load]')!;
+    arrow.setAttribute('visibility', sag ? 'visible' : 'hidden');
+    arrow.setAttribute('transform', `translate(0 ${sag - 20})`);
+    diagram.querySelector('[data-guide]')!.setAttribute('visibility', load ? 'hidden' : 'visible');
+    diagram.querySelector('figcaption')!.textContent = load
+      ? (sag ? 'The upper fibres shorten and the lower fibres extend. The dashed line marks the original beam axis. Deflection is exaggerated.' : 'With zero load the beam is straight. Neither face is in tension.')
+      : 'Roller movement under uniform heating. The vertical dashed line marks the original position. Movement is exaggerated.';
+    amount.setAttribute('aria-valuetext', amount.value + '%');
+  }
+  action.addEventListener('change', updateShape);
+  amount.addEventListener('input', updateShape);
+  updateShape();
+</script>

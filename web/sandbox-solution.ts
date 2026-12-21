@@ -1,4 +1,5 @@
 /** Method selection and result binding for the current sandbox drawing. */
+import { renderStability } from './week01-stability.js';
 import { renderCourseBeam } from './course-beam.js';
 import { renderCourseVirtualWork, virtualDirections, type VirtualDirection } from './course-frame-work.js';
 import { renderCourseStatics } from './course-statics.js';
@@ -7,6 +8,7 @@ import { renderLiveCourseMethod } from './sandbox-methods.js';
 import { escapeHtml } from './ui.js';
 
 const methods = {
+    stability: 'Stability, static determinacy and reactions',
     sections: 'Equilibrium and method of sections',
     integration: 'Double integration',
     macaulay: 'Macaulay’s method',
@@ -25,6 +27,7 @@ const recommended: Record<string, Method> = {
 };
 
 function unsupported(method: Method): string {
+    if (method === 'stability') return 'Use rigid parts joined by ideal hinges. A closed rigid loop requires additional cuts.';
     if (method === 'sections' || method === 'virtual-work')
         return 'Use a determinate beam or connected frame. This generator covers a fixed support, a pin and roller, or one internal hinge with two pins or a fixed support and roller.';
     if (method === 'load-equation')
@@ -58,7 +61,12 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string) {
     const output = host.querySelector<HTMLElement>('[data-method-output]')!;
     let current: Cut;
     let signature = '';
-    method.value = recommended[lesson] ?? 'sections';
+    const introductory = lesson.startsWith('week01-') || ['compound-beam', 'tributary-load'].includes(lesson);
+    method.value = introductory ? 'stability' : recommended[lesson] ?? 'sections';
+    function canGenerate() {
+        return !!current.member && (current.analysis.status === 'stable' ||
+            (method.value === 'stability' && current.analysis.status === 'unstable'));
+    }
     if (lesson === 'right-angle-cantilever') shearRigidity.value = '120000';
     function updateOptions() {
         virtual.hidden = method.value !== 'virtual-work';
@@ -73,6 +81,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string) {
     };
     form.oninput = () => {
         updateOptions();
+        button.disabled = !canGenerate();
         if (output.childElementCount) clear('Generate again to apply the selected options.');
         else status.textContent = '';
     };
@@ -81,7 +90,8 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string) {
         const selected = method.value as Method;
         const { model, member, station, side } = current;
         let html = '';
-        if (selected === 'sections') html = renderCourseStatics(model, member, station, side);
+        if (selected === 'stability') html = renderStability(model, current.analysis);
+        else if (selected === 'sections') html = renderCourseStatics(model, member, station, side);
         else if (selected === 'virtual-work') {
             const shear = shearRigidity.value === '' ? undefined :
                 { GA: shearRigidity.valueAsNumber, factor: shearFactor.valueAsNumber };
@@ -94,7 +104,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string) {
             }
         }
         if (html) {
-            status.textContent = 'Solution for the current drawing and section.';
+            status.textContent = selected === 'stability' ? 'Solution for the current structure.' : 'Solution for the current drawing and section.';
             output.innerHTML = '<h3>' + methods[selected] + '</h3>' + html;
         } else if ((current.analysis.degree ?? 0) > 0) {
             clear('This drawing is statically indeterminate (degree ' + current.analysis.degree +
@@ -113,7 +123,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string) {
             if (key === signature) return;
             signature = key;
             const hadResult = output.childElementCount > 0;
-            button.disabled = cut.analysis.status !== 'stable' || !cut.member;
+            button.disabled = !canGenerate();
             clear(button.disabled ? cut.analysis.message : hadResult ? 'Drawing or cut changed. Generate a solution for the current state.' : '');
         },
     };
