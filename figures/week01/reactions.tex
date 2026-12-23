@@ -69,8 +69,12 @@
 \begin{beamview}
   \point{C}{0}{0}
   \SAPointLoadDown{C}{$12\,\mathrm{kN}$}
-  \draw[cvinternalforce] (-.12,-.09) -- (-1.6,-1.2) node[left,cvlabel] {$F_{AC}$};
-  \draw[cvinternalforce] (.12,-.09) -- (1.6,-1.2) node[right,cvlabel] {$F_{BC}$};
+  \coordinate (leftmark) at (-.60,-.45);
+  \coordinate (rightmark) at (.60,-.45);
+  \SADirectionTriangle{leftmark}{-1}{-.75}{$4$}{$3$}
+  \SADirectionTriangle{rightmark}{1}{-.75}{$4$}{$3$}
+  \draw[cvinternalforce] (-.08,-.06) -- (-2,-1.5) node[below left,cvlabel] {$F_{AC}$};
+  \draw[cvinternalforce] (.08,-.06) -- (2,-1.5) node[below right,cvlabel] {$F_{BC}$};
   \draw[cvcut,fill=white] (C) circle (.065);
   \SAPointLabel[above right=1mm]{C}{$C$}
 \end{beamview}

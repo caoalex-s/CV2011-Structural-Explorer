@@ -1414,6 +1414,18 @@ button:hover,.tools button:not(.active):hover { background:var(--paper-deep); bo
 .sandbox-course-reference .katex-display { text-align: left; }
 .sandbox-course-method { min-width: 0; max-width: 100%; }
 .sandbox-course-method > h2 + p, .sandbox-course-method .sandbox-course-picker { margin-top: .55rem; }
+.sandbox-course-method > .sandbox-course-picker {
+    display:grid; grid-template-columns:minmax(0,22rem) max-content; gap:.75rem; align-items:end;
+}
+.sandbox-course-method > .sandbox-course-picker > .sandbox-course-picker:not([hidden]) {
+    grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
+    margin:0; padding:.7rem 0; border-block:1px solid var(--line);
+}
+.sandbox-course-method .sandbox-course-picker :is(select,input) { width:100%; min-height:40px; min-width:0; }
+.sandbox-course-method > .sandbox-course-picker > button { min-height:40px; justify-self:start; }
+@media (max-width:600px) {
+    .sandbox-course-method > .sandbox-course-picker { grid-template-columns:minmax(0,1fr); }
+}
 .truss-workspace #truss-canvas, #section-figure, #section-fbd { background:white; border:1px solid var(--line); border-radius:var(--radius-control); }
 #workspace:has(#section-cut) { max-width:82rem; }
 .section-task { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(16rem,1fr); gap:clamp(1.25rem,4vw,4rem); align-items:start; border-top:1px solid var(--line); padding-top:1.1rem; }
@@ -1429,8 +1441,14 @@ button:hover,.tools button:not(.active):hover { background:var(--paper-deep); bo
 #section-response > p,#section-response > div[data-equation] { max-width:76ch; }
 #section-response h3 { margin-top:1.5rem; font:400 1.35rem var(--font-heading); }
 #section-response [data-equation] { border-left:2px solid var(--line); padding:.1rem 1rem; margin:.85rem 0; }
-#section-response [data-equation] p { margin:.3rem 0; font-size:1.04rem; }
-#section-response [data-equation] p:first-child { font-family:var(--font-heading); }
+#section-response [data-equation] .truss-balance { margin:.45rem 0; }
+@media (max-width: 30rem) {
+    #section-response .section-forces .force-magnitude { display:none; }
+    #section-response .section-forces :is(th,td) { padding:.65rem .18rem; }
+    #section-response .section-forces thead th { font-size:.8rem; letter-spacing:.025em; }
+    #section-response .section-forces td { overflow-wrap:anywhere; }
+    #section-response [data-equation] { padding-inline:.65rem 0; }
+}
 #section-response table { width:100%; }
 #section-response details { margin-block:1rem; overflow-x:auto; }
 #section-response td,#section-response th { font-size:.95rem; }

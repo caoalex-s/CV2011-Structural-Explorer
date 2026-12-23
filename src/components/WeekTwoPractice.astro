@@ -1,0 +1,156 @@
+---
+import { tension, compression } from '../../web/truss-notation';
+import PracticeQuestions from './PracticeQuestions.astro';
+import TrussProblems from './TrussProblems.astro';
+import { balance, check } from '../../web/beam-equilibrium';
+
+const raw = String.raw;
+const body = (name:string, description:string, caption:string) => ({
+  source:'week02/'+name+'.svg',description,caption,
+});
+const questions = [
+  {
+    topic:'Load position', method:'truss-introduction', link:'Idealisation',
+    structure:'week02/between.svg',description:'The load acts between the end connections of AC.',
+    prompt:raw`The load acts at the midpoint $P$ of $AC$. The horizontal projection of $AC$ is $4\,\mathrm m$. Can $AC$ carry the $12\,\mathrm{kN}$ load by axial force alone? Calculate the moment of this load about $A$.`,
+    hint:'Measure the lever arm perpendicular to the load.',
+    check:raw`Its clockwise moment has magnitude $24\,\mathrm{kN\,m}$.`,
+    solution:[{ title:'Member equilibrium',text:raw`The horizontal distance to $P$ is $2\,\mathrm m$. Axial forces along $AC$ have no moment about $A$. Their moments cannot balance the applied moment. The member bends.`,
+      equations:[raw`\sum M_A=-12(2)=-24\ne0.`] }],
+  },
+  {
+    topic:'Member forces', method:'axial-forces',link:'Tension and compression',
+    structure:'course/week02-triangle.svg',description:'The apex load is 12 kN. The half-span is 4 m and rise 3 m.',
+    prompt:raw`The axial force in $AC$ is $-10\,\mathrm{kN}$. What force does the member exert on $C$? What force does it exert on $A$?`,
+    hint:'A compressed member pushes the joints apart. Measure the direction from $A$ to $C$.',
+    check:'The two vectors must sum to zero. At $C$ the vertical component is positive.',
+    solution:[{ title:'Components',text:raw`The unit vector from $A$ to $C$ is $(4/5,3/5)$. Compression pushes $C$ upwards and to the right. At $A$ both components reverse.`,
+      freeBody:{source:'week01/joint.svg',description:'The assumed tensile directions at C point outwards with a horizontal to vertical ratio of four to three.',caption:'Assumed tension at $C$'},
+      equations:[raw`\mathbf F_C=10(4/5,3/5)=(8,6),`,raw`\mathbf F_A=(-8,-6).`] }],
+  },
+  {
+    topic:'Connecting members',method:'classification',link:'Truss classification',
+    structure:'week02/compound-truss-pin-and-link.svg',description:'Two triangulated halves share J and are linked by CD.',
+    prompt:'Classify this truss. What movement becomes possible when $CD$ is removed?',
+    hint:'Imagine holding the left half fixed before considering the supports.',
+    check:'The common pin alone permits relative rotation.',
+    solution:[{ title:'Compound truss',text:'The halves share $J$. The line of $CD$ misses $J$ and therefore restrains relative rotation. Removing $CD$ leaves a pin between the halves. The roller allows the span to change as the halves rotate.' }],
+  },
+  {
+    topic:'Roller direction',method:'truss-stability',link:'Stability',
+    structure:'week02/wall.svg',description:'The roller at B has a horizontal reaction and the pin is at A.',
+    prompt:raw`Apply $4\,\mathrm{kN}$ to the right at $C$, $3\,\mathrm m$ above $A$. Can the reactions balance the load?`,
+    hint:'Take moments about the pin.',
+    check:'The horizontal reaction at $B$ has zero lever arm about $A$.',
+    solution:[{ title:'External stability',text:'All reactions pass through $A$. The applied force has a clockwise moment. The panel can begin to rotate about the pin.',equations:[raw`\sum M_A=-4(3)=-12\ne0.`] }],
+  },
+  {
+    topic:'Crossed diagonals',method:'determinacy',link:'Static determinacy',
+    structure:'week02/cross.svg',description:'Two unconnected diagonals brace a four-joint rectangular panel.',
+    prompt:'Add a pin at the crossing and divide each diagonal into two bars. How does the degree of static indeterminacy change?',
+    hint:'Count how many complete bars disappear when four shorter bars are introduced.',
+    check:'One new pin supplies two new equilibrium equations.',
+    solution:[{ title:'Force count',text:'Initially one diagonal is redundant. The new joint adds two members overall. The two diagonal directions are independent, so the new joint is restrained. The degree stays at one.',
+      equations:['D=6+3-2(4)=1,','D=8+3-2(5)=1.'] }],
+  },
+  {
+    topic:'Joint selection',method:'method-of-joints',link:'Method of joints',
+    structure:'course/triangle-truss.svg',description:'The apex carries 8 kN. The two half-spans measure 3 m and the rise is 4 m.',
+    prompt:raw`Both vertical reactions are $4\,\mathrm{kN}$. Start at $B$. Determine the two member forces.`,
+    hint:'Resolve vertically first. Which member has no vertical component?',
+    check:'The bottom chord pulls towards the left at $B$.',
+    solution:[{title:'Joint B',text:'The diagonal pushes the joint downwards and to the right.',
+      freeBody:body('triangle-b','BA points left and BC slopes up to the left.','Joint $B$'),
+      balances:[balance('F_y',raw`4+\tfrac45 F_{BC}`,compression('F_{BC}=-5')),balance('F_x',raw`-F_{BA}-\tfrac35(-5)`,tension('F_{BA}=3'))]}],
+  },
+  {
+    topic:'Load direction',method:'zero-force',link:'Zero-force members',
+    structure:'week02/panel-down.svg',description:'The rectangular panel carries a vertical load at C.',
+    prompt:'Move the load from $C$ to $D$ without changing its direction. Which member meeting $D$ now carries the load?',
+    hint:'Redraw the loaded joint. Resolve perpendicular to the applied force first.',
+    check:'The vertical member pushes upwards on the loaded joint.',
+    solution:[{title:'Joint D',text:'Only the horizontal member has zero force at this joint.',
+      balances:[balance('F_x','F_{DC}','F_{DC}=0'),balance('F_y','-4-F_{DA}',compression('F_{DA}=-4'))]}],
+  },
+  {
+    topic:'Load reversal',method:'zero-force',link:'Zero-force members',
+    structure:'course/zero-force-truss.svg',description:'The truss initially carries 8 kN at C and no load at D.',
+    prompt:raw`Keep the load at $C$ and apply an additional $3\,\mathrm{kN}$ upwards at $D$. Determine $F_{DC}$.`,
+    hint:'At $D$, resolve perpendicular to the horizontal chord.',
+    check:'The vertical member must push down on $D$.',
+    solution:[{title:'Vertical equilibrium',text:'The vertical force reverses relative to the assumed tensile arrow. The member is in compression.',
+      balances:[balance('F_y','3+F_{DC}',compression('F_{DC}=-3'))]}],
+  },
+];
+const problems = [
+  {
+    id:'independent-lateral',title:'Two components',figure:'lateral',alt:'At the top joint C an 8 kN force acts down and a 3 kN force acts to the right.',
+    prompt:'Determine the support reactions and every member force. Which diagonal carries the greater compression? Explain why the two vertical reactions differ.',
+    hint:'The horizontal force also has a moment about the pin. Use the height of the truss as its lever arm.',
+    check:raw`The two vertical reactions add to $8\,\mathrm{kN}$ and differ by $4\,\mathrm{kN}$.`,
+    steps:[
+      {title:'Support reactions',text:'The horizontal load produces a clockwise moment about $A$, increasing the upward reaction at $B$.',
+        freeBody:body('lateral-body','Two reaction components at A and a vertical reaction at B.','Whole truss'),
+        balances:[balance('M_A','6B_y-8(3)-3(4)','B_y=6'),balance('F_y','A_y+6-8','A_y=2'),balance('F_x','A_x+3','A_x=-3')]},
+      {title:'Joint A',text:'The inclined member must push downwards to balance the reaction.',
+        freeBody:body('triangle-a','Tensile directions at A and both pin reactions.','Joint $A$'),
+        balances:[balance('F_y',raw`2+\tfrac45 F_{AC}`,compression('F_{AC}=-2.5')),balance('F_x','-3-1.5+F_{AB}',tension('F_{AB}=4.5'))]},
+      {title:'Joint B',text:'The larger reaction requires greater compression in $BC$. The bottom chord is in tension.',
+        freeBody:body('triangle-b','At B the inclined tensile direction is up and left.','Joint $B$'),
+        balances:[balance('F_y',raw`6+\tfrac45 F_{BC}`,compression('F_{BC}=-7.5')),check('F_x','-4.5+4.5')]},
+      {title:'Joint C',text:'Check both components at the remaining joint.',balances:[check('F_x','3+1.5-4.5'),check('F_y','2+6-8')]},
+    ],
+  },
+  {
+    id:'independent-panel',title:'Horizontal load',figure:'panel-side',alt:'A horizontal load of 4 kN acts towards the right at C on a four by three metre panel.',
+    prompt:'Identify all zero-force members. Determine the reactions and the remaining axial forces. Check both components at $A$.',
+    hint:'Start at $D$. At $B$ the roller supplies only a vertical reaction.',
+    check:'One reaction acts downwards. The two vertical reactions form a couple.',
+    steps:[
+      {title:'Support reactions',text:'The horizontal load has a clockwise moment about $A$.',
+        freeBody:body('panel-body','Two components at A and a vertical reaction at B.','Whole truss'),
+        balances:[balance('M_A','4B_y-4(3)','B_y=3'),balance('F_y','A_y+3','A_y=-3'),balance('F_x','A_x+4','A_x=-4')]},
+      {title:'Joints D and B',text:'At the unloaded corner both forces vanish. Horizontal equilibrium at $B$ gives a third zero force.',
+        freeBody:body('corner','One vertical and one horizontal bar meet at D.','Joint $D$'),
+        balances:[balance('F_x','F_{DC}','F_{DC}=0'),balance('F_y','-F_{DA}','F_{DA}=0'),balance('F_x','-F_{BA}','F_{BA}=0'),balance('F_y','3+F_{BC}',compression('F_{BC}=-3'))]},
+      {title:'Joint C',text:'The diagonal pulls downwards and to the left. The vertical member pushes upwards.',
+        freeBody:body('panel-c-side','The applied force acts rightwards. The trial forces act towards A and B.','Joint $C$'),
+        balances:[balance('F_x',raw`4-\tfrac45 F_{CA}`,tension('F_{CA}=5')),check('F_y',raw`3-\tfrac35(5)`)]},
+      {title:'Joint A',text:'The diagonal balances both components of the pin reaction.',balances:[check('F_x','-4+4'),check('F_y','-3+3')]},
+    ],
+  },
+  {
+    id:'independent-bracing',title:'Panel bracing',figure:'bracing-task',alt:'Three panels with two diagonals crossing without a pin in the first panel.',
+    prompt:'Count the unknowns and equations. Can the supports hold the truss in place? Can the bars hold its shape? Relocate one member to obtain a stable, statically determinate truss and classify the new arrangement.',
+    hint:'Which panel has a redundant diagonal? Which panel can change shape?',
+    check:'The number of unknowns stays at sixteen. Each panel must be rigid after the change.',
+    steps:[
+      {title:'Restraints',text:'The pin fixes $A$ and the vertical reaction at $D$ prevents rigid rotation about $A$. The right panel can still distort. The second diagonal in the left panel gives a redundant restraint there.',
+        equations:['D=13+3-2(8)=0.']},
+      {title:'Member arrangement',text:'Move $EB$ to $CH$. Start with $ABF$ and add $E$, $G$, $C$, $H$ and $D$ in turn. Each new joint connects to two existing joints by non-collinear members. The resulting simple truss is stable and the unchanged count gives static determinacy.',
+        freeBody:body('bracing-check','A diagonal in each panel.','One possible arrangement')},
+    ],
+  },
+  {
+    id:'independent-capacity',title:'Allowable load · Extension',figure:'capacity',alt:'A downward load P acts at the midpoint pin of a divided bottom chord. The apex is unloaded.',
+    prompt:raw`Each member can carry $10\,\mathrm{kN}$ in tension or $5\,\mathrm{kN}$ in compression. Find the largest downward load $P$ allowed by these limits. Which members govern?`,
+    hint:'Express each member force as a multiple of the applied load. Compare tensile forces with the tensile limit and compressive magnitudes with the compression limit.',
+    check:'At the allowable load both diagonals reach their limit together. The vertical member still has reserve capacity.',
+    steps:[
+      {title:'Support reactions',text:'Use symmetry or take moments about the pin.',
+        freeBody:body('capacity-body','Only D carries a downward load. The pin and roller provide three reaction components.','Whole truss'),
+        balances:[balance('M_A','6B_y-3P','B_y=P/2'),balance('F_y','A_y+P/2-P','A_y=P/2'),balance('F_x','A_x','A_x=0')]},
+      {title:'Joint D',text:'The vertical bar carries the entire applied load in tension. The two bottom members have the same axial force.',
+        freeBody:body('loaded','The force P acts down at D. The tensile direction of DC is upwards.','Joint $D$'),
+        balances:[balance('F_y','F_{DC}-P',tension('F_{DC}=P')),balance('F_x','-F_{AD}+F_{DB}','F_{DB}=F_{AD}')]},
+      {title:'Joint A',text:'Both diagonals carry compression by symmetry. The lower chord is in tension.',
+        balances:[balance('F_y',raw`P/2+\tfrac45 F_{AC}`,compression('F_{AC}=-5P/8')),balance('F_x','F_{AD}-3P/8',tension('F_{AD}=3P/8'))]},
+      {title:'Member limits',text:raw`The smallest bound governs. At $P=8\,\mathrm{kN}$ each diagonal carries $5\,\mathrm{kN}$ in compression. The vertical carries $8\,\mathrm{kN}$ and each bottom member carries $3\,\mathrm{kN}$ in tension.`,
+        equations:[raw`DC:\quad P\le10,`,raw`AD,DB:\quad 3P/8\le10,`,raw`AC,BC:\quad 5P/8\le5.`]},
+    ],
+  },
+];
+---
+<h3>Guided questions</h3>
+<PracticeQuestions anchor="joint-practice" label="Truss" questions={questions} />
+<TrussProblems problems={problems} />

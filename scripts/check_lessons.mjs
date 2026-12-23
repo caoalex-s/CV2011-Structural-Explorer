@@ -35,23 +35,18 @@ for (const route of routes) {
     } else if (weekRoutes.includes(route)) {
         assert.ok(/<summary\b[^>]*>Show worked solution<\/summary>/.test(html), `${route}: missing worked solution`);
     }
-    if (route === 'learn/week-3/') {
-        assert.ok(html.includes('id="example-3"') && html.includes('lesson=truss-section'));
-    }
     const content = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    if (route === 'learn/week-1/' || route === 'learn/week-4/') {
+    if (['learn/week-1/', 'learn/week-2/', 'learn/week-3/', 'learn/week-4/'].includes(route)) {
         assert.doesNotMatch(content, /\b(?:worksheets?|tutorials?|lecture notes|lectures? \d+|problems? \d+|pages? \d+)\b/i);
-    }
-    if (route === 'learn/week-1/' || route === 'learn/week-4/') {
         assert.equal((content.match(/class="chapter-group"/g) ?? []).length, 3);
-        assert.equal((content.match(/<article data-transfer/g) ?? []).length, 3);
+        assert.equal((content.match(/<article data-transfer/g) ?? []).length, ['learn/week-2/', 'learn/week-3/'].includes(route) ? 4 : 3);
         assert.ok(content.includes('class="figure-viewer"') && content.includes('id="transfer"'));
         for (const [, task] of content.matchAll(/<article data-transfer([\s\S]*?)<\/article>/g)) {
-            assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?Free bod(?:y|ies)<\/summary>[\s\S]*?Check<\/summary>[\s\S]*?data-solution/);
+            assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?(?:Free bod(?:y|ies)|Member arrangement)<\/summary>[\s\S]*?Check<\/summary>[\s\S]*?data-solution/);
             assert.equal((task.match(/role="radiogroup"/g) ?? []).length, 2);
             assert.ok(task.includes('data-clear') && task.includes('class="case-pager"'));
         }
-        const practice = route === 'learn/week-1/' ? 'reaction-practice' : 'cut-practice';
+        const practice = route === 'learn/week-1/' ? 'reaction-practice' : route === 'learn/week-2/' ? 'joint-practice' : route === 'learn/week-3/' ? 'section-questions' : 'cut-practice';
         assert.equal((html.match(/class="practice-setup"/g) ?? []).length, practice === 'reaction-practice' ? 8 : 0, route + ' practice setups');
         const ids = new Set(Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]));
         for (const match of html.matchAll(/href="#([^"]+)"/g)) {
@@ -120,6 +115,33 @@ for (const route of routes) {
         assert.ok(html.includes('data-example') && html.includes('id="roller-contact"'));
         const firstProblem = html.slice(html.indexOf('id="free-bodies"'), html.indexOf('id="equilibrium"'));
         assert.ok(!firstProblem.includes('Stability and static determinacy'));
+    }
+    if (route === 'learn/week-2/') {
+        assert.ok(html.includes('lesson=week02-triangle'));
+        assert.ok(html.includes('/week01/joint.svg'));
+        assert.ok(html.includes('Check the new count'));
+        for (const id of ['axial-forces','classification','determinacy','zero-force','panel-wall','panel-cross']) {
+            assert.ok(html.includes('id="' + id + '"'), 'Missing truss section ' + id);
+        }
+        assert.ok(html.includes('lesson=zero-force-truss') && !html.includes('lesson=week02-cantilever'));
+        assert.equal((content.match(/class="book-reading"/g) ?? []).length, 8);
+        assert.equal((content.match(/data-prediction="week02-/g) ?? []).length, 3);
+    }
+    if (route === 'learn/week-3/') {
+        const practice = html.split('id="section-practice"')[1].split('<details')[0];
+        assert.ok(practice.includes('week02/cantilever.svg') && !practice.includes('section-truss.svg'));
+        assert.ok(html.includes('href="#joint-g"'));
+        assert.ok(html.includes('lesson=week02-cantilever') && html.includes('lesson=truss-section'));
+        assert.equal((content.match(/class="book-reading"/g) ?? []).length, 8);
+        for (const id of ['joint-sequence','moment-centres','inclined-members','joint-and-section','compound-trusses','applications']) {
+            assert.ok(html.includes('id="' + id + '"'), 'Missing section ' + id);
+        }
+    }
+    if (route === 'learn/week-3/' || route === 'learn/week-4/') {
+        for (const anchor of ['truss-sections', 'section-practice']) {
+            assert.equal(html.includes('id="' + anchor + '"'), route === 'learn/week-3/', route + anchor);
+        }
+        if (route === 'learn/week-4/') assert.ok(html.includes('id="example-2"'), route + 'missing Sandbox return target');
     }
     if (route === 'learn/week-4/') {
         assert.ok(html.includes('id="roller-moment"') && html.includes('lesson=week01-overhang#sandbox'));

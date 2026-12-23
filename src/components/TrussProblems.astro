@@ -1,0 +1,35 @@
+---
+import IndependentPractice from './IndependentPractice.astro';
+import IndependentProblem from './IndependentProblem.astro';
+import CourseProse from './CourseProse.astro';
+import CourseWorkedSteps from './CourseWorkedSteps.astro';
+import TrussView from './TrussView.astro';
+import FreeBody from './FreeBody.astro';
+import type { FreeBodyView } from './FreeBody.astro';
+import type { WorkedExample } from '../../web/curriculum';
+interface Props {
+  problems: {
+    id:string; title:string; figure:string; folder?:string; alt:string;
+    prompt:string; hint:string; check:string;
+    steps:(WorkedExample['steps'][number] & { freeBody?:FreeBodyView })[];
+  }[];
+}
+const { problems } = Astro.props;
+---
+<IndependentPractice items={problems}>
+  <p slot="instructions">Keep your first free body. Compare it with the solution after you have checked your result with another equilibrium equation.</p>
+  {problems.map((problem,index) => <IndependentProblem items={problems} index={index}>
+    <TrussView folder={problem.folder} name={problem.figure} caption={problem.title} alt={problem.alt} />
+    <p class="case-question"><CourseProse text={problem.prompt} /></p>
+    <div class="study-actions">
+      <details class="derivation"><summary>Hint</summary><p><CourseProse text={problem.hint} /></p></details>
+      <details class="derivation"><summary>{problem.id === 'independent-bracing' ? 'Member arrangement' : 'Free bodies'}</summary>
+        {problem.steps.map(step => 'freeBody' in step && step.freeBody && <FreeBody view={step.freeBody} />)}
+      </details>
+      <details class="derivation"><summary>Check</summary><p><CourseProse text={problem.check} /></p></details>
+      <details class="derivation" data-solution><summary>Worked solution</summary>
+        <CourseWorkedSteps steps={problem.steps} />
+      </details>
+    </div>
+  </IndependentProblem>)}
+</IndependentPractice>

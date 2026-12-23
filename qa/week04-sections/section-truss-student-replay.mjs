@@ -1,4 +1,4 @@
-/** Independent isolated Chromium replay of Week 04 Example 1. */
+/** Independent isolated Chromium replay of the Week 03 section activity. */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ assert.ok(playwright && base && directory, 'Provide Playwright, site and evidenc
 assert.ok(['offline', 'pilot'].includes(mode));
 if (mode === 'pilot') assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 const { chromium } = await import(playwright);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const records = [], errors = [], networkPosts = [];
@@ -56,23 +56,16 @@ async function predict(forces, wrong = false) {
     assert.equal(await reveal.isEnabled(), true);
 }
 
-function expectedExpression(rows, column, substituted) {
-    const terms = rows.filter(row => row[column] !== 0);
-    return terms.map((row, i) => {
-        const [name, , , , radicand, component] = row;
-        const value = row[column];
-        const sign = value < 0 ? '−' : i === 0 ? '' : ' + ';
-        const coefficient = column === 3 ? '(' + Math.abs(value) + ' m)' :
-            Math.abs(value) === 1 ? '' : String(Math.abs(value));
-        let force = name.length === 2 && name === name.toUpperCase() ? 'F' + name : name;
-        if (substituted) {
-            const magnitude = Math.abs(component);
-            const decimal = radicand === 1 || !magnitude ? String(magnitude) :
-                (magnitude === 1 ? '' : magnitude) + '√' + radicand;
-            force = '(' + (component < 0 ? '−' : '') + decimal + ' kN)';
-        }
-        return sign + coefficient + force + (radicand === 1 ? '' : '/√' + radicand);
-    }).join(' ');
+function expectedExpression(rows, column, target) {
+    return rows.filter(row => row[column]).map(([name, x, y, moment, square, component], i) => {
+        const coefficient = [0,x,y,moment][column];
+        const sign = coefficient < 0 ? '-' : i ? '+' : '';
+        const size = Math.abs(coefficient);
+        const factor = column === 3 ? '('+size+')' : size === 1 ? '' : size;
+        const label = ['BC','GC','GF'].includes(name) ? 'F_{'+name+'}' : name.replace(/([xy])$/, '_$1');
+        const variable = square === 1 ? label : '\\frac{'+label+'}{\\sqrt{'+square+'}}';
+        return sign + factor + (target && target !== name ? '('+component+')' : variable);
+    }).join('') + '=0';
 }
 
 async function collect(name, settings, { wrongFirst = false } = {}) {
@@ -105,13 +98,13 @@ async function collect(name, settings, { wrongFirst = false } = {}) {
     });
     assert.deepEqual(terms, expectedTerms, 'The browser rendered different equation coefficients');
     for (const [column, axis] of ['x', 'y', 'moment'].entries()) {
-        const equation = response.locator('[data-equation="' + axis + '"] p');
-        const symbolicName = axis === 'moment' ? 'ΣM' + centre : 'ΣF' + axis;
-        const forceUnits = axis === 'moment' ? 'kN·m' : 'kN';
-        assert.deepEqual(await equation.allTextContents(), [
-            symbolicName + ' = ' + expectedExpression(expectedTerms, column + 1, false) + ' = 0',
-            expectedExpression(expectedTerms, column + 1, true) + ' = 0 ' + forceUnits
-        ]);
+        const equation = response.locator('[data-equation="' + axis + '"]');
+        const target = await equation.getAttribute('data-target');
+        const name = axis === 'moment' ? 'M_{' + centre + '}' : 'F_' + axis;
+        const lines = await equation.locator('.truss-balance').evaluateAll(nodes => nodes.map(node =>
+            Array.from(node.querySelectorAll('annotation'), item => item.textContent).join('')));
+        assert.deepEqual(lines, [undefined,target].map(unknown =>
+            '\\sum '+name+'=0' + expectedExpression(expectedTerms,column+1,unknown)));
     }
     const forces = await response.locator('[data-member]').evaluateAll(rows => rows.map(row => ({
         member: row.dataset.member,
@@ -128,14 +121,14 @@ async function collect(name, settings, { wrongFirst = false } = {}) {
     assert.equal(forces.length, expected.reference.forces.length);
     const text = (await response.innerText()).replaceAll('−', '-');
     assert.match(text, /kN/);
-    assert.match(text, /kN\s*[·⋅.]\s*m/);
+    assert.match(await response.locator('[data-check] annotation').last().textContent(), /mathrm\{kN\\,m\}/);
     const arrows = await page.locator('#section-fbd [data-action]').evaluateAll(nodes => nodes.map(node => {
-        const shaft = node.querySelector('line');
-        const read = key => Number(shaft.getAttribute(key));
+        const shaft = node.querySelector('path.hit');
+        const start = shaft.getPointAtLength(0), end = shaft.getPointAtLength(shaft.getTotalLength());
         return {
             name: node.dataset.action,
             direction: [Number(node.dataset.directionX), Number(node.dataset.directionY)],
-            plottedDirection: [read('x2') - read('x1'), read('y1') - read('y2')]
+            plottedDirection: [end.x-start.x,start.y-end.y]
         };
     }));
     for (const arrow of arrows) {
@@ -165,9 +158,7 @@ async function collect(name, settings, { wrongFirst = false } = {}) {
 }
 
 try {
-    await page.goto(new URL('#sandbox', base).href);
-    await page.getByRole('link', { name: 'Course', exact: true }).first().click();
-    await page.getByRole('link', { name: 'Method of sections', exact: true }).click();
+    await page.goto(new URL('?lesson=truss-section&exercise=week04-truss-sections#sandbox', base).href);
     await cut.waitFor();
     assert.equal(new URL(page.url()).searchParams.get('exercise'), 'week04-truss-sections');
     if (mode === 'pilot') {

@@ -1,8 +1,46 @@
 /** Unit-load method for stable, statically determinate ideal planar trusses. */
-import { joint, solve, type Drawing } from './ideal-truss.js';
+import { joint, rectangle, solve, type Drawing } from './ideal-truss.js';
 import { math, numberLatex, quantity } from './math.js';
 
 export function courseTrussDrawing(lesson: string | null): Drawing | undefined {
+    if (lesson === 'week02-triangle') return {
+        kind: 'ideal-planar-truss',
+        joints: [{ ...joint('A', 0, 0), support: 'pin' }, { ...joint('B', 8, 0), support: 'roller' },
+            { ...joint('C', 4, 3), fy: -12 }],
+        bars: [['A', 'B'], ['A', 'C'], ['B', 'C']],
+    };
+    // The same layout is cut through BC, GC and GF in the Week 03 section activity.
+    if (lesson === 'week02-cantilever') return {
+        kind: 'ideal-planar-truss',
+        joints: [{ ...joint('A', 0, -2), fy: -1 }, joint('B', 2, 0), joint('G', 2, -2),
+            joint('C', 4, 0), joint('F', 4, -2), { ...joint('D', 6, 0), support: 'pin' },
+            { ...joint('E', 6, -2), support: 'roller', rx: 1, ry: 0 }],
+        bars: [['A','B'], ['A','G'], ['B','G'], ['B','C'], ['G','C'], ['G','F'],
+            ['C','F'], ['C','D'], ['F','D'], ['F','E'], ['D','E']],
+    };
+    if (lesson === 'compound-pin') return {
+        kind:'ideal-planar-truss',
+        joints:[{...joint('A',0,0),support:'pin'},{...joint('B',2,0),support:'roller'},
+            joint('H',4,0),{...joint('C',8,0),support:'roller'},
+            {...joint('D',2,2),fy:-8},{...joint('E',6,2),fy:-6}],
+        bars:[['A','B'],['B','H'],['A','D'],['B','D'],['D','H'],['H','C'],['H','E'],['E','C']],
+    };
+    // Twice the lengths and loads in the chapter keep all editor inputs integral.
+    if (lesson === 'k-truss') {
+        const bottom = Array.from('ABCDEFG', (id,i) => joint(id,9*i,0));
+        bottom[0].support = 'pin';
+        bottom[6].support = 'roller';
+        bottom[1].fy = -12;
+        bottom[2].fy = -15;
+        bottom[3].fy = -18;
+        const bars = 'AB BC CD DE EF FG AL LK KJ JI IH HG ML MB NK NC JD OI OE PH PF MK MC NJ ND OJ OD PI PE';
+        return {kind:'ideal-planar-truss',
+            joints:[...bottom, ...Array.from('LKJIH',(id,i) => joint(id,9*(i+1),12)),
+                joint('M',9,6),joint('N',18,6),joint('O',36,6),joint('P',45,6)],
+            bars:bars.split(' ').map(name => [name[0],name[1]]),
+        };
+    }
+    if (lesson === 'braced-truss') return rectangle();
     if (lesson !== 'triangle-truss' && lesson !== 'zero-force-truss' && lesson !== 'truss-virtual-work') return;
     const joints = [{ ...joint('A', 0, 0), support: 'pin' as const },
         { ...joint('B', 6, 0), support: 'roller' as const }, { ...joint('C', 3, 4), fy: -8 }];

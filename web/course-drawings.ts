@@ -80,7 +80,7 @@ function rightAngleCantilever(): Model {
 const examples = new Map([
     ['tributary-load', { week: 1, member: 'AB', layer: 'none', create: tributaryBeam }],
     ['compound-beam', { week: 1, member: 'AB', layer: 'none', station: 1, create: hingedBeam }],
-    ['support-equilibrium', { week: 2, member: 'AB', layer: 'none',
+    ['support-equilibrium', { week: 1, member: 'AB', layer: 'none',
         create: () => lessonBeam({ load: 24, span: 8, position: 0.25 }) }],
     ['beam-internal-forces', { week: 4, member: 'AB', layer: 'V', create: lessonBeam }],
     ['uniform-load-beam', { week: 5, member: 'AB', layer: 'M', create: uniformBeam }],

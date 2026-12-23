@@ -13,8 +13,10 @@ export function sandboxExamplePath(example: WorkedExample): string {
 
 export function sandboxExample(search: string) {
     const params = new URLSearchParams(search);
+    const lesson = params.get('lesson');
+    const id = lesson === 'week01-triangle' ? 'week02-triangle' : lesson;
     for (const unit of curriculum) {
-        const index = unit.examples.findIndex(example => example.sandbox.id === params.get('lesson') &&
+        const index = unit.examples.findIndex(example => example.sandbox.id === id &&
             (example.sandbox.exercise ?? null) === params.get('exercise'));
         if (index >= 0) return { week: unit.week, index, example: unit.examples[index] };
     }
@@ -68,9 +70,10 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         const place = new URLSearchParams(location.search).has('fromCourse') ? readPlace(active.example.sandbox.id) : undefined;
         const anchor = active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
         const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + active.week + '/#' + anchor;
-        if (active.week === 4 || active.week === 1 || place?.week === 1) {
+        if (active.week <= 4 || place?.week === 1) {
             const back = document.createElement('a');
             back.href = lessonPath;
+            back.className = 'lesson-return';
             back.textContent = '← Return to ' + (place?.section ?? 'Week ' + String(active.week).padStart(2, '0'));
             host.append(back);
         }

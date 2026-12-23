@@ -240,6 +240,120 @@
   \SAPointLabel[left]{A}{$A$}\SAPointLabel[right]{B}{$B$}
   \SAPointLabel[above]{C}{$C$}\SAPointLabel[above=1mm]{D}{$D$}
 \end{courseview}
+
+% Weeks 02 and 03. Keep the worksheet joint letters even when the
+% presentation reference uses a different order.
+\newcommand{\TrussEnds}{%
+  \support{1}{A}\support{2}{B}
+  \SAHinge{A}\SAHinge{B}
+  \SAPointLabel[left=1mm]{A}{$A$}\SAPointLabel[right=1mm]{B}{$B$}}
+\newcommand{\TriangleSides}[2]{%
+  \beam{2}{A}{C}
+  \beam{2}{B}{C}
+  \TrussEnds\SAHinge{C}
+  \SAPointLabel[above right]{C}{$C$}
+  \SAPointLoadDown{C}{$#1\,\mathrm{kN}$}
+  \SAVerticalDimension{B}{C}{#2}{$\rise\,\mathrm m$}}
+\begin{courseview}{week02-triangle}
+  \point{A}{0}{0}\point{B}{8}{0}\point{C}{4}{3}
+  \beam{2}{A}{B}
+  \def\rise{3}\TriangleSides{12}{9}
+  \SAHorizontalDimension{A}{C}{-1.25}{$4\,\mathrm m$}
+  \SAHorizontalDimension{C}{B}{-1.25}{$4\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{braced-truss}
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{4}{3}\point{D}{0}{3}
+  \beam{2}{A}{B}
+  \beam{2}{B}{C}
+  \beam{2}{C}{D}
+  \beam{2}{D}{A}
+  \beam{2}{A}{C}
+  \TrussEnds\SAHinge{C}\SAHinge{D}
+  \SAPointLabel[above left]{D}{$D$}\SAPointLabel[above left]{C}{$C$}
+  \draw[cvarrow] ($(C)+(.1,0)$) -- ++(1.2,0) node[above,cvlabel,text=cvteal] {$4\,\mathrm{kN}$};
+  \SAVerticalDimension{A}{D}{-1}{$3\,\mathrm m$}
+  \SAHorizontalDimension{A}{B}{-1.25}{$4\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{triangle-truss}
+  \point{A}{0}{0}\point{B}{6}{0}\point{C}{3}{4}
+  \beam{2}{A}{B}
+  \def\rise{4}\TriangleSides{8}{7}
+  \SAHorizontalDimension{A}{C}{-1.25}{$3\,\mathrm m$}
+  \SAHorizontalDimension{C}{B}{-1.25}{$3\,\mathrm m$}
+\end{courseview}
+\begin{courseview}{zero-force-truss}
+  \point{A}{0}{0}\point{B}{6}{0}\point{C}{3}{4}\point{D}{3}{0}
+  \beam{2}{A}{D}
+  \beam{2}{D}{B}
+  \beam{2}{D}{C}
+  \def\rise{4}\TriangleSides{8}{7}
+  \SAHinge{D}\SAPointLabel[below=1mm]{D}{$D$}
+  \SAHorizontalDimension{A}{D}{-1.25}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{B}{-1.25}{$3\,\mathrm m$}
+\end{courseview}
+
+% Section through BC, GC and GF. The retained cuts share the same geometry.
+\newcommand{\SectionPoints}{%
+  \point{A}{0}{0}\point{G}{3}{0}\point{F}{6}{0}\point{E}{9}{0}
+  \point{B}{3}{3}\point{C}{6}{3}\point{D}{9}{3}}
+\newcommand{\LeftTriangle}{%
+  \beam{2}{A}{B}
+  \beam{2}{A}{G}
+  \beam{2}{B}{G}
+  \foreach \p in {A,B,G}{\SAHinge{\p}}
+  \SAPointLabel[left=1mm]{A}{$A$}\SAPointLabel[above=1mm]{B}{$B$}
+  \SAPointLabel[below=1.5mm]{G}{$G$}
+  \draw[cvarrow] ($(A)+(0,-.1)$) -- ++(0,-1.1) node[midway,right,cvlabel,text=cvteal] {$1\,\mathrm{kN}$};}
+\newcommand{\SectionCut}{%
+  \draw[cvmuted,dashed] (4.5,-.65) -- (4.5,3.65) node[above,cvmini] {$a$--$a$};}
+\begin{courseview}{section-truss}
+  \WideLabels
+  \SectionPoints\LeftTriangle
+  \beam{2}{B}{C}
+  \beam{2}{G}{C}
+  \beam{2}{G}{F}
+  \beam{2}{C}{F}
+  \beam{2}{C}{D}
+  \beam{2}{F}{D}
+  \beam{2}{F}{E}
+  \beam{2}{D}{E}
+  \support{1}{D}[90]\support{2}{E}[90]
+  \foreach \p in {B,G,C,D,E,F}{\SAHinge{\p}}
+  \SAPointLabel[above=1mm]{C}{$C$}\SAPointLabel[above left=1mm]{D}{$D$}
+  \SAPointLabel[below=1mm]{F}{$F$}\SAPointLabel[below left=1mm]{E}{$E$}
+  \SectionCut\draw[cvochre,thick] (G) circle (.17);
+  \SAHorizontalDimension{A}{G}{-1.9}{$2\,\mathrm m$}
+  \SAHorizontalDimension{G}{F}{-1.9}{$2\,\mathrm m$}
+  \SAHorizontalDimension{F}{E}{-1.9}{$2\,\mathrm m$}
+  \SAVerticalDimension{E}{D}{10.3}{$2\,\mathrm m$}
+\end{courseview}
+\newcommand{\RetainedTruss}[1]{%
+  \SectionPoints\LeftTriangle\SectionCut
+  \coordinate (mark) at (4.28,1.28);
+  \SADirectionTriangle{mark}{-.63}{-.63}{$1$}{$1$}
+  \point{P}{4.5}{3}\point{Q}{4.5}{1.5}\point{R}{4.5}{0}
+  \beam{2}{B}{P}
+  \beam{2}{G}{Q}
+  \beam{2}{G}{R}
+  \SAHinge{B}\SAHinge{G}
+  \draw[cvmuted,dashed] (P)--(C)--(Q);
+  \draw[cvinternalforce] (P)--++(1.1,0) node[above=1mm,cvlabel] {$F_{BC}$};
+  \draw[cvinternalforce] (Q)--++(.78,.78) node[below right=1mm,cvlabel] {$F_{GC}$};
+  \draw[cvinternalforce] (R)--++(1.1,0) node[above,cvlabel] {$F_{GF}$};
+  \SAPointLabel[above right=1.2mm]{C}{$C$}
+  \draw[cvochre,thick] (#1) circle (.17);
+  \SAVerticalDimension{G}{B}{-1}{$2\,\mathrm m$}
+  \SAHorizontalDimension{A}{G}{-1.9}{$2\,\mathrm m$}}
+\begin{courseview}{section-g}
+  \RetainedTruss{G}
+\end{courseview}
+\begin{courseview}{section-c}
+  \RetainedTruss{C}
+\end{courseview}
+\begin{courseview}{section-b}
+  \RetainedTruss{B}
+\end{courseview}
+
 % Week 04. V = w(L-x)+P and M = -w(L-x)^2/2-P(L-x) for L=3 m.
 % Both component curves and the sum use one ordinate scale per quantity.
 \newcommand{\CantileverAxes}[3]{%

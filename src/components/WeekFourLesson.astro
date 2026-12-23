@@ -55,7 +55,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <h2>Internal actions</h2>
     <p class="lead">Why does a section through an ideal truss member expose only one unknown force, whereas a section through a beam may expose two forces and a moment?</p>
     <WeekFourFigure name="transition" />
-    <p>In the <a href={base + 'learn/week-3/#example-3'}>method of sections</a>, we considered straight truss members connected by pins and loaded only at their ends. Equilibrium requires the two end forces to be equal, opposite, and collinear. Each member therefore carries only an axial force.</p>
+    <p>In the <a href={base + 'learn/week-3/#truss-sections'}>method of sections</a>, we considered straight truss members connected by pins and loaded only at their ends. Equilibrium requires the two end forces to be equal, opposite, and collinear. Each member therefore carries only an axial force.</p>
     <p>A transverse load on a beam also produces a moment about a section some distance from the load. On removing the portion to the right of the section, we replace the stresses acting on the exposed face by a normal force <Math tex={String.raw`N`} />, a shear force <Math tex={String.raw`V`} />, and a bending moment <Math tex={String.raw`M`} />. The actions on the opposite face are equal in magnitude and opposite in direction.</p>
     <p>All applied forces in these examples are vertical. Resolve the forces horizontally on the whole beam and then on the left segment.</p>
     <BeamBalances rows={[balance('F_x', 'A_x'), balance('F_x', 'A_x+N', 'N=0')]} />

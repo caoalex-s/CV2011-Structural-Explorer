@@ -1,0 +1,14 @@
+---
+import LessonLayout from '../../layouts/LessonLayout.astro';
+import FoundationLesson from '../../components/FoundationLesson.astro';
+import { curriculum } from '../../../web/curriculum';
+import '../../styles/textbook.css';
+
+const unit = curriculum.find(item => item.week === 2)!;
+---
+<LessonLayout title={unit.title} description={unit.methods} textbook>
+  <FoundationLesson title={unit.title} week={2} examples={unit.examples} />
+</LessonLayout>
+<script>
+  import '../../scripts/reading-place';
+</script>

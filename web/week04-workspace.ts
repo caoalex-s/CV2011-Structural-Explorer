@@ -3,6 +3,7 @@ import type { Drawing } from './ideal-truss.js';
 import { createLearningSession } from './learning-session.js';
 import { isolateForCheck } from './truss-check.js';
 import { element as el, escapeHtml } from './ui.js';
+import { math } from './math.js';
 import { diagram } from './week04-figures.js';
 import { solution } from './week04-solution.js';
 import { checkedSection, crossed, invalidateSection, members, type Query } from './week04-section.js';
@@ -11,7 +12,7 @@ showTrussNavigation('week04-truss-sections');
 document.body.classList.add('truss-workspace', 'section-workspace');
 const fixture: Drawing = await (await fetch('./week04-section-truss.json')).json();
 el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 03 · Method of sections</p><h1>Truss forces by the method of sections</h1></header>
-<p class="exercise-intro">Find the axial forces in BC, GC and GF. The lecture load of 1000 N acts downwards at A (P = 1 kN).</p>
+<p class="exercise-intro"></p>
 <div class="section-task"><section class="section-model"><div id="section-figure"></div><div class="section-controls">
 <label>Vertical cut at x (m) <select id="section-cut"><option>1</option><option selected>3</option><option>5</option></select></label>
 <label>Retained side <select id="section-side"><option value="left">Left</option><option value="right">Right</option></select></label>
@@ -47,6 +48,11 @@ function refresh() {
     const valid = input.value !== '' && input.validity.valid;
     if (valid)
         drawing.joints.find(j => j.id === 'A')!.fy = -input.valueAsNumber;
+    const p = input.valueAsNumber;
+    const load = !valid ? 'Enter a valid load.' : p === 0 ? 'No load acts at ' + math('A') + '.' :
+        math('P=' + p + '\\,\\mathrm{kN}') + ' acts ' + (p > 0 ? 'downwards' : 'upwards') + ' at ' + math('A') + '.';
+    el('workspace').querySelector('.exercise-intro')!.innerHTML =
+        'Find the axial forces in ' + math('BC, GC') + ' and ' + math('GF') + '. ' + load;
     courseGuide.update(drawing);
     const q = query(), crossings = crossed(drawing, q.cut);
     el('section-figure').innerHTML = valid ? diagram(drawing, q) : '';
@@ -66,7 +72,17 @@ for (const id of ['section-cut', 'section-side', 'section-centre', 'section-load
     field(id).oninput = refresh;
 for (const m of members)
     field('predict-' + m).oninput = predictionChanged;
-const history = () => session.sectionEvents().filter(a => JSON.stringify(a.model) === JSON.stringify(drawing) && a.section === query().cut && a.side === query().side && JSON.parse(a.answer).centre === query().centre);
+// Changing the moment centre or the retained side does not change the
+// member states requested in the prediction.
+const history = () => session.sectionEvents().filter(a =>
+    JSON.stringify(a.model) === JSON.stringify(drawing) && a.section === query().cut);
+const reference = courseGuide.host.querySelector<HTMLDetailsElement>('.sandbox-course-reference');
+if (reference) reference.ontoggle = () => {
+    if (!reference.open) return;
+    const context = { model: fixture, section: 3, side: 'left', step: 'week04_sections', hintUsed: false, solutionRevealed: true };
+    const answer = JSON.stringify({ centre: 'G', source: 'Original worked solution' });
+    pending = session.record(context, 'reveal', answer, 'kN', pending);
+};
 function log(event: string, assisted: boolean, elapsedMs: number) {
     const q = query();
     const context = { model: drawing, section: q.cut, side: q.side, step: 'week04_sections', hintUsed: false, solutionRevealed: assisted };
@@ -159,7 +175,7 @@ if (state) {
         field('predict-' + m).value = state.prediction[m];
     predictionChanged();
     if (state.connected) await session.connect();
-    const prior = history().at(-1);
+    const prior = history().filter(a => a.side === query().side && JSON.parse(a.answer).centre === query().centre && a.event !== 'reveal').at(-1);
     if (session.courseId === state.courseId && prior &&
         JSON.stringify(JSON.parse(prior.answer).prediction) === JSON.stringify(prediction()) &&
         !button('record-section').disabled) {

@@ -1,19 +1,24 @@
 /** Hand-solution sequences for editable ideal trusses. */
-import type { Drawing, Joint } from './ideal-truss.js';
-import { math, measureUnits, numberLatex, quantity } from './math.js';
+import { directionTriangle } from './truss-directions.js';
+import { sectionSketch, sectionFreeBody } from './truss-section-sketch.js';
+import { balanceLine, signedMember } from './truss-notation.js';
+import { solve, type Drawing, type Joint } from './ideal-truss.js';
+import { integer, mul, fraction, type Fraction } from './frame-rational.js';
+import { math, measureUnits, quantity } from './math.js';
 
-type Force = { label: string; point: Joint; x: number; y: number };
-type Balance = { unknowns: Force[]; known: Force[]; centre: Joint; values: number[] };
+type Force = { display?: string; label: string; point: Joint; x: number; y: number; projections?: [number, number] };
+type Part = { hinge: Joint; joints: Set<string> };
+type Balance = { part?: Part; unknowns: Force[]; known: Force[]; centre: Joint; values: number[] };
 type Side = 'left' | 'right';
 const axes = ['x', 'y'] as const;
-const n = (value: number) => numberLatex(Math.abs(value) < 1e-10 ? 0 : value);
+
 const equations = (line: string) => '<div class="worked-equation">' + math(line, true) + '</div>';
 const memberName = ([a, b]: [string, string]) => [a, b].sort().join('');
 const pointLoad = (point: Joint): Force => ({ label: 'P_{' + point.id + '}', point, x: point.fx, y: point.fy });
 const moment = (force: Force, about: Joint) => (force.point.x - about.x) * force.y - (force.point.y - about.y) * force.x;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-/** Eliminate at most three unknowns; extra force/moment equations act as checks. */
+/** Use independent balance equations and check any remaining rows for consistency. */
 function solveBalance(rows: number[][], rhs: number[], unknowns: number): number[] | undefined {
     const system = rows.map((row, index) => {
         const scale = Math.max(...row.map(Math.abs), 1);
@@ -40,20 +45,55 @@ function solveBalance(rows: number[][], rhs: number[], unknowns: number): number
     return values.map(value => Math.abs(value) < 1e-10 ? 0 : value);
 }
 
+// Removing a shared pin disconnects the two parts. Moments about the pin
+// eliminate both components it transmits, even when the pin carries a load.
+function* pinParts(drawing: Drawing) {
+    for (const hinge of drawing.joints) {
+        const remaining = new Set(drawing.joints.filter(j => j !== hinge).map(j => j.id));
+        while (remaining.size) {
+            const joints = new Set([remaining.values().next().value!]);
+            for (const id of joints) {
+                remaining.delete(id);
+                for (const [a,b] of drawing.bars) {
+                    if (a === hinge.id || b === hinge.id) continue;
+                    if (a === id) joints.add(b);
+                    if (b === id) joints.add(a);
+                }
+            }
+            if (joints.size < drawing.joints.length - 1) yield { hinge, joints };
+        }
+    }
+}
+
 function supportBalance(drawing: Drawing): Balance | undefined {
     const centre = drawing.joints.find(joint => joint.support === 'pin') ?? drawing.joints[0];
     if (!centre) return;
     const unknowns = drawing.joints.flatMap(point => {
         if (point.support === 'free') return [];
         const normals = point.support === 'pin' ? [[1, 0, 'x'], [0, 1, 'y']] :
-            [[point.rx, point.ry, 'r']];
+            [[point.rx, point.ry, point.ry === 0 && point.rx > 0 ? 'x' : point.rx === 0 && point.ry > 0 ? 'y' : 'r']];
         return normals.map(([rawX, rawY, name]) => {
             const length = Math.hypot(Number(rawX), Number(rawY));
             return { label: point.id + '_' + name, point, x: Number(rawX) / length, y: Number(rawY) / length };
         });
     });
-    if (unknowns.length !== 3) return;
     const known = drawing.joints.map(pointLoad);
+    if (unknowns.length === 4) {
+        // Prefer the free body with the fewest reactions, as in a hand solution.
+        const count = (part: Part) => unknowns.filter(f => part.joints.has(f.point.id)).length;
+        for (const part of [...pinParts(drawing)].sort((a,b) => count(a)-count(b))) {
+            const project = [
+                (force: Force) => force.x, (force: Force) => force.y,
+                (force: Force) => moment(force, centre),
+                (force: Force) => part.joints.has(force.point.id) ? moment(force, part.hinge) : 0,
+            ];
+            const values = solveBalance(project.map(fn => unknowns.map(fn)),
+                project.map(fn => -sum(known.map(fn))), 4);
+            if (values) return { unknowns, known, centre, values, part };
+        }
+        return;
+    }
+    if (unknowns.length !== 3) return;
     const values = balanceForces(unknowns, known, centre);
     if (values) return { unknowns, known, centre, values };
 }
@@ -71,20 +111,138 @@ const scaled = (forces: Force[], values: number[]) => forces.map((force, index) 
 function direction(point: Joint, other: Joint, label: string): Force {
     const dx = other.x - point.x, dy = other.y - point.y;
     const length = Math.hypot(dx, dy);
-    return { label, point, x: dx / length, y: dy / length };
+    return { label, point, x: dx / length, y: dy / length, projections: [dx, dy] };
 }
 
-function showBalance(balance: Balance, centre: string | null): string {
-    const { unknowns, known, values } = balance;
-    const lines = axes.map(axis => ({ label: 'F_' + axis, project: (force: Force) => force[axis] }));
-    if (centre) lines.unshift({ label: 'M_{' + centre + '}', project: force => moment(force, balance.centre) });
-    return lines.map(({ label, project }) => {
-        const terms = unknowns.filter(force => Math.abs(project(force)) >= 1e-10)
-            .map(force => '(' + n(project(force)) + ')' + force.label);
-        terms.push('(' + n(sum(known.map(project))) + ')');
-        return equations('\\sum ' + label + '=0:\\quad ' + terms.join('+') + '=0');
-    }).join('') + equations(unknowns.map((force, index) => force.label + '=' +
-        quantity(n(values[index]), measureUnits.force)).join(',\\quad '));
+// Keep the drawing's end order on the page. The sorted key is used only for
+// matching the two ends of a bar in the existing joint and section APIs.
+function member(point: Joint, other: Joint, bar: [string,string]): Force {
+    return { ...direction(point, other, 'F_{' + memberName(bar) + '}'), display: 'F_{' + bar.join('') + '}' };
+}
+
+type Line = 'x' | 'y' | Joint;
+const project = (x: number, y: number, point: Joint, line: Line) =>
+    line === 'x' ? x : line === 'y' ? y : (point.x - line.x) * y - (point.y - line.y) * x;
+
+function radical(square: number) {
+    let factor = 1;
+    for (let i = 2; i*i <= square; i++) {
+        while (square % (i*i) === 0) {
+            factor *= i;
+            square /= i*i;
+        }
+    }
+    return { factor, square };
+}
+
+function magnitude(coefficient: Fraction, square = 1): string {
+    if (!coefficient.n) return '0';
+    const root = radical(square);
+    const {n,d} = mul(coefficient,integer(root.factor));
+    const abs = n < 0n ? -n : n;
+    const top = root.square === 1 ? String(abs) :
+        (abs === 1n ? '' : String(abs)) + '\\sqrt{' + root.square + '}';
+    return (n < 0n ? '-' : '') + (d === 1n ? top : '\\frac{' + top + '}{' + d + '}');
+}
+
+// The exact joint solver stores force per unit length. Use integer projections
+// to recover exact components and moments, including at a second joint.
+function workedSteps(drawing: Drawing) {
+    const forces = solve(drawing).forces;
+    if (!forces) return;
+    const records = new Map<string, { dx: number; dy: number; coefficient: Fraction }>();
+    forces.forEach((entry, index) => {
+        const bar = drawing.bars[index];
+        const point = drawing.joints.findIndex(j => j.id === (bar ? bar[0] : entry.name[0]));
+        const key = bar ? 'F_{' + memberName(bar) + '}' : entry.name[0] + '_' + entry.name[1];
+        records.set(key, { dx:entry.entries[2*point], dy:entry.entries[2*point+1], coefficient:entry.coefficient });
+    });
+    function components(force: Force) {
+        const data = records.get(force.label);
+        if (!data) return {dx:force.x, dy:force.y, coefficient:integer(1)};
+        if (!force.projections) return data;
+        return {dx:force.projections[0], dy:force.projections[1], coefficient:data.coefficient};
+    }
+    function answer(force: Force) {
+        const {dx,dy,coefficient} = components(force);
+        const result = (force.display ?? force.label) + '=' + quantity(magnitude(coefficient,dx*dx+dy*dy),measureUnits.force);
+        return equations(force.projections ? signedMember(result, Number(coefficient.n)) : result);
+    }
+    function line(balance: Balance, axis: Line, part?: Part) {
+        const name = typeof axis === 'string' ? 'F_' + axis : 'M_{' + axis.id + '}';
+        const terms: string[] = [];
+        const onBody = (force: Force) => !part || part.joints.has(force.point.id);
+        for (const force of balance.unknowns.filter(onBody)) {
+            const {dx,dy} = components(force);
+            const p = project(dx,dy,force.point,axis);
+            if (!p) continue;
+            const length = Math.sqrt(dx*dx+dy*dy);
+            const {factor,square} = radical(dx*dx+dy*dy);
+            const ratio = Number.isInteger(length) ? magnitude(fraction(BigInt(p),BigInt(length))) :
+                Math.abs(p) % factor === 0 ? (p < 0 ? '-' : '') + '\\frac{' + Math.abs(p)/factor + '}{\\sqrt{' + square + '}}' :
+                magnitude(fraction(BigInt(p),BigInt(dx*dx+dy*dy)),dx*dx+dy*dy);
+            terms.push((ratio === '1' ? '' : ratio === '-1' ? '-' : ratio) + (force.display ?? force.label));
+        }
+        for (const force of balance.known.filter(onBody)) {
+            const {dx,dy,coefficient} = components(force);
+            if (typeof axis === 'string') {
+                const component = mul(integer(axis === 'x' ? dx : dy),coefficient);
+                if (component.n) terms.push(magnitude(component));
+            } else {
+                // A known inclined force can give two signed moment terms.
+                for (const [direction,arm] of [[dy,force.point.x-axis.x],[dx,axis.y-force.point.y]]) {
+                    const component = mul(integer(direction),coefficient);
+                    if (!arm || !component.n) continue;
+                    const sign = (component.n < 0n) !== (arm < 0) ? '-' : '';
+                    const size = magnitude(component).replace(/^-/,'');
+                    terms.push(sign + size + '(' + Math.abs(arm) + ')');
+                }
+            }
+        }
+        if (!terms.length) return '';
+        return balanceLine(name,terms);
+    }
+    function show(balance: Balance, includeMoment: boolean, onlyMoment = false) {
+        const geometry = balance.unknowns.map(force => force.projections
+            ? directionTriangle(force.display ?? force.label, ...force.projections) : '').join('');
+        const momentLine = includeMoment ? line(balance,balance.centre) : '';
+        const componentLines = onlyMoment ? '' : axes.map(axis => line(balance,axis)).join('');
+        const part = balance.part;
+        const extra = part ? '<p>Separate the truss at the common pin ' + math(part.hinge.id) +
+            '. Keep ' + math([...part.joints,part.hinge.id].join(',')) +
+            '. Taking moments about the pin eliminates both forces it transmits.</p>' + line(balance,part.hinge,part) : '';
+        return geometry + momentLine + componentLines + extra;
+    }
+    return { show, answer, line, complete:(balance: Balance, includeMoment: boolean) =>
+        show(balance,includeMoment) + balance.unknowns.map(answer).join('') };
+}
+
+// Remove only bars already proved to carry zero force. In particular, a
+// support or a loaded joint cannot be treated as an unloaded connection.
+function zeroForceSteps(drawing: Drawing, solved: Map<string, number>) {
+    const steps: { point: Joint; zero: Force[]; chord: Force[] }[] = [];
+    const points = new Map(drawing.joints.map(point => [point.id, point]));
+    const parallel = (a: Force, b: Force) => {
+        const [x,y] = a.projections!, [u,v] = b.projections!;
+        return x*v === y*u;
+    };
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (const point of drawing.joints) {
+            if (point.support !== 'free' || point.fx || point.fy) continue;
+            const incident = drawing.bars.filter(bar => bar.includes(point.id) && !solved.has(memberName(bar)))
+                .map(bar => member(point,points.get(bar[0] === point.id ? bar[1] : bar[0])!,bar));
+            if (incident.length !== 2 && incident.length !== 3) continue;
+            const chord = incident.filter(a => incident.some(b => a !== b && parallel(a,b)));
+            if (chord.length !== (incident.length === 2 ? 0 : 2)) continue;
+            const zero = incident.filter(f => !chord.includes(f));
+            steps.push({point, zero, chord});
+            zero.forEach(f => solved.set(f.label.slice(3,-1),0));
+            changed = true;
+        }
+    }
+    return steps;
 }
 
 export function trussByJoints(drawing: Drawing) {
@@ -93,16 +251,20 @@ export function trussByJoints(drawing: Drawing) {
     const actions = [...scaled(support.unknowns, support.values), ...support.known];
     const ends = new Map(drawing.joints.map(point => [point.id, point]));
     const solved = new Map<string, number>();
+    const zeroSteps = zeroForceSteps(drawing,solved);
     const steps: Balance[] = [];
-    for (let pass = 0; pass < drawing.bars.length; pass++) {
+    // For a shared pin, establish the reactions on the separated parts first.
+    let reactionsAt = support.part ? 0 : -1;
+    for (let pass = 0; pass <= drawing.bars.length; pass++) {
         let progressed = false;
         for (const point of drawing.joints) {
+            if (reactionsAt < 0 && point.support !== 'free') continue;
             const unknowns: Force[] = [];
             const known = actions.filter(action => action.point === point);
             for (const bar of drawing.bars.filter(pair => pair.includes(point.id))) {
                 const name = memberName(bar);
                 const other = ends.get(bar[0] === point.id ? bar[1] : bar[0])!;
-                const action = direction(point, other, 'F_{' + name + '}');
+                const action = member(point, other, bar);
                 const value = solved.get(name);
                 if (value === undefined) unknowns.push(action);
                 else known.push({ ...action, x: value * action.x, y: value * action.y });
@@ -114,7 +276,11 @@ export function trussByJoints(drawing: Drawing) {
             unknowns.forEach((force, index) => solved.set(force.label.slice(3, -1), values[index]));
             progressed = true;
         }
-        if (!progressed || solved.size === drawing.bars.length) break;
+        if (solved.size === drawing.bars.length) break;
+        if (!progressed) {
+            if (reactionsAt >= 0) break;
+            reactionsAt = steps.length;
+        }
     }
     // A local equation sequence cannot establish consistency at an unsolved joint.
     for (const point of drawing.joints) {
@@ -129,42 +295,148 @@ export function trussByJoints(drawing: Drawing) {
         }
         if (!balanceForces([], known, point, false)) return;
     }
-    return { support, steps, solved, complete: solved.size === drawing.bars.length };
+    return { support, zeroSteps, steps, solved, reactionsAt: reactionsAt < 0 ? steps.length : reactionsAt, complete: solved.size === drawing.bars.length };
 }
 
-export function trussBySection(drawing: Drawing, cut: number, axis: 'x' | 'y', side: Side, centreId: string) {
+export function trussBySection(drawing: Drawing, cut: number, axis: 'x' | 'y', side: Side, centreId: string, explain = false) {
+    if (!Number.isFinite(cut) || drawing.joints.some(point => Math.abs(point[axis] - cut) < 1e-9)) return;
+    const retained = (point: Joint) => side === 'left' ? point[axis] < cut : point[axis] > cut;
+    return retainedSection(drawing, drawing.joints.filter(retained).map(j => j.id), centreId, explain);
+}
+
+export function retainedSection(drawing: Drawing, ids: string[], centreId: string, explain = false) {
     const support = supportBalance(drawing);
     const centre = drawing.joints.find(joint => joint.id === centreId);
-    if (!support || !centre || !Number.isFinite(cut) || drawing.joints.some(point => Math.abs(point[axis] - cut) < 1e-9)) return;
-    const retained = (point: Joint) => side === 'left' ? point[axis] < cut : point[axis] > cut;
+    const retained = (point: Joint) => ids.includes(point.id);
+    if (!support || !centre || !ids.length || ids.some(id => !drawing.joints.some(j => j.id === id))) return;
     const ends = new Map(drawing.joints.map(point => [point.id, point]));
     const unknowns = drawing.bars.flatMap(bar => {
         const a = ends.get(bar[0])!, b = ends.get(bar[1])!;
         if (retained(a) === retained(b)) return [];
-        return [retained(a) ? direction(a, b, 'F_{' + memberName(bar) + '}') : direction(b, a, 'F_{' + memberName(bar) + '}')];
+        return [retained(a) ? member(a,b,bar) : member(b,a,bar)];
     });
-    if (!unknowns.length || unknowns.length > 3) return;
+    if (!unknowns.length) return;
     const known = [...scaled(support.unknowns, support.values), ...support.known].filter(force => retained(force.point));
-    const values = balanceForces(unknowns, known, centre);
-    if (values) return { support, section: { unknowns, known, centre, values },
+    const values = unknowns.length <= 3 ? balanceForces(unknowns, known, centre) : undefined;
+    if (!values) {
+        // A curved cut can isolate one force despite a dependent system.
+        const active = unknowns.filter(force => Math.abs(moment(force,centre)) > 1e-9);
+        if (active.length !== 1) {
+            if (!explain) return;
+            return {support, section:{unknowns:[],known,centre,values:[]}, cutForces:unknowns,
+                retained: drawing.joints.filter(retained).map(j => j.id), partial:true, unresolved:true};
+        }
+        const value = -sum(known.map(force => moment(force,centre))) / moment(active[0],centre);
+        return { support, section: { unknowns:active, known, centre, values:[value] }, cutForces:unknowns,
+            retained:drawing.joints.filter(retained).map(j => j.id), partial:true };
+    }
+    return { support, cutForces:unknowns, partial:false, section: { unknowns, known, centre, values },
         retained: drawing.joints.filter(retained).map(point => point.id) };
 }
 
 export function renderTrussJoints(drawing: Drawing): string {
     const outcome = trussByJoints(drawing);
     if (!outcome) return '';
-    return '<h3>1. Balance the whole truss</h3>' + showBalance(outcome.support, outcome.support.centre.id) +
-        '<h3>2. Work one joint at a time</h3><p>Assume tension and choose a joint with at most two independent unknown forces. Use each solved force at the adjoining joint.</p>' +
-        '<ol>' + outcome.steps.map(step => '<li><h4>Joint ' + step.centre.id + '</h4>' + showBalance(step, null) + '</li>').join('') + '</ol>' +
-        (outcome.complete ? '<p>Positive forces are in tension. Negative forces are in compression.</p>' :
-            '<p>The remaining joints need another known member force to continue. Try a section that exposes up to three independent unknown forces.</p>');
+    const work = workedSteps(drawing);
+    if (!work) return '';
+    const zeros = outcome.zeroSteps.map(({point,zero,chord}) => {
+        const body = {centre:point, unknowns:zero, values:zero.map(() => 0), known:[]};
+        const heading = '<h4>Joint ' + math(point.id) + '</h4>';
+        if (!chord.length) return heading + '<p>Only two non-collinear member forces remain at this unloaded joint. Neither can balance the other.</p>' +
+            work.complete(body,false);
+        const [dx,dy] = chord[0].projections!;
+        const axis = !dy ? 'y' : !dx ? 'x' : undefined;
+        const line = axis ? work.line(body,axis) :
+            balanceLine('F_{\\perp}',[zero[0].display + '\\sin\\theta']);
+        return heading + '<p>The lines of action of ' + math(chord[0].display!) + ' and ' +
+            math(chord[1].display!) + ' coincide. Resolve perpendicular to this line.' +
+            (axis ? '' : ' Here ' + math('\\theta') + ' is the angle from the chord to the third member, so ' +
+                math('\\sin\\theta\\ne0') + '.') + '</p>' + line + work.answer(zero[0]) +
+            '<p>The two collinear forces balance each other. Their magnitudes need not be zero.</p>';
+    }).join('');
+    const joints = outcome.steps.map(step => '<h4>Joint ' + math(step.centre.id) + '</h4>' + work.complete(step,false));
+    const first = outcome.reactionsAt;
+    const reactions = '<h3>Support reactions</h3>' + work.complete(outcome.support,true);
+    return (zeros ? '<h3>Zero-force members</h3>' + zeros : '') +
+        (first ? '<h3>Joint equilibrium</h3><p>Start at a joint with no unknown reaction. Assume tension in each unknown member.</p>' +
+        joints.slice(0,first).join('') : '') + reactions +
+        (joints.length > first ? '<h3>Joint equilibrium</h3><p>Assume tension and carry the signed result to the adjoining joint.</p>' +
+            joints.slice(first).join('') : '') +
+        (outcome.complete ? '<p>Positive forces indicate tension. Negative forces indicate compression.</p>' :
+            '<p>The remaining joints need another known force. Choose a section that isolates a member force.</p>');
+}
+
+function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSection>) {
+    if (!outcome) return '';
+    const work = workedSteps(drawing);
+    if (!work) return '';
+    const { support, section, retained, cutForces, partial } = outcome;
+    const reactions = section.known.some(f => f.point.support !== 'free') ?
+        '<h3>Support reactions</h3>' + work.complete(support,true) : '';
+    const activeAt = (point: Joint) => cutForces.filter(f => Math.abs(moment(f,point)) > 1e-9);
+    const active = activeAt(section.centre);
+    const through = cutForces.filter(f => !active.includes(f));
+    const names = (forces: Force[]) => math(forces.map(f => f.display).join(', '));
+    const centre = math(section.centre.id);
+    const choice = through.length ? '<p>' + (through.length === 1 ? 'The line of action of ' : 'The lines of action of ') +
+        names(through) + (through.length === 1 ? ' passes' : ' pass') + ' through ' + centre +
+        '. ' + (active.length === 1 ? 'Taking moments here isolates ' + names(active) + '.' : '') + '</p>' : '';
+    const body = sectionSketch(drawing,retained,section.centre.id) +
+        sectionFreeBody(drawing,retained,section.centre,cutForces,section.known);
+    const start = '<h3>Section equilibrium</h3>' + body + '<p>Keep ' + math(retained.join(',')) +
+        '. Assume tension in ' + names(cutForces) + '. Take moments about ' + centre + '.</p>' + choice;
+    const attempt = {...section, unknowns:cutForces};
+    if (outcome.unresolved) {
+        const alternative = drawing.joints.find(point => activeAt(point).length === 1);
+        const hint = alternative ? 'Take moments about ' + math(alternative.id) + ' to isolate ' +
+            names(activeAt(alternative)) + '.' : 'Move the cut so that all but one of the unknown forces pass through the same point.';
+        return '<div data-unresolved>' + start + (work.line(attempt,section.centre) || balanceLine('M_{'+section.centre.id+'}',[])) + '<p>' +
+            (active.length ? 'The moment equation still contains ' + names(active) + '.' :
+                'Every cut force has zero moment about this point.') + ' ' + hint + '</p></div>';
+    }
+    if (partial) {
+        const check = drawing.joints.find(p => p.support === 'roller' && p !== support.centre);
+        const whole = {...support, unknowns:[], known:[...support.known,...scaled(support.unknowns,support.values)]};
+        const reactionCheck = check && reactions ? work.line(whole,check) : '';
+        return reactions + start + work.show(attempt,true,true) + section.unknowns.map(work.answer).join('') +
+            '<p>Use a joint or another cut for the remaining forces.</p>' +
+            (reactionCheck ? '<h4>Reaction check</h4>' + reactionCheck : '');
+    }
+    // Substitute each new result before forming the next balance. Where
+    // simultaneous equations are necessary, keep them together.
+    const geometry = cutForces.map(f => directionTriangle(f.display!,...f.projections!)).join('');
+    const remaining = [...cutForces];
+    const known = [...section.known];
+    const lines: Line[] = [section.centre,'y','x'];
+    const onLine = (axis: Line) => remaining.filter(f => Math.abs(project(f.x,f.y,f.point,axis)) > 1e-9);
+    let sequence = '';
+    while (remaining.length) {
+        const axis = lines.find(line => onLine(line).length === 1);
+        const current = {...section, unknowns:remaining, known};
+        if (!axis) {
+            sequence += lines.map(line => work.line(current,line)).join('') +
+                '<p>Solve the balances together.</p>' + remaining.map(work.answer).join('');
+            break;
+        }
+        const force = onLine(axis)[0];
+        sequence += work.line(current,axis) + work.answer(force);
+        remaining.splice(remaining.indexOf(force),1);
+        lines.splice(lines.indexOf(axis),1);
+        known.push(...scaled([force],[section.values[cutForces.indexOf(force)]]));
+    }
+    const result = {...section, unknowns:[], known:[...section.known,...scaled(cutForces,section.values)]};
+    const other = drawing.joints.filter(p => p !== section.centre)
+        .sort((a,b) => activeAt(a).length-activeAt(b).length)
+        .find(p => activeAt(p).length && work.line(result,p));
+    return reactions + start + geometry + sequence + (other ?
+        '<h4>Moment check</h4><p>Substitute the signed forces and take moments about ' + math(other.id) +
+        '.</p>' + work.line(result,other) : '');
+}
+
+export function renderRetainedSection(drawing: Drawing, ids: string[], centre: string) {
+    return sectionSolution(drawing,retainedSection(drawing,ids,centre,true));
 }
 
 export function renderTrussSection(drawing: Drawing, cut: number, axis: 'x' | 'y', side: Side, centre: string): string {
-    const outcome = trussBySection(drawing, cut, axis, side, centre);
-    if (!outcome) return '';
-    return '<h3>1. Balance the whole truss</h3>' + showBalance(outcome.support, outcome.support.centre.id) +
-        '<h3>2. Isolate the cut free body</h3><p>Retain joints ' + outcome.retained.join(', ') +
-        '. Assume tensile forces in the cut bars. Take moments about ' + centre + ' and use both force balances.</p>' +
-        showBalance(outcome.section, centre) + '<p>Positive forces are in tension. Negative forces are in compression.</p>';
+    return sectionSolution(drawing,trussBySection(drawing,cut,axis,side,centre,true));
 }

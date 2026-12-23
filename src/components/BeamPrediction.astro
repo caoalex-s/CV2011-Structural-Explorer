@@ -9,6 +9,37 @@ interface Prediction {
 }
 const raw = String.raw;
 const predictions: Record<string, Prediction> = {
+  'week02-load': {
+    prompt: 'The purlin now bears halfway along $AC$. Can we still treat $AC$ as a two-force member?', correct: 1,
+    answers: [
+      ['Yes', 'Isolate $AC$. Can two forces along its axis balance the moment of the transverse load about $A$?'],
+      ['No', 'The load between the ends bends the member. A model with axial forces alone would omit that bending.'],
+    ],
+  },
+  'week02-roller': {
+    prompt: 'Keep $AC$ and turn the roller reaction at $B$ from vertical to horizontal. What changes?', correct: 2,
+    answers: [
+      ['The number of unknowns', 'The roller still provides one reaction. Only its direction changes.'],
+      ['The panel shape', 'The diagonal still joins two rigid triangles. Look at the reactions instead.'],
+      ['Resistance to rotation', 'The line of action at $B$ now passes through $A$. All three reactions have zero moment about $A$.'],
+    ],
+  },
+  'week02-start': {
+    prompt: 'Before calculating the reactions, which joint can you solve using two force equations?', correct: 0,
+    answers: [
+      ['$A$', 'The applied force is known. The two bars have independent directions.'],
+      ['$G$', 'Four unknown member forces act at $G$. Which end of the truss has fewer?'],
+      ['$D$', 'Include both components of the pin reaction as well as the three member forces.'],
+    ],
+  },
+  'week02-zero': {
+    prompt: raw`Add a downward load of $2\,\mathrm{kN}$ at $D$. What happens to $DC$?`, correct: 1,
+    answers: [
+      ['It stays unloaded', 'The horizontal bars cannot balance a vertical load.'],
+      ['Tension', raw`The bar pulls upwards on $D$. From $\sum F_y=0$, $F_{DC}-2=0$.`],
+      ['Compression', 'Compression would push downwards on $D$, in the same direction as the load.'],
+    ],
+  },
   'week01-expansion': {
     prompt: 'Uniform heating increases the length of $AB$. What happens at $B$?', correct: 1,
     answers: [

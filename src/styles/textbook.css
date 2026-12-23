@@ -286,7 +286,7 @@ html:has(.textbook) { scroll-behavior:auto; }
 .textbook .worked-example > .eyebrow + h3 { margin-top:.4rem; font-size:1.7rem; }
 .worked-example p + p { margin-top:.85rem; }
 .key-relation { padding:1.05rem 1.3rem; border-left:3px solid var(--accent); background:var(--paper-deep); }
-.chapter-week:is([data-week="1"], [data-week="4"]) .unit-content { container:chapter / inline-size; }
+.chapter-week:is([data-week="1"], [data-week="2"], [data-week="3"], [data-week="4"]) .unit-content { container:chapter / inline-size; }
 .beam-analysis > *, .beam-analysis .equation { min-width:0; }
 .cut-steps h3 { margin-bottom:.7rem; }
 .cut-steps .think { margin:1rem 0; }

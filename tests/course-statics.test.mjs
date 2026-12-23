@@ -149,7 +149,7 @@ test('each weekly example opens in the sandbox with its own reference work and m
         }
     }
     const { week04WorkshopCases } = await import('../web/week04-workshop.ts');
-    assert.equal(ids.size, 18 + week04WorkshopCases.length + Object.keys(weekOneModels).length + 1);
+    assert.equal(ids.size, 23 + week04WorkshopCases.length + Object.keys(weekOneModels).length + 1);
     assert.equal(sandboxExample('?lesson=truss-virtual-work'), undefined);
 });
 
@@ -823,4 +823,343 @@ test('Week 04 superposition agrees with section equilibrium on both sides of eac
     }
     assert.deepEqual(endActions({ ...uniform[0], end: 3.5 }), { shear: -2, moment: 17.5 });
     assert.deepEqual(endActions({ ...point[0], end: 3.5 }), { shear: 2, moment: 7 });
+});
+
+test('The introductory truss has its own worksheet dimensions, load and member forces', () => {
+    const legacy = sandboxExample('?lesson=week01-triangle&exercise=ideal-planar-truss');
+    assert.equal(legacy.week, 2);
+    assert.equal(legacy.example.sandbox.anchor, 'truss-introduction');
+    assert.equal(legacy.example.sandbox.id, 'week02-triangle');
+    const drawing = courseTrussDrawing('week02-triangle');
+    assert.deepEqual(drawing.joints.map(({ x, y, fy }) => [x, y, fy]), [[0, 0, 0], [8, 0, 0], [4, 3, -12]]);
+    const values = solve(drawing).forces.map(({ name, value }) => [name, value]);
+    assert.deepEqual(Object.fromEntries(values), { AB: 8, AC: -10, BC: -10, Ax: 0, Ay: 6, By: 6 });
+});
+
+function checkTrussForces(model, expected) {
+    const exact = solve(model);
+    assert.ok(exact.forces);
+    const byName = new Map(exact.forces.map(force => [force.name,force.value]));
+    for (const [name,value] of Object.entries(expected)) close(byName.get(name), value);
+    const sequence = trussByJoints(model);
+    assert.ok(sequence.complete);
+    for (const [a,b] of model.bars) {
+        close(sequence.solved.get([a,b].sort().join('')), byName.get(a+b));
+    }
+}
+
+test('Week 03 cantilever joints give the same forces as the cut', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const model = courseTrussDrawing('week02-cantilever');
+    const sectionModel = JSON.parse(await readFile(new URL('../web/week04-section-truss.json',import.meta.url)));
+    assert.deepEqual(model, sectionModel);
+    const diagonal = Math.SQRT2;
+    checkTrussForces(model, { AB:diagonal, AG:-1, BG:-1, BC:1, GC:diagonal, GF:-2, CF:-1,
+        CD:2, FD:diagonal, FE:-3, DE:0, Dx:3, Dy:1, Ex:-3 });
+    const jointForces = trussByJoints(model).solved;
+    for (const centre of ['G','C']) {
+        const { section } = trussBySection(sectionModel, 3, 'x', 'left', centre);
+        section.unknowns.forEach((force,i) => close(section.values[i],jointForces.get(force.label.slice(3,-1))));
+    }
+    model.joints.find(point => point.id === 'A').fy = -2;
+    model.joints.find(point => point.id === 'G').fy = -1;
+    checkTrussForces(model, { BC:2, BG:-2, GC:3*diagonal, GF:-5 });
+    model.joints.find(point => point.id === 'G').fy = 0;
+    checkTrussForces(model, { BC:2, BG:-2, GC:2*diagonal, GF:-4 });
+});
+
+test('Week 02 load direction, unloaded joint and allowable load', () => {
+    const model = courseTrussDrawing('triangle-truss');
+    checkTrussForces(model, { AC:-5, BC:-5, AB:3, Ay:4, By:4 });
+    model.joints.find(point => point.id === 'C').fx = 3;
+    checkTrussForces(model, { AC:-2.5, BC:-7.5, AB:4.5, Ax:-3, Ay:2, By:6 });
+    const divided = courseTrussDrawing('zero-force-truss');
+    const D = divided.joints.find(point => point.id === 'D');
+    checkTrussForces(divided, { DC:0 });
+    D.fy = 3;
+    checkTrussForces(divided, { DC:-3 });
+    divided.joints.find(point => point.id === 'C').fy = 0;
+    D.fy = -8;
+    checkTrussForces(divided, { DC:8, AC:-5, BC:-5, AD:3, DB:3 });
+    D.fy = -9;
+    assert.ok(solve(divided).forces.find(force => force.name === 'AC').value < -5);
+});
+
+test('Week 02 bracing and the two different zero-count panels', () => {
+    const panel = courseTrussDrawing('braced-truss');
+    const stable = solve(panel);
+    assert.equal(stable.rank,8);
+    const crossing = solve({ ...panel, bars:[...panel.bars,['B','D']] });
+    assert.equal(crossing.redundancy,1);
+    assert.equal(crossing.motions.length,0);
+    Object.assign(panel.joints[1], { rx:1,ry:0 });
+    const wall = solve(panel);
+    assert.equal(stable.columns.length,wall.columns.length);
+    assert.equal(wall.rank,7);
+    assert.equal(wall.compatible,false);
+});
+
+test('Truss bookmarks keep their model and follow the teaching week', () => {
+    for (const [id, week, anchor] of [
+        ['zero-force-truss', 2, 'zero-force'],
+        ['week02-cantilever', 3, 'joint-sequence'],
+    ]) {
+        const result = sandboxExample('?lesson=' + id + '&exercise=ideal-planar-truss');
+        assert.equal(result.week, week);
+        assert.equal(result.example.sandbox.anchor, anchor);
+    }
+});
+
+test('Week 02 successive zero forces depend on load direction', () => {
+    const panel = courseTrussDrawing('braced-truss');
+    checkTrussForces(panel, { Ax:-4, Ay:-3, By:3, AB:0, BC:-3, CD:0, DA:0, AC:5 });
+    Object.assign(panel.joints.find(point => point.id === 'C'), { fx:0, fy:-4 });
+    checkTrussForces(panel, { AB:0, BC:-4, CD:0, DA:0, AC:0 });
+});
+
+// The Sandbox accepts integer coordinates and loads. A uniform geometric
+// scale preserves the angles and the forces. Load factors scale every force.
+function sectionExample(points, members, roller, loads, expected, loadFactor = 1) {
+    const joints = Object.entries(points).map(([id,[x,y]]) => ({
+        ...joint(id,x,y), fy:-(loads[id] ?? 0)*loadFactor,
+        support: id === 'A' ? 'pin' : id === roller ? 'roller' : 'free',
+    }));
+    const bars = members.split(' ').map(member => member.split(''));
+    const { forces } = solve({kind:'ideal-planar-truss', joints, bars});
+    assert.ok(forces);
+    const result = new Map(forces.map(force => [force.name,force.value/loadFactor]));
+    for (const [name,value] of Object.entries(expected)) {
+        assert.ok(result.has(name), name);
+        close(result.get(name), value);
+    }
+}
+
+test('Week 03 roof loads change the diagonal from tension to zero to compression', () => {
+    const roof = {A:[0,0],B:[3,0],C:[6,0],D:[9,0],E:[12,0],U:[3,4],V:[6,4],W:[9,4]};
+    const members = 'AB BC CD DE AU UV VW WE BU UC CV CW DW';
+    for (const [loads, expected] of [
+        [{A:4,U:4,V:4,W:4,E:4}, {Ay:10,Ey:10,UC:2.5,UV:-6,BC:4.5}],
+        [{V:12}, {Ay:6, Ey:6, UC:7.5, UV:-9, BC:4.5, WE:-7.5}],
+        [{U:6,W:12}, {Ay:7.5, Ey:10.5, UC:1.875, UV:-6.75, BC:5.625}],
+        [{U:12,W:6}, {Ay:10.5, Ey:7.5, UC:-1.875, UV:-6.75, BC:7.875}],
+        [{U:6,W:6}, {Ay:6, Ey:6, UC:0}],
+        [{U:8,W:8}, {Ay:8, Ey:8, UC:0, BC:6}],
+        [{V:8}, {Ay:4, Ey:4, UV:-6}],
+    ]) sectionExample(roof, members, 'E', loads, expected);
+});
+
+test('Week 03 inclined cut and K-truss results agree with full joint equilibrium', () => {
+    sectionExample({A:[0,0],B:[6,0],C:[12,0],D:[18,0],E:[24,0],H:[6,6],G:[12,9],F:[18,6]},
+        'AB BC CD DE AH HG GF FE BH BG CG GD DF', 'E', {B:6,C:8,D:2},
+        {Ay:9, Ey:7, GF:-7*Math.sqrt(5)/2, GD:-Math.sqrt(13)/2, CD:8});
+    const kTruss = {
+        A:[0,0], B:[9,0], C:[18,0], D:[27,0], E:[36,0], F:[45,0], G:[54,0],
+        L:[9,12], K:[18,12], J:[27,12], I:[36,12], H:[45,12],
+        M:[9,6], N:[18,6], O:[36,6], P:[45,6],
+    };
+    sectionExample(kTruss, 'AB BC CD DE EF FG AL LK KJ JI IH HG ML MB NK NC JD OI OE PH PF MK MC NJ ND OJ OD PI PE',
+        'G', {B:6,C:7.5,D:9}, {Ay:14.5, Gy:8, BC:10.875, LK:-10.875, ML:14.5, MB:6,
+            MC:17*Math.sqrt(13)/8, MK:-17*Math.sqrt(13)/8}, 2);
+});
+
+test('Week 03 compound truss balances every joint on the retained side', () => {
+    // Use the exact equilateral directions, including the link force at H.
+    const root = Math.sqrt(3);
+    const heights = {A:[0,0], B:[2,0], C:[4,0], I:[1,root], J:[3,root], H:[2,2*root], G:[6,2*root]};
+    const axial = {AB:5/root, AI:-10/root, HI:-2*root, HJ:2*root, HG:-2*root,
+        IB:4/root, IJ:-4/root, JB:4/root, JC:2/root, BC:5/root};
+    for (const id of ['A','I','H','J','B']) {
+        let horizontal = 0, vertical = id === 'A' ? 5 : id === 'B' ? -4 : 0;
+        for (const [bar,force] of Object.entries(axial)) {
+            if (!bar.includes(id)) continue;
+            const [x,y] = heights[id], [endX,endY] = heights[bar.replace(id,'')];
+            const length = Math.hypot(endX-x,endY-y);
+            horizontal += force*(endX-x)/length;
+            vertical += force*(endY-y)/length;
+        }
+        close(horizontal,0);
+        close(vertical,0);
+    }
+});
+
+test('Week 03 Warren truss and allowable load endpoints', () => {
+    const points = {A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[2,3],F:[6,3],G:[10,3]};
+    const bars = 'AB BC CD AE EB BF FC CG GD EF FG';
+    sectionExample(points, bars, 'D', {E:18,G:6}, {Ay:16, Dy:8, BF:2*Math.sqrt(13)/3, BC:8, EF:-28/3});
+    for (const load of [11,12,24,25]) {
+        sectionExample(points, bars, 'D', {E:load,G:12},
+            {BF:(load-12)*Math.sqrt(13)/18, BC:(load+12)/3});
+    }
+});
+
+test('Inclined force triangles follow the retained side and signed results follow the load', async () => {
+    const { tensionSymbol, compressionSymbol, signedMember } = await import('../web/truss-notation.ts');
+    const { directionTriangle } = await import('../web/truss-directions.ts');
+    assert.equal(tensionSymbol, String.raw`\leftarrow\!\square\!\rightarrow`);
+    assert.equal(compressionSymbol, String.raw`\rightarrow\!\square\!\leftarrow`);
+    assert.equal(signedMember('F=0', 0), 'F=0');
+    assert.equal(directionTriangle('F_{BC}', 0, 2), '');
+    assert.match(directionTriangle('F_{AC}', -6, 8), /data-run="-3" data-rise="4"/);
+    const model = courseTrussDrawing('week02-cantilever');
+    for (const side of ['left', 'right']) {
+        const direction = side === 'left' ? 1 : -1;
+        for (const load of [1, -1, 0]) {
+            model.joints.find(point => point.id === 'A').fy = -load;
+            const html = renderTrussSection(model, 3, 'x', side, 'G');
+            assert.ok(html.includes('data-run="' + direction + '" data-rise="' + direction + '"'));
+            assert.doesNotMatch(html,/math-error|NaN/);
+            const count = symbol => html.split(symbol).length - 1;
+            assert.equal(count(tensionSymbol), load === 1 ? 2 : load === -1 ? 1 : 0);
+            assert.equal(count(compressionSymbol), load === 1 ? 1 : load === -1 ? 2 : 0);
+        }
+    }
+});
+
+test('Wall reaction arrows clear the chords and preserve direction on load reversal', async () => {
+    const { diagram } = await import('../web/week04-figures.ts');
+    const model = courseTrussDrawing('week02-cantilever');
+    const terms = [{name:'BC',x:-2,y:0},{name:'GC',x:-2,y:-2},{name:'GF',x:-2,y:0}];
+    for (const p of [-1, 1, 0]) {
+        const svg = diagram(model, {cut:3,side:'right',centre:'G'},
+            {terms, reactions:{Dx:3*p, Dy:p, Ex:-3*p}});
+        for (const [name,sign] of [['Dx',p],['Dy',p],['Ex',-p]]) {
+            const group = svg.split('data-action="' + name + '"')[1];
+            if (!sign) {
+                assert.equal(group, undefined);
+                continue;
+            }
+            const path = group.match(/class="hit" d="M ([^ ]+) ([^ ]+) L ([^ ]+) ([^"]+)"/);
+            const [x1,y1,x2,y2] = path.slice(1).map(Number);
+            close(Math.hypot(x2-x1,y2-y1),name === 'Dy' ? 12 : 36);
+            if (name === 'Dy') {
+                assert.ok(Math.max(y1,y2) < 80);
+                assert.equal(Math.sign(y1-y2), sign);
+            } else {
+                assert.ok(Math.min(x1,x2) > 556);
+                assert.equal(Math.sign(x2-x1), sign);
+            }
+        }
+    }
+});
+
+test('A shared pin supplies the fourth reaction equation even under a load at the pin', () => {
+    const model = courseTrussDrawing('compound-pin');
+    for (const load of [0,3,-2]) {
+        model.joints.find(j => j.id === 'H').fy = -load;
+        const outcome = trussByJoints(model);
+        assert.equal(outcome.support.part.hinge.id,'H');
+        assert.deepEqual(outcome.support.values.map(Math.round),[0,-3-load,14+2*load,3]);
+        checkTrussForces(model, {Ay:-3-load,By:14+2*load,Cy:3});
+        assert.doesNotMatch(renderTrussJoints(model),/math-error|NaN/);
+    }
+});
+
+test('The curved K-truss cut isolates BC alone and rejects an unsuitable centre', async () => {
+    const {retainedSection,renderRetainedSection} = await import('../web/truss-course-statics.ts');
+    const model = courseTrussDrawing('k-truss');
+    const exact = solve(model).forces.find(f => f.name === 'BC');
+    close(exact.value,21.75);
+    for (const keep of [['A','B','L'], model.joints.map(p => p.id).filter(id => !'ABL'.includes(id))]) {
+        const result = retainedSection(model,keep,'L');
+        assert.equal(result.partial,true);
+        assert.equal(result.cutForces.length,4);
+        assert.deepEqual(result.section.unknowns.map(f => f.label),['F_{BC}']);
+        close(result.section.values[0],exact.value);
+        const html = renderRetainedSection(model,keep,'L');
+        assert.doesNotMatch(html,/math-error|NaN/);
+        assert.match(html,/87\}\{4/);
+    }
+    assert.equal(retainedSection(model,['A','B','L','M'],'L'),undefined);
+    const upper = retainedSection(model,['A','B','L'],'B');
+    assert.equal(upper.section.unknowns[0].display,'F_{LK}');
+    close(upper.section.values[0],-21.75);
+    assert.equal(retainedSection(model,['A','B','L'],'A'),undefined);
+});
+
+test('The cantilever starts at the free end and preserves exact notation', () => {
+    const model = courseTrussDrawing('week02-cantilever');
+    const html = renderTrussJoints(model);
+    assert.ok(html.indexOf('Joint equilibrium') < html.indexOf('Support reactions'));
+    assert.match(html,/F_\{GF\}=-2/);
+    assert.match(html,/F_\{GC\}=\\sqrt\{2\}/);
+    assert.match(html,/E_x=-3/);
+    assert.doesNotMatch(html,/0\.707107|1\.41421|math-error/);
+    assert.doesNotMatch(renderTrussSection(model,3,'x','left','C'),/Support reactions/);
+});
+
+test('Moving one brace removes both a mechanism and a redundant restraint', () => {
+    const joints = Array.from('ABCDEFGH',(id,i) => joint(id,3*(i%4),i<4 ? 0 : 2));
+    joints[0].support = 'pin';
+    joints[3].support = 'roller';
+    const bars = 'AB BC CD EF FG GH AE BF CG DH AF BG EB'.split(' ').map(pair => pair.split(''));
+    const model = {kind:'ideal-planar-truss',joints,bars};
+    const initial = solve(model);
+    assert.equal(initial.motions.length,1);
+    assert.equal(initial.redundancy,1);
+    bars[12] = ['C','H'];
+    assert.ok(solve(model).forces);
+});
+
+test('An applied force along DF changes both successive zero-force members', () => {
+    const joints = [joint('A',0,0),joint('D',3,0),joint('B',8,0),joint('F',2,2),joint('C',4,4)];
+    joints[0].support = 'pin';
+    joints[2].support = 'roller';
+    joints[4].fy = -8;
+    const bars = 'AD DB AF FC CB DF FB'.split(' ').map(pair => pair.split(''));
+    const model = {kind:'ideal-planar-truss',joints,bars};
+    checkTrussForces(model,{DF:0,FB:0});
+    Object.assign(joints[1],{fx:-1,fy:2});
+    checkTrussForces(model,{DF:-Math.sqrt(5),FB:3*Math.sqrt(40)/8});
+});
+
+test('Joint D is inspected before reactions and the zero-force rule stops when D is loaded', () => {
+    const model = courseTrussDrawing('zero-force-truss');
+    const html = renderTrussJoints(model);
+    assert.ok(html.indexOf('Zero-force members') >= 0 && html.indexOf('Zero-force members') < html.indexOf('Support reactions'));
+    assert.match(html,/\\sum F_y=0.*F_\{DC\}=0/);
+    const point = model.joints.find(j => j.id === 'D');
+    point.fy = -3;
+    assert.equal(trussByJoints(model).zeroSteps.length,0);
+    assert.doesNotMatch(renderTrussJoints(model),/Zero-force members/);
+    close(trussByJoints(model).solved.get('CD'),3);
+    point.fy = 0;
+    model.joints.find(j => j.id === 'C').fy = 0;
+    assert.equal(trussByJoints(model).zeroSteps.length,2);
+});
+
+test('A K-truss reports the remaining moment terms without claiming a solution', async () => {
+    const {renderRetainedSection} = await import('../web/truss-course-statics.ts');
+    const model = courseTrussDrawing('k-truss');
+    const html = renderRetainedSection(model,['A','B','L','M'],'L');
+    assert.match(html,/data-unresolved/);
+    assert.match(html,/truss-free-body/);
+    assert.equal(html.split('data-trial="true"').length-1,4);
+    assert.match(html,/F_\{BC\}, F_\{MK\}, F_\{MC\}/);
+    assert.doesNotMatch(html,/math-error|NaN|\\square/);
+    const alternate = renderRetainedSection(model,['A','B','L'],'A');
+    assert.match(alternate,/to isolate/);
+});
+
+test('Every Week 03 centre uses the checked terms on both sides and checks a different centre', async () => {
+    const { expectedSectionPackets } = await import('../qa/week04-sections/section-truss-receipt-reference.mjs');
+    const { decodeSection } = await import('../web/week04-section.ts');
+    const { solution } = await import('../web/week04-solution.ts');
+    for (const centre of 'ABCDEFG') for (const side of ['left','right']) for (const load of [1,0,-2]) {
+        const q = {cut:3,side,centre};
+        const {source,report} = expectedSectionPackets({...q,load});
+        const html = solution(source,q,decodeSection(report,source,q));
+        const order = [...html.matchAll(/data-equation="(\w+)" data-target="(\w+)"/g)].map(m => m.slice(1));
+        const target = 'BCD'.includes(centre) ? 'GF' : 'BC';
+        const expected = [['moment',target],['y','GC'],['x',target === 'BC' ? 'GF' : 'BC']];
+        if (!'CG'.includes(centre)) [expected[0],expected[1]] = [expected[1],expected[0]];
+        assert.deepEqual(order,expected);
+        assert.ok(html.includes('data-check="' + (centre === 'C' ? 'G' : 'C') + '"'));
+        assert.equal(html.includes('Support reactions'),side === 'right');
+        assert.doesNotMatch(html,/math-error|NaN|undefined/);
+        const generated = renderTrussSection(source,3,'x',side,centre);
+        assert.match(generated,/truss-free-body/);
+        assert.equal(generated.split('data-trial="true"').length-1,3);
+        assert.doesNotMatch(generated,/math-error|NaN|undefined/);
+        if (load) assert.match(generated,/Moment check/);
+    }
 });

@@ -1,0 +1,286 @@
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{trussview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+
+
+% Each view is a separate page. Export in order with pdftocairo -svg.
+\newcommand{\bars}[1]{\foreach \p/\q in {#1}{\beam{2}{\p}{\q}}}
+\newcommand{\joints}[1]{\foreach \p in {#1}{\SAHinge{\p}}}
+\newcommand{\labels}[1]{\foreach \p/\pos in {#1}{\SAPointLabel[\pos]{\p}{$\p$}}}
+
+
+% Course drawings. Keep the forces on the member axes and show known loads
+% in a separate band above the dimension strings. The dimensions are in m.
+\newcommand{\download}[3]{%
+  \draw[cvarrow] ($(#1)+(0,-.1)$)--++(0,-#2) node[below,cvlabel] {$#3\,\mathrm{kN}$};}
+\newcommand{\upreaction}[3]{%
+  \draw[cvreact] ($(#1)+(0,.1)$)--++(0,#2) node[above,cvlabel] {$#3\,\mathrm{kN}$};}
+\newcommand{\cutmark}[2]{\node[cvlabel,text=cvochre] at (#1) {$#2$};}
+\newcommand{\trusssupports}[2]{\support{1}{#1}\support{2}{#2}}
+\newcommand{\inclinedPart}{%
+  \point{D}{0}{0}\point{F}{0}{4}\point{E}{4}{0}\point{O}{8}{0}
+  \bars{D/F,D/E,F/E}
+  \draw[cvmuted,dashed] (F)--(O)--(E);
+  \draw[cvinternalforce] (-1.44,2.16)--(-.06,.09) node[pos=0,left,cvlabel] {$C_{GD}$};
+  \draw[cvinternalforce] (-.1,0)--(-2.10,0) node[left,cvlabel] {$F_{CD}$};
+  \downleftload
+  \draw[cvreact] (4,-2.55)--(4,-.1) node[midway,right,cvlabel] {$7\,\mathrm{kN}$};
+  \joints{D,F,E}\labels{E/above right,O/below right,D/below left}
+  \SAHorizontalDimension{D}{E}{-3.06}{$3\,\mathrm m$}
+  \SAHorizontalDimension{E}{O}{-3.06}{$3\,\mathrm m$}}
+\newcommand{\downleftload}{\draw[cvarrow](0,-.1)--(0,-.8) node[midway,right,cvlabel] {$2\,\mathrm{kN}$};}
+\newcommand{\inclinedForce}{%
+  \draw[cvinternalforce] (-2,5)--(-.09,4.045) node[pos=0,left,cvlabel] {$C_{GF}$};}
+% K-truss. Each half-depth is two thirds of one panel width.
+\newcommand{\kpoints}{%
+  \foreach \id/\panel in {A/0,B/1,C/2,D/3,E/4,F/5,G/6}
+    {\coordinate (\id) at (2.25*\panel,0);}
+  \foreach \id/\panel in {L/1,K/2,J/3,I/4,H/5}
+    {\coordinate (\id) at (2.25*\panel,3);}
+  \foreach \id/\panel in {M/1,N/2,O/4,P/5}
+    {\coordinate (\id) at (2.25*\panel,1.5);}}
+\newcommand{\kmodel}{%
+  \kpoints
+  \bars{A/B,B/C,C/D,D/E,E/F,F/G,A/L,L/K,K/J,J/I,I/H,H/G,L/M,M/B,K/N,N/C,J/D,I/O,O/E,H/P,P/F,M/K,M/C,N/J,N/D,O/J,O/D,P/I,P/E}
+  \trusssupports{A}{G}\joints{A,B,C,D,E,F,G,L,K,J,I,H,M,N,O,P}
+  \labels{A/left,B/below left,C/below left,D/below left,E/below,F/below,G/right,L/above,K/above,J/above,I/above,H/above,M/left,N/left,O/right,P/right}
+  \download{B}{.78}{6}\download{C}{.975}{7.5}\download{D}{1.17}{9}
+  \draw[cvreact] (0,.1)--(0,1.985) node[above,cvlabel] {$14.5\,\mathrm{kN}$};
+  \upreaction{G}{1.04}{8}
+  \SAVerticalDimension{A}{M}{-1.55}{$3\,\mathrm m$}
+  \SAVerticalDimension{M}{L}{-1.55}{$3\,\mathrm m$}
+  \SAHorizontalDimension{A}{B}{-2.55}{$4.5\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-2.55}{$4.5\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-2.55}{$4.5\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-2.55}{$4.5\,\mathrm m$}
+  \SAHorizontalDimension{E}{F}{-2.55}{$4.5\,\mathrm m$}
+  \SAHorizontalDimension{F}{G}{-2.55}{$4.5\,\mathrm m$}}
+\newcommand{\kleft}{%
+  \point{A}{0}{0}\point{L}{3.75}{5}\point{B}{3.75}{0}\point{M}{3.75}{2.5}
+  \bars{A/L,A/B}
+  \draw[cvreact] (0,.1)--(0,2.03) node[above,cvlabel] {$14.5\,\mathrm{kN}$};
+  \download{B}{.8}{6}
+  \draw[cvinternalforce] (3.85,5)--(5.62,5) node[right,cvlabel] {$F_{LK}$};
+  \joints{A,B,L}\labels{A/left,L/above,B/below left}
+  \SAVerticalDimension{A}{M}{-1.6}{$3\,\mathrm m$}
+  \SAVerticalDimension{M}{L}{-1.6}{$3\,\mathrm m$}
+  \SAHorizontalDimension{A}{B}{-1.95}{$4.5\,\mathrm m$}}
+\newcommand{\kdiagonals}[1]{%
+  \coordinate (mark) at ($(#1)+(.63,.42)$);
+  \SADirectionTriangle{mark}{1.02}{.68}{$3$}{$2$}
+  \draw[cvinternalforce] ($(#1)+(.09,.06)$)--++(1.95,1.3) node[right,cvlabel] {$F_{MK}$};
+  \draw[cvinternalforce] ($(#1)+(.09,-.06)$)--++(1.95,-1.3) node[right,cvlabel] {$F_{MC}$};}
+\newcommand{\compoundPoints}{%
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{6}{0}\point{D}{9}{0}\point{E}{12}{0}
+  \coordinate (I) at (1.5,{1.5*sqrt(3)});\coordinate (J) at (4.5,{1.5*sqrt(3)});
+  \coordinate (H) at (3,{3*sqrt(3)});\coordinate (G) at (9,{3*sqrt(3)});
+  \coordinate (K) at (7.5,{1.5*sqrt(3)});\coordinate (F) at (10.5,{1.5*sqrt(3)});}
+\newcommand{\compoundPart}{%
+  \compoundPoints\bars{A/B,A/I,I/B,I/H,I/J,B/J,H/J}
+  \draw[cvreact] (0,-1.85)--(0,-.10) node[midway,left,cvlabel] {$5\,\mathrm{kN}$};
+  \download{B}{1.4}{4}
+  \draw[cvinternalforce] ($(B)+(.10,0)$)--++(2,0) node[midway,above,cvlabel] {$F_{BC}$};
+  \draw[cvmuted,dashed] (5.10,0)--(C)--(J);
+  \draw[cvinternalforce] ($(J)+(-60:.10)$)--++(-60:2.05) node[midway,right=2mm,cvlabel] {$F_{JC}$};
+  \joints{A,B,I,J,H}\labels{A/left,B/below left,H/above,I/left,J/above right,C/below}
+  \SAHorizontalDimension{A}{B}{-2.55}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-2.55}{$2\,\mathrm m$}
+  \SAVerticalDimension{C}{H}{7.70}{$2\sqrt3\,\mathrm m$}}
+\begin{document}
+% view: example-7-2-full
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{6}{0}\point{D}{9}{0}\point{E}{12}{0}
+  \point{H}{3}{3}\point{G}{6}{4.5}\point{F}{9}{3}
+  \bars{A/B,B/C,C/D,D/E,A/H,H/G,G/F,F/E,H/B,B/G,G/C,G/D,F/D}
+  \trusssupports{A}{E}\joints{A,B,C,D,E,F,G,H}
+  \labels{A/left,B/below left,C/below left,D/below left,E/right,H/above,G/above,F/above}
+  \download{B}{1.98}{6}\download{C}{2.64}{8}\download{D}{.66}{2}
+  \upreaction{A}{2.97}{9}\upreaction{E}{2.31}{7}
+  \draw[cvochre,dashed,thick] (7.5,4.6)--(7.5,-.65);
+  \cutmark{7.5,4.9}{a}\cutmark{7.5,-.95}{a}
+  \SAVerticalDimension{A}{H}{-1.5}{$3\,\mathrm m$}
+  \SAVerticalDimension{H}{G}{-1.5}{$1.5\,\mathrm m$}
+  \SAHorizontalDimension{A}{B}{-3.72}{$3\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-3.72}{$3\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-3.72}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-3.72}{$3\,\mathrm m$}
+\end{trussview}
+% view: example-7-2-geometry
+\begin{trussview}
+  \inclinedPart\inclinedForce\labels{F/above right}
+  \coordinate (upper) at (-1.72,4.86);
+  \SADirectionTriangle{upper}{1.20}{-.60}{$2$}{$1$}
+  \coordinate (lower) at (-.50,.75);
+  \SADirectionTriangle{lower}{-.66}{.99}{$2$}{$3$}
+\end{trussview}
+% view: example-7-2-components
+\begin{trussview}
+  % Each component pair has the same vector sum as the dashed diagonal.
+  \point{F}{0}{3.7}\point{D}{0}{0}
+  \draw[cvmuted,dashed] (F)--++(2.8,-1.4);
+  \draw[cvmuted,dashed] (D)--++(1.6,-2.4);
+  \draw[cvinternalforce] (.10,3.7)--(2.80,3.7) node[midway,above,cvlabel] {$2C_{GF}/\sqrt5$};
+  \draw[cvinternalforce] (0,3.60)--(0,2.3) node[midway,left,cvlabel] {$C_{GF}/\sqrt5$};
+  \draw[cvinternalforce] (.10,0)--(1.60,0) node[midway,above,cvlabel] {$2C_{GD}/\sqrt{13}$};
+  \draw[cvinternalforce] (0,-.10)--(0,-2.4) node[midway,left,cvlabel] {$3C_{GD}/\sqrt{13}$};
+  \draw[cvthin,dotted] (0,2.3)-|(2.8,3.7) (0,-2.4)-|(1.6,0);
+  \node[cvlabel,right] at (2.8,2.3) {$C_{GF}$};
+  \node[cvlabel,right] at (1.6,-2.4) {$C_{GD}$};
+  \joints{F,D}\labels{F/above left,D/above left}
+\end{trussview}
+% view: k-truss-full-cut-a
+\begin{trussview}
+  \kmodel\draw[cvochre,thick,dashed] (3.38,3.55)--(3.38,-.6);
+  \cutmark{3.38,3.85}{a}\cutmark{3.38,-.9}{a}
+\end{trussview}
+% view: k-truss-full-cut-b
+\begin{trussview}
+  \kmodel
+  \draw[cvochre,thick,dashed] (3.38,3.55)--(3.38,2.65) .. controls (3.38,2.30) and (1.58,2.22) .. (1.58,1.50) .. controls (1.58,.78) and (3.38,.70) .. (3.38,.35)--(3.38,-.6);
+  \cutmark{3.38,3.85}{b}\cutmark{3.38,-.9}{b}
+\end{trussview}
+% view: k-truss-left-fbd-cut-b
+\begin{trussview}
+  \kleft
+  \draw[cvinternalforce] (3.75,4.9)--(3.75,3.4) node[midway,right,cvlabel] {$F_{ML}$};
+  \draw[cvinternalforce] (3.75,.1)--(3.75,1.6) node[midway,right,cvlabel] {$F_{MB}$};
+  \draw[cvinternalforce] (3.85,0)--(5.62,0) node[right,cvlabel] {$F_{BC}$};
+\end{trussview}
+% view: k-truss-joint-b
+\begin{trussview}
+  \point{B}{0}{0}
+  \draw[cvinternalforce] (.10,0)--(1.65,0) node[right,cvlabel] {$F_{BC}$};
+  \draw[cvinternalforce] (-.10,0)--(-1.65,0) node[left,cvlabel] {$F_{BA}$};
+  \draw[cvinternalforce] (0,.10)--(0,1.65) node[above,cvlabel] {$F_{MB}$};
+  \download{B}{1.55}{6}\joints{B}\labels{B/above left}
+\end{trussview}
+% view: k-truss-joint-m
+\begin{trussview}
+  \point{M}{0}{0}\kdiagonals{M}
+  \draw[cvinternalforce] (0,.10)--(0,2.52) node[above,cvlabel] {$14.5\,\mathrm{kN}$};
+  \download{M}{1}{6}\joints{M}\labels{M/left}
+\end{trussview}
+% view: k-truss-left-fbd-cut-a
+\begin{trussview}
+  \kleft\bars{L/M,M/B}\joints{L,M,B}\labels{M/left}
+  \kdiagonals{M}
+  \draw[cvinternalforce] (3.85,0)--(5.62,0) node[right,cvlabel] {$F_{BC}$};
+\end{trussview}
+% view: compound-example-7-4-full-section
+\begin{trussview}
+  \compoundPoints
+  \bars{A/B,B/C,C/D,D/E,A/I,I/H,H/J,J/C,I/J,I/B,B/J,H/G,C/K,K/G,G/F,F/E,K/F,K/D,D/F}
+  \trusssupports{A}{E}\joints{A,B,C,D,E,I,J,H,G,F,K}
+  \labels{A/left,B/below left,C/below left,D/below left,E/right,I/left,J/above,H/above,G/above,F/right,K/left}
+  \download{B}{1.6}{4}\download{C}{.8}{2}\download{D}{1.6}{4}
+  \upreaction{A}{2}{5}\upreaction{E}{2}{5}
+  \draw[cvochre,thick,dashed] (5.08,5.9)--(5.08,-.68);
+  \cutmark{5.08,6.2}{a}\cutmark{5.08,-.98}{a}
+  \SAHorizontalDimension{A}{B}{-2.62}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-2.62}{$2\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-2.62}{$2\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-2.62}{$2\,\mathrm m$}
+  \SAHorizontalDimension{H}{G}{6.7}{$4\,\mathrm m$}
+\end{trussview}
+% view: compound-example-7-4-simple-fbd
+\begin{trussview}
+  \compoundPart
+  \draw[cvinternalforce] ($(H)+(.10,0)$)--($(H)+(2.25,0)$) node[midway,above,cvlabel] {$F_{HG}$};
+  \coordinate (mark) at ($(J)+(-60:2.55)$);
+  \SADirectionTriangle{mark}{-.7}{1.21243557}{$1$}{$\sqrt3$}
+\end{trussview}
+% view: compound-example-7-4-simple-sequence
+\begin{trussview}
+  \compoundPart
+  \draw[cvinternalforce] ($(H)+(1.31244,0)$)--($(H)+(.10,0)$) node[pos=0,above right,cvlabel] {$2\sqrt3\,\mathrm{kN}$};
+  \coordinate (mark) at (.45,{.45*sqrt(3)});
+  \SADirectionTriangle{mark}{.76}{1.31635861}{$1$}{$\sqrt3$}
+  \foreach \id/\side/\order in {A/180/1,H/90/2,I/180/3,J/0/4}
+    {\node[cvmini,draw=cvochre,circle,inner sep=2pt] at ($(\id)+(\side:1.0)$) {\order};}
+\end{trussview}
+% view: compound-joint-c
+\begin{trussview}
+  \point{C}{0}{0}
+  \draw[cvinternalforce] (-.10,0)--(-2.15,0) node[left,cvlabel] {$F_{BC}$};
+  \draw[cvinternalforce] (.10,0)--(2.15,0) node[right,cvlabel] {$F_{CD}$};
+  \coordinate (mark) at (60:.86);
+  \SADirectionTriangle{mark}{.66}{1.14315353}{$1$}{$\sqrt3$}
+  \draw[cvinternalforce] (60:.10)--(60:2.75) node[above,cvlabel] {$F_{CK}$};
+  \draw[cvinternalforce] (120:.10)--(120:2.75) node[above,cvlabel] {$F_{JC}$};
+  \download{C}{1.25}{2}\joints{C}\labels{C/below left}
+\end{trussview}
+% view: roof-joint-e
+\begin{trussview}
+  \point{E}{0}{0}
+  \coordinate (mark) at (-.48,.64);
+  \SADirectionTriangle{mark}{-.69}{.92}{$3$}{$4$}
+  \draw[cvinternalforce] (-.10,0)--(-2.25,0) node[left,cvlabel] {$F_{DE}$};
+  \draw[cvinternalforce] (-.06,.08)--(-1.35,1.80) node[above left,cvlabel] {$F_{WE}$};
+  \draw[cvreact] (0,-1.4)--(0,-.10) node[midway,right,cvlabel] {$6\,\mathrm{kN}$};
+  \joints{E}\labels{E/above right}
+\end{trussview}
+
+% The arrowheads on the two cut diagonals now assume tension.
+% view: signed-incline
+\begin{trussview}
+  \point{D}{0}{0}\point{F}{0}{4}\point{E}{4}{0}\point{O}{8}{0}
+  \bars{D/F,D/E,F/E}\draw[cvmuted,dashed] (F)--(O)--(E);
+  \draw[cvinternalforce] (-.06,.09)--(-1.44,2.16) node[left,cvlabel] {$F_{GD}$};
+  \draw[cvinternalforce] (-.09,4.045)--(-2,5) node[left,cvlabel] {$F_{GF}$};
+  \draw[cvinternalforce] (-.1,0)--(-2.1,0) node[left,cvlabel] {$F_{CD}$};
+  \downleftload
+  \draw[cvreact] (4,-2.55)--(4,-.1) node[midway,right,cvlabel] {$7\,\mathrm{kN}$};
+  \joints{D,F,E}\labels{E/above right,O/below right,D/below left,F/above right}
+  \coordinate (upper) at (-1.72,4.86);\SADirectionTriangle{upper}{1.20}{-.60}{$2$}{$1$}
+  \coordinate (lower) at (-.50,.75);\SADirectionTriangle{lower}{-.66}{.99}{$2$}{$3$}
+  \SAHorizontalDimension{D}{E}{-3.06}{$3\,\mathrm m$}
+  \SAHorizontalDimension{E}{O}{-3.06}{$3\,\mathrm m$}
+\end{trussview}
+% view: k-detail
+\begin{trussview}
+  \begin{scope}[scale=1.6]
+    \kpoints\bars{A/B,B/C,A/L,L/M,M/B,L/K,M/K,M/C,K/N,N/C}
+    \joints{A,B,C,K,L,M,N}\labels{A/left,B/below,C/below,K/above,L/above,M/left,N/right}
+    \draw[cvochre,thick,dashed] (3.38,3.55)--(3.38,2.65) .. controls (3.38,2.30) and (1.58,2.22) .. (1.58,1.50) .. controls (1.58,.78) and (3.38,.70) .. (3.38,.35)--(3.38,-.6);
+    \cutmark{3.38,3.85}{b}\cutmark{3.38,-.9}{b}
+  \end{scope}
+\end{trussview}
+\newcommand{\trial}[3]{\draw[cvinternalforce] (#1:.1)--(#1:2.1) node[#2,cvlabel] {$F_{#3}$};}
+\newcommand{\slopeMark}[2]{\coordinate (mark) at (#1:.48);\SADirectionTriangle{mark}{#2.63}{1.09119}{$1$}{$\sqrt3$}}
+% view: joint-a
+\begin{trussview}
+  \point{A}{0}{0}\trial{0}{right}{AB}\trial{60}{above}{AI}\slopeMark{60}{}
+  \draw[cvreact] (0,-1.85)--(0,-.1) node[midway,left,cvlabel] {$5\,\mathrm{kN}$};
+  \joints{A}\labels{A/above left}
+\end{trussview}
+% view: joint-h
+\begin{trussview}
+  \point{H}{0}{0}\trial{240}{below}{HI}\trial{300}{below}{HJ}
+  \draw[cvinternalforce] (1.9,0)--(.1,0) node[midway,above,cvlabel] {$2\sqrt3\,\mathrm{kN}$};
+  \coordinate (mark) at (.42,-.727461);\SADirectionTriangle{mark}{.55}{-.952628}{$1$}{$\sqrt3$}
+  \joints{H}\labels{H/above left}
+\end{trussview}
+% view: joint-i
+\begin{trussview}
+  \point{I}{0}{0}\trial{240}{below}{AI}\trial{60}{above}{HI}\trial{300}{below}{IB}\trial{0}{right}{IJ}
+  \slopeMark{60}{}\joints{I}\labels{I/left}
+\end{trussview}
+% view: joint-j
+\begin{trussview}
+  \point{J}{0}{0}\trial{120}{above}{HJ}\trial{240}{below}{JB}\trial{300}{below}{JC}\trial{180}{left}{IJ}
+  \slopeMark{120}{-}\joints{J}\labels{J/right}
+\end{trussview}
+\end{document}

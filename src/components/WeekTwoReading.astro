@@ -1,0 +1,21 @@
+---
+import BookReading from './BookReading.astro';
+const readings = {
+  'truss-introduction': ['Truss forms and the transfer of loads to joints', '§3.1, p. 79', '§3.1, p. 83'],
+  'axial-forces': ['The two-force member', '§3.1, p. 79', '§3.1, p. 83'],
+  classification: ['Simple, compound and complex trusses', '§3.2, p. 85', '§3.2, p. 89'],
+  'truss-stability': ['Internal and external stability', '§3.2, p. 85', '§3.2, p. 89'],
+  determinacy: ['Unknown forces and independent equations', '§3.2, p. 85', '§3.2, p. 89'],
+  'method-of-joints': ['Joint selection and force directions', '§3.3, p. 94', '§3.3, p. 96'],
+  'zero-force': ['Equilibrium at unloaded joints', '§3.4, p. 98', '§3.4, p. 100'],
+  'joint-practice': ['Classification, joint equilibrium and zero-force members', '§§3.2–3.4, pp. 85–103', '§§3.2–3.4, pp. 89–101'],
+};
+interface Props { topic: keyof typeof readings; }
+const { topic } = Astro.props;
+const [main,eighth,ninth] = readings[topic];
+const support = topic === 'joint-practice' ? ['Allowable member forces', '§1.7, p. 39']
+  : topic === 'truss-stability' ? ['Support reactions', '§4.2, pp. 264–267']
+  : topic === 'determinacy' ? ['Deformation conditions in statically indeterminate structures', '§2.4, p. 84']
+  : topic === 'axial-forces' ? ['Axial tension and compression', '§1.2, p. 3'] : [];
+---
+<BookReading topic={topic} main={main} eighth={eighth} ninth={ninth} supporting={support[0]} gere={support[1]} />

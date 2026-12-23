@@ -1,0 +1,399 @@
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{trussview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+
+
+% Each view is a separate page. Export in order with pdftocairo -svg.
+% The compound and complex examples use the original course truss SVGs.
+\newcommand{\bars}[1]{\foreach \p/\q in {#1}{\beam{2}{\p}{\q}}}
+\newcommand{\joints}[1]{\foreach \p in {#1}{\SAHinge{\p}}}
+\newcommand{\labels}[1]{\foreach \p/\pos in {#1}{\SAPointLabel[\pos]{\p}{$\p$}}}
+\newcommand{\panel}{%
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{4}{3}\point{D}{0}{3}
+  \path[use as bounding box] (-.92,-1.05) rectangle (5.16,4.07);
+  \bars{A/B,B/C,C/D,D/A}}
+\newcommand{\panelends}[1]{%
+  \support{1}{A}\support{2}{B}[#1]\joints{A,B,C,D}
+  \labels{A/left,B/right,C/above,D/above}}
+\newcommand{\ridge}{%
+  \point{A}{0}{0}\point{B}{8}{0}\point{C}{4}{3}
+  \bars{A/B,A/C,C/B}\support{1}{A}\support{2}{B}
+  \joints{A,B,C}}
+\newcommand{\tall}{%
+  \point{A}{0}{0}\point{B}{6}{0}\point{C}{3}{4}\point{D}{3}{0}
+  \bars{A/C,C/B,A/D,D/B}\joints{A,B,C}
+  \SAPointLabel[above left=1mm]{A}{$A$}\SAPointLabel[above right=1mm]{B}{$B$}\SAPointLabel[left=1mm]{C}{$C$}
+  \SAHorizontalDimension{A}{D}{-1.84}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{B}{-1.84}{$3\,\mathrm m$}
+  \SAVerticalDimension{B}{C}{7}{$4\,\mathrm m$}}
+\newcommand{\TallSlope}{%
+  \coordinate (mark) at (.9,1.2);
+  \SADirectionTriangle{mark}{.9}{1.2}{$3$}{$4$}}
+\newcommand{\reactions}{%
+  \draw[cvreact] (0,-1.24)--(0,-.1) node[midway,left,cvlabel] {$A_y$};
+  \draw[cvreact] (-1.36,0)--(-.1,0) node[pos=.25,above,cvlabel] {$A_x$};
+  \draw[cvreact] (6,-1.24)--(6,-.1) node[midway,right,cvlabel] {$B_y$};}
+\newcommand{\horizontalLoad}{%
+  \draw[cvarrow] (3.09,4)--(3.84,4) node[right,cvlabel] {$3\,\mathrm{kN}$};}
+\newcommand{\splitspan}{%
+  \tall\beam{2}{D}{C}\joints{D,C}\labels{D/above left}
+  \draw[cvarrow] (3,-.08)--(3,-1) node[right,cvlabel] {$P$};}
+\newcommand{\jointbody}[2]{%
+  \point{#1}{0}{0}\SAHinge{#1}\SAPointLabel[#2]{#1}{$#1$}}
+\newcommand{\barforce}[3]{%
+  \draw[cvinternalforce] (#1:.1) -- (#1:2.25) node[#2,cvlabel] {$#3$};}
+\newcommand{\cantilever}{%
+  \point{A}{0}{0}\point{G}{2.4}{0}\point{F}{4.8}{0}\point{E}{7.2}{0}
+  \point{B}{2.4}{2.4}\point{C}{4.8}{2.4}\point{D}{7.2}{2.4}
+  \bars{A/B,A/G,B/G,B/C,G/C,G/F,C/F,C/D,F/D,F/E,D/E}
+  \support{1}{D}[90]\support{2}{E}[90]\joints{A,B,C,D,E,F,G}
+  \labels{A/left,B/above,C/above,D/above left,E/below left,F/below,G/below left}
+  \SAHorizontalDimension{A}{G}{-1.92}{$2\,\mathrm m$}
+  \SAHorizontalDimension{G}{F}{-1.92}{$2\,\mathrm m$}
+  \SAHorizontalDimension{F}{E}{-1.92}{$2\,\mathrm m$}
+  \SAVerticalDimension{E}{D}{8.55}{$2\,\mathrm m$}}
+\newcommand{\downforce}[2]{\draw[cvarrow] ($(#1)+(0,-.09)$)--++(0,-1.02) node[midway,right,cvlabel] {$#2\,\mathrm{kN}$};}
+% Put the small right triangle on the actual member axis.
+\newcommand{\squareforce}[3]{%
+  \coordinate (mark) at (#1:.85);
+  \SADirectionTriangle{mark}{#2.80}{#2.80}{$1$}{$1$}
+  \barforce{#1}{#3}}
+\begin{document}
+% view: roof
+\begin{trussview}
+  \ridge
+  % Roof sheeting, ridge purlin and gusset plates, in elevation.
+  \draw[cvmuted,line width=1.5pt] (-.62,-.13)--(4,3.335)--(8.62,-.13);
+  \foreach \p in {A,B,C}{
+    \filldraw[fill=white,cvmuted] ($(\p)+(-.13,.07)$) rectangle ($(\p)+(.13,.21)$);
+    \filldraw[fill=white,cvmuted] (\p) circle (.15);
+    \fill (\p) circle (.035);}
+  \draw[cvthin] (3.88,3.18)--(2.4,3.48) node[left,cvlabel] {Ridge purlin};
+  \draw[cvthin] (7.94,-.12)--(7.5,-.88) node[left,cvlabel] {Connection};
+  \draw[cvarrow] (4,4.45)--(4,3.43) node[midway,right,cvlabel] {$12\,\mathrm{kN}$};
+\end{trussview}
+% view: between
+\begin{trussview}
+  \ridge\labels{A/left,B/right,C/above right}\point{P}{2}{1.5}\SAPointLoadDown{P}{$12\,\mathrm{kN}$}
+  \SAPointLabel[below right]{P}{$P$}
+\end{trussview}
+% view: tension
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{3.5}{0}\beam{2}{A}{B}\joints{A,B}
+  \draw[cvinternalforce] (-.08,0)--(-1.3,0) node[above,cvlabel] {$F$};
+  \draw[cvinternalforce] (3.58,0)--(4.8,0) node[above,cvlabel] {$F$};
+  \labels{A/above,B/above}
+  \point{L}{0}{-1.35}\point{R}{3.5}{-1.35}\joints{L,R}
+  \draw[cvinternalforce] (.08,-1.35)--(1.3,-1.35);
+  \draw[cvinternalforce] (3.42,-1.35)--(2.2,-1.35);
+  \node[above,cvlabel] at (L) {$A$};\node[above,cvlabel] at (R) {$B$};
+\end{trussview}
+% view: compression
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{3.5}{0}\beam{2}{A}{B}\joints{A,B}
+  \draw[cvinternalforce] (-1.3,0) node[above,cvlabel] {$F$}--(-.08,0);
+  \draw[cvinternalforce] (4.8,0) node[above,cvlabel] {$F$}--(3.58,0);
+  \labels{A/above,B/above}
+  \point{L}{0}{-1.35}\point{R}{3.5}{-1.35}\joints{L,R}
+  \draw[cvinternalforce] (-.08,-1.35)--(-1.3,-1.35);
+  \draw[cvinternalforce] (3.58,-1.35)--(4.8,-1.35);
+  \node[above,cvlabel] at (L) {$A$};\node[above,cvlabel] at (R) {$B$};
+\end{trussview}
+% view: seed
+\begin{trussview}
+  \path[use as bounding box] (-.92,-1.05) rectangle (5.16,4.07);
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{4}{3}
+  \bars{A/B,B/C,A/C}\joints{A,B,C}\labels{A/left,B/right,C/above}
+\end{trussview}
+% view: simple
+\begin{trussview}
+  \panel\beam{2}{A}{C}
+  \draw[cvochre,line width=1.6pt] (A)--(D)--(C);
+  \joints{A,B,C,D}\labels{A/left,B/right,C/above,D/above}
+\end{trussview}
+% view: braced
+\begin{trussview}
+  \panel\beam{2}{A}{C}\panelends{0}
+\end{trussview}
+% view: open
+\begin{trussview}
+  \panel\panelends{0}
+\end{trussview}
+% view: sway
+\begin{trussview}
+  \panel\panelends{0}
+  \draw[cvochre,thick,dashed] (A)--(.84,2.88)--(4.84,2.88)--(B);
+  \draw[cvreact] (D)--(.84,2.88);
+  \draw[cvreact] (C)--(4.84,2.88);
+\end{trussview}
+% view: wall
+\begin{trussview}
+  \panel\beam{2}{A}{C}\panelends{90}
+\end{trussview}
+% view: rotation
+\begin{trussview}
+  \panel\beam{2}{A}{C}\panelends{90}
+  % First-order displacement (u,v)=theta(-y,x). The roller moves vertically.
+  \draw[cvochre,thick,dashed] (A)--(4,.72)--(3.46,3.72)--(-.54,3)--(A)--(3.46,3.72);
+  \draw[cvreact,preaction={draw=white,line width=2.2pt}] (4,.09)--(4,.72);
+  \draw[cvreact] (C)--(3.46,3.72);
+  \draw[cvreact] (-.09,3)--(-.54,3);
+\end{trussview}
+% view: cross
+\begin{trussview}
+  \panel\bars{A/C,D/B}\panelends{0}
+\end{trussview}
+% view: triangle-body
+\begin{trussview}
+  \tall\reactions\TallSlope\SAPointLoadDown{C}{$8\,\mathrm{kN}$}
+\end{trussview}
+% view: lateral
+\begin{trussview}
+  \tall\support{1}{A}\support{2}{B}\joints{A,B}
+  \draw[cvarrow] (3,6.09)--(3,4.09) node[pos=0,above,cvlabel] {$8\,\mathrm{kN}$};\horizontalLoad
+\end{trussview}
+% view: lateral-body
+\begin{trussview}
+  \tall\reactions\TallSlope\draw[cvarrow] (3,6.09)--(3,4.09) node[pos=0,above,cvlabel] {$8\,\mathrm{kN}$};\horizontalLoad
+\end{trussview}
+% view: capacity
+\begin{trussview}
+  \splitspan\support{1}{A}\support{2}{B}\joints{A,B}
+\end{trussview}
+% view: capacity-body
+\begin{trussview}
+  \splitspan\reactions\TallSlope
+\end{trussview}
+% view: triangle-a
+\begin{trussview}
+  \jointbody{A}{above left}
+  \coordinate (mark) at (.48,.64);
+  \SADirectionTriangle{mark}{.69}{.92}{$3$}{$4$}
+  \barforce{53.1301}{above}{F_{AC}}\barforce{0}{right}{F_{AB}}
+  \draw[cvreact] (0,-1.24)--(0,-.1) node[midway,left,cvlabel] {$A_y$};
+  \draw[cvreact] (-1.36,0)--(-.1,0) node[pos=.25,above,cvlabel] {$A_x$};
+\end{trussview}
+% view: triangle-b
+\begin{trussview}
+  \jointbody{B}{above right}
+  \coordinate (mark) at (-.48,.64);
+  \SADirectionTriangle{mark}{-.69}{.92}{$3$}{$4$}
+  \barforce{126.8699}{above}{F_{BC}}\barforce{180}{left}{F_{AB}}
+  \draw[cvreact] (0,-1.4)--(0,-.1) node[midway,right,cvlabel] {$B_y$};
+\end{trussview}
+% view: triangle-c
+\begin{trussview}
+  \jointbody{C}{above right}
+  \foreach \sign/\run in {-1/-.69,1/.69}{
+    \coordinate (mark) at (\sign*.48,-.64);
+    \SADirectionTriangle{mark}{\run}{-.92}{$3$}{$4$}}
+  \barforce{233.1301}{below}{F_{AC}}\barforce{306.8699}{below}{F_{BC}}
+  \SAPointLoadDown{C}{$8\,\mathrm{kN}$}
+\end{trussview}
+% view: unloaded
+\begin{trussview}
+  \jointbody{D}{below}
+  \barforce{180}{left}{F_{AD}}\barforce{0}{right}{F_{DB}}\barforce{90}{above}{F_{DC}}
+\end{trussview}
+% view: loaded
+\begin{trussview}
+  \jointbody{D}{below left}
+  \barforce{180}{left}{F_{AD}}\barforce{0}{right}{F_{DB}}\barforce{90}{above}{F_{DC}}
+  \draw[cvarrow] (0,-.09)--(0,-1.2) node[below,cvlabel] {$P$};
+\end{trussview}
+% view: corner
+\begin{trussview}
+  \jointbody{D}{above left}\barforce{270}{below}{F_{DA}}\barforce{0}{right}{F_{DC}}
+\end{trussview}
+% view: cantilever
+\begin{trussview}
+  \cantilever\downforce{A}{1}
+\end{trussview}
+% view: cantilever-two
+\begin{trussview}
+  \cantilever
+  \draw[cvarrow] (0,-.09)--(0,-1.69) node[midway,right,cvlabel] {$2\,\mathrm{kN}$};
+  \draw[cvarrow] (2.4,-.09)--(2.4,-.89) node[midway,right,cvlabel] {$1\,\mathrm{kN}$};
+\end{trussview}
+% view: joint-a
+\begin{trussview}
+  \jointbody{A}{above left}
+  \squareforce{45}{}{above right}{F_{AB}}\barforce{0}{right}{F_{AG}}
+  \draw[cvarrow] (0,-.09)--(0,-1.15) node[below,cvlabel] {$P_A$};
+\end{trussview}
+% view: joint-b
+\begin{trussview}
+  \jointbody{B}{above left}
+  \squareforce{225}{-}{left}{F_{AB}}\barforce{270}{below}{F_{BG}}\barforce{0}{right}{F_{BC}}
+\end{trussview}
+% view: joint-g
+\begin{trussview}
+  \jointbody{G}{below}
+  \barforce{180}{left}{F_{AG}}\barforce{90}{above}{F_{BG}}
+  \squareforce{45}{}{above right}{F_{GC}}\barforce{0}{right}{F_{GF}}
+\end{trussview}
+% view: joint-g-loaded
+\begin{trussview}
+  \jointbody{G}{below left}
+  \barforce{180}{left}{F_{AG}}\barforce{90}{above}{F_{BG}}
+  \squareforce{45}{}{above right}{F_{GC}}\barforce{0}{right}{F_{GF}}
+  \draw[cvarrow] (0,-.09)--(0,-1.15) node[below,cvlabel] {$1\,\mathrm{kN}$};
+\end{trussview}
+% view: joint-c
+\begin{trussview}
+  \jointbody{C}{above}
+  \barforce{180}{left}{F_{BC}}\squareforce{225}{-}{below left}{F_{GC}}
+  \barforce{270}{below}{F_{CF}}\barforce{0}{right}{F_{CD}}
+\end{trussview}
+% view: joint-f
+\begin{trussview}
+  \jointbody{F}{below}
+  \barforce{180}{left}{F_{GF}}\barforce{90}{above}{F_{CF}}
+  \squareforce{45}{}{above right}{F_{FD}}\barforce{0}{right}{F_{FE}}
+\end{trussview}
+% view: joint-e
+\begin{trussview}
+  \jointbody{E}{below}
+  \barforce{180}{left}{F_{FE}}\barforce{90}{above}{F_{DE}}
+  \draw[cvreact] (.1,0)--(1.65,0) node[right,cvlabel] {$E_x$};
+\end{trussview}
+% view: joint-d
+\begin{trussview}
+  \jointbody{D}{above left}
+  \barforce{180}{left}{F_{CD}}\squareforce{225}{-}{below left}{F_{FD}}\barforce{270}{below}{F_{DE}}
+  \draw[cvreact] (.1,0)--(1.65,0) node[right,cvlabel] {$D_x$};
+  \draw[cvreact] (0,.1)--(0,1.65) node[above,cvlabel] {$D_y$};
+\end{trussview}
+% The applied load points into the joint. The trial member forces point out.
+\newcommand{\paneljoint}{%
+  \jointbody{C}{above right}
+  \coordinate (mark) at (-.60,-.45);
+  \SADirectionTriangle{mark}{-1}{-.75}{$4$}{$3$}
+  \barforce{216.86989765}{left}{F_{CA}}
+  \barforce{270}{below}{F_{CB}}}
+% view: panel-c
+\begin{trussview}
+  \paneljoint\SAPointLoadDown{C}{$4\,\mathrm{kN}$}
+\end{trussview}
+% view: panel-c-side
+\begin{trussview}
+  \paneljoint
+  \draw[cvarrow] (.10,0)--(1.50,0) node[right,cvlabel] {$4\,\mathrm{kN}$};
+\end{trussview}
+
+% Move one brace between panels without changing the count.
+\newcommand{\twoPanels}[1]{%
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{6}{0}
+  \point{D}{0}{2}\point{E}{3}{2}\point{F}{6}{2}
+  \bars{A/B,B/C,D/E,E/F,A/D,B/E,C/F,A/E,#1}
+  \support{1}{A}\support{2}{C}\joints{A,B,C,D,E,F}
+  \labels{A/left,B/below,C/right,D/above,E/above,F/above}}
+% view: two-panels
+\begin{trussview}\twoPanels{D/B}\end{trussview}
+% view: two-braces
+\begin{trussview}\twoPanels{B/F}\end{trussview}
+% view: successive
+\begin{trussview}
+  \point{A}{0}{0}\point{D}{3}{0}\point{B}{8}{0}\point{F}{2}{2}\point{C}{4}{4}
+  \bars{A/D,D/B,A/F,F/C,C/B,D/F,F/B}
+  \support{1}{A}\support{2}{B}\joints{A,B,C,D,F}
+  \labels{A/left,B/right,C/right,D/below,F/above left}
+  \SAPointLoadDown{C}{$8\,\mathrm{kN}$}
+\end{trussview}
+% view: inclined-joint
+\begin{trussview}
+  \jointbody{D}{below left}
+  \barforce{180}{left}{F_{DA}}\barforce{0}{right}{F_{DB}}
+  \draw[cvinternalforce] (-.05,.10)--(-1.25,2.5) node[above,cvlabel] {$F_{DF}$};
+  \coordinate (mark) at (-.36,.72);
+  \SADirectionTriangle{mark}{-.62}{1.24}{$1$}{$2$}
+  \draw[cvarrow] (.83,-1.66)--(.05,-.10) node[pos=0,right,cvlabel] {$P$};
+\end{trussview}
+% view: rigid-parts
+\begin{trussview}
+  \draw[cvmuted,fill=black!3] (0,0)--(2,1.5)--(4,0)--cycle;
+  \draw[cvmuted,fill=black!3] (7,0)--(7.5,1)--(9.5,1)--(10,0)--cycle;
+  \node[cvlabel] at (2,.52) {I};\node[cvlabel] at (8.5,.48) {II};
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{10}{0}\point{L}{4}{0}\point{R}{7}{0}
+  \foreach \p in {A,B,C}{\draw[cvreact] ($(\p)+(0,-1.4)$)--($(\p)+(0,-.1)$) node[midway,left,cvlabel] {$\p_y$};}
+  \draw[cvreact] (-1.5,0)--(-.1,0) node[midway,above,cvlabel] {$A_x$};
+  \draw[cvinternalforce] (4.1,0)--(5.25,0) node[midway,below,cvlabel] {$H_x$};
+  \draw[cvinternalforce] (6.9,0)--(5.75,0) node[midway,above,cvlabel] {$H_x$};
+  \draw[cvinternalforce] (4,.1)--(4,1.35) node[midway,right,cvlabel] {$H_y$};
+  \draw[cvinternalforce] (7,-.1)--(7,-1.35) node[midway,right,cvlabel] {$H_y$};
+  \joints{A,B,C,L,R}
+  \SAPointLabel[below left]{L}{$H$}\SAPointLabel[below left]{R}{$H$}
+\end{trussview}
+% view: actual-c
+\begin{trussview}
+  \point{C}{0}{0}
+  \draw[cvinternalforce] (-2,-1.5)--(-.08,-.06) node[pos=0,below,cvlabel] {$10\,\mathrm{kN}$};
+  \draw[cvinternalforce] (2,-1.5)--(.08,-.06) node[pos=0,below,cvlabel] {$10\,\mathrm{kN}$};
+  \draw[cvarrow] (0,2.98)--(0,.10) node[pos=0,above,cvlabel] {$12\,\mathrm{kN}$};
+  \joints{C}\labels{C/above right}
+\end{trussview}
+
+% A fresh third panel keeps the independent exercise distinct from the example.
+\newcommand{\threePanels}[1]{%
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{6}{0}\point{D}{9}{0}
+  \point{E}{0}{2}\point{F}{3}{2}\point{G}{6}{2}\point{H}{9}{2}
+  \bars{A/B,B/C,C/D,E/F,F/G,G/H,A/E,B/F,C/G,D/H,A/F,B/G,#1}
+  \support{1}{A}\support{2}{D}\joints{A,B,C,D,E,F,G,H}
+  \labels{A/left,B/below,C/below,D/right,E/above,F/above,G/above,H/above}}
+% view: bracing-task
+\begin{trussview}\threePanels{E/B}\end{trussview}
+% view: bracing-check
+\begin{trussview}\threePanels{C/H}\end{trussview}
+% view: common-pin
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{2}{0}\point{H}{4}{0}\point{C}{8}{0}
+  \point{D}{2}{2}\point{E}{6}{2}
+  \bars{A/B,B/H,A/D,B/D,D/H,H/C,H/E,E/C}
+  \support{1}{A}\support{2}{B}\support{2}{C}\joints{A,B,H,C,D,E}
+  \labels{A/left,B/above left,H/below,C/right,D/above,E/above}
+\end{trussview}
+% view: internal-pairs
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{4}{4}\point{G}{4}{0}
+  \foreach \p/\angle/\label/\side in {A/0/AG/above,G/180/AG/above,A/45/AB/above left,B/225/AB/above left,B/270/BG/right,G/90/BG/left}
+    {\draw[cvinternalforce] ($(\p)+(\angle:.1)$)--++(\angle:1.36) node[midway,\side,cvlabel] {$F_{\label}$};}
+  \draw[cvarrow] (0,-.1)--(0,-1.42) node[midway,left,cvlabel] {$1\,\mathrm{kN}$};
+  \foreach \p/\angle/\label in {B/0/BC,G/0/GF,G/45/GC}
+    {\draw[cvinternalforce] ($(\p)+(\angle:.1)$)--++(\angle:1.6) node[right,cvlabel] {$F_{\label}$};}
+  \joints{A,B,G}\labels{A/left,B/above,G/below}
+\end{trussview}
+% view: classify-a
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{0}{3}\point{C}{2}{1}
+  \point{D}{5}{2}\point{E}{7}{3}\point{F}{7}{0}
+  \bars{A/B,B/C,C/A,D/E,E/F,F/D,A/F,B/E,C/D}
+  \joints{A,B,C,D,E,F}\labels{A/below,B/above,C/below,D/above,E/above,F/below}
+\end{trussview}
+% view: classify-b
+\begin{trussview}
+  \point{A}{0}{1}\point{B}{1}{3}\point{C}{5}{3}
+  \point{D}{7}{1}\point{E}{6}{0}\point{F}{2}{0}
+  \bars{A/B,B/C,C/D,D/E,E/F,F/A,A/D,B/E,C/F}
+  \joints{A,B,C,D,E,F}\labels{A/left,B/above,C/above,D/right,E/below,F/below}
+\end{trussview}
+% view: classify-c
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{2}{3}\point{C}{3}{0}
+  \point{D}{5}{3}\point{E}{7}{0}
+  \bars{A/B,B/C,C/A,B/D,C/D,C/E,D/E}
+  \joints{A,B,C,D,E}\labels{A/below,B/above,C/below,D/above,E/below}
+\end{trussview}
+\end{document}

@@ -1,5 +1,7 @@
 /** The AY 2026–27 course outline sets the teaching order. Examples use the
  * lecture and tutorial methods and the Explorer's internal-force convention. */
+import { jointCantilever } from './week02-joints.js';
+import { tension, compression } from './truss-notation.js';
 import { balance, check, type Balance } from './beam-equilibrium.js';
 import { weekOneCases } from './week01-workshop.js';
 import { week04WorkshopCases } from './week04-workshop.js';
@@ -15,7 +17,7 @@ interface CourseWeek {
     week: number;
     title: string;
     methods: string;
-    source: string;
+    source?: string;
     examples: WorkedExample[];
     activities?: { label: string; path: string }[];
 }
@@ -23,11 +25,22 @@ interface CourseWeek {
 const beamActivity = { label: 'Explore beam reactions and diagrams', path: 'learn/beam-basics/' };
 const beamCut = { label: 'Practise at a point load', path: '?exercise=simple-beams' };
 const joints = { label: 'Build and analyse an ideal truss', path: '?exercise=ideal-planar-truss' };
-const sections = { label: 'Try the method of sections', path: '?exercise=week04-truss-sections' };
+const firstTriangle: WorkedExample = {
+    title: 'Axial forces in a triangular truss',
+    sandbox: { id: 'week02-triangle', anchor: 'truss-introduction', exercise: 'ideal-planar-truss',
+        task: 'Assume tension at joint $C$. What does a negative result tell you about the direction of the force?' },
+    problem: 'A triangular truss spans 8 m and rises 3 m at midspan. A downward force of 12 kN acts at the top joint $C$. Which members are in compression?',
+    steps: [
+        { title: 'Unknowns and equilibrium equations', text: 'The three bars form a rigid triangle. The pin and roller prevent rigid-body motion. The three member forces and three external reaction components can therefore be found from the six joint equations.',
+            equations: [String.raw`m+r-2j=3+3-2(3)=0.`] },
+        { title: 'Equilibrium of joint C', text: String.raw`Symmetry gives upward reactions $A_y=B_y=6\,\mathrm{kN}$ and equal diagonal forces $F_{AC}=F_{BC}=F$. Horizontal equilibrium gives $A_x=0$. Each diagonal is $5\,\mathrm m$ long. Its direction triangle has horizontal leg $4$ and vertical leg $3$. Assuming tension, both diagonal forces have downward components at $C$.`,
+            balances: [balance('F_y', '-12-2(3/5)F', compression(String.raw`F=-10\,\mathrm{kN}`))] },
+        { title: 'Equilibrium of joint A', text: 'The negative sign indicates compression in both diagonals. Member $AC$ pushes joint $A$ to the left. The bottom chord pulls it to the right and carries tension.',
+            balances: [balance('F_x', 'F_{AB}-(4/5)(10)', tension(String.raw`F_{AB}=8\,\mathrm{kN}`))] },
+    ],
+};
 
-// The eight-metre exercise already has a Sandbox entry in Week 02.
-// Use the Week 01 explanation here without duplicating that entry in the picker.
-export const additionalSpan: WorkedExample = {
+const additionalSpan: WorkedExample = {
     title: 'Extra practice · Two support arrangements',
     sandbox: { id: 'support-equilibrium', anchor: 'beam-equilibrium', task: 'Find the reactions. Replace the pin with a roller and add a third roller at midspan. Which movement remains possible?' },
     problem: String.raw`An $8\,\mathrm m$ beam has a pin at $A$, a vertical roller at $B$, and a downward force of $24\,\mathrm{kN}$ at $2\,\mathrm m$ from $A$. Check stability and find the reactions. Would three vertical rollers also give a stable beam?`,
@@ -73,61 +86,84 @@ export const curriculum: CourseWeek[] = [
                 { title: 'Check on the whole beam', text: 'The two forces at $B$ cancel when the parts are combined. Taking moments about $A$ checks the support moment against the original load and the roller reaction.',
                     balances: [check('M_A','6+3(4)-6(3)'), check('F_y','3+3-6')] },
             ],
-        }],
+        }, additionalSpan],
     },
     {
-        week: 2, title: 'Equilibrium, stability, and static determinacy',
-        methods: 'Draw a free body, check restraint directions, and solve for reactions.',
-        source: 'Week 2 lecture and Tutorial 2.',
-        activities: [beamActivity],
-        examples: [{
-            title: 'The same reaction count with two support arrangements',
-            sandbox: { id: 'support-equilibrium', task: 'Find the reactions, then replace the pin with a roller and compare the available rigid-body motion.' },
-            problem: String.raw`An $8\,\mathrm m$ beam has a pin at $A$, a vertical roller at $B$, and a downward force of $24\,\mathrm{kN}$ at $2\,\mathrm m$ from $A$. Check stability and find the reactions. Would three vertical rollers also give a stable beam?`,
+        week: 2, title: 'Planar trusses and the method of joints',
+        methods: 'Idealise and classify a truss, check stability and static determinacy, then use joint equilibrium to identify zero-force members and determine axial forces.',
+        // Course source: Simple, compound and complex trusses, joint equilibrium and member forces.
+        activities: [joints],
+        examples: [firstTriangle, {
+            title: 'Stability of a rectangular panel',
+            sandbox: { id: 'braced-truss', anchor: 'truss-stability', exercise: 'ideal-planar-truss', task: 'Remove AC, then restore it and rotate the roller reaction at B. Identify the motion in each case.' },
+            problem: String.raw`A rectangular panel $ABCD$ is $4\,\mathrm m$ wide and $3\,\mathrm m$ high. Label the corners anticlockwise from the bottom left. A diagonal joins $A$ to $C$. There is a pin at $A$, a vertical roller reaction at $B$ and a horizontal force of $4\,\mathrm{kN}$ to the right at $C$. Classify the truss and check its stability and static determinacy.`,
             steps: [
-                { title: 'Check the restraints before solving', text: 'The pin restrains both translations. The separated roller prevents rigid-body rotation about the pin. The single planar component has three independent reaction components and is statically determinate.' },
-                { title: 'Draw the whole-beam free body', text: String.raw`Show rightward $A_x$ and upward $A_y$ and $B_y$, together with the applied load. Take counterclockwise moments about $A$ to eliminate the two pin reactions. Then use horizontal and vertical equilibrium.`,
-                    equations: [String.raw`\sum M_A=0:\quad 8B_y-24(2)=0,\qquad B_y=6\,\mathrm{kN}.`,
-                        String.raw`\sum F_x=0:\quad A_x=0,\qquad \sum F_y=0:\quad A_y=24-6=18\,\mathrm{kN}.`] },
-                { title: 'Test the alternative arrangement', text: 'Three vertical rollers also contribute three reaction components. Their parallel directions leave a horizontal rigid-body translation free. The arrangement is unstable despite the reaction count.' },
-            ],
-        }],
-    },
-    {
-        week: 3, title: 'Planar trusses, joints and sections',
-        methods: 'Use joint equilibrium and the method of sections to find member forces.',
-        source: 'Week 3 lecture on truss stability, determinacy, and the method of joints.',
-        activities: [joints, sections],
-        examples: [{
-            title: 'Forces in a three-member triangular truss',
-            sandbox: { id: 'triangle-truss', exercise: 'ideal-planar-truss', task: 'Edit the load at C, then use the free bodies of joints A and B to find the bar forces.' },
-            problem: String.raw`Joints $A$ and $B$ are $6\,\mathrm m$ apart and level. Joint $C$ is $4\,\mathrm m$ above their midpoint. Connect $AB$, $AC$, and $BC$, with a pin at $A$ and a vertical roller at $B$. A load of $8\,\mathrm{kN}$ acts downward at $C$. Determine all member forces.`,
-            steps: [
-                { title: 'Idealise the truss and find the reactions', text: String.raw`The noncollinear members form a stable triangle and the supports restrain rigid-body motion. Pins and joint loads make the bars two-force members. The three members and three reaction components give six unknowns for the six joint equations. Whole-truss equilibrium gives zero horizontal reaction and two upward reactions of $4\,\mathrm{kN}$.` },
-                { title: 'Isolate joint A', text: String.raw`Draw both unknown member forces away from joint $A$, assuming tension. The diagonal $AC$ is $5\,\mathrm m$ long. Solve the vertical equation first because the horizontal member has no vertical component.`,
-                    equations: [String.raw`4+\frac45F_{AC}=0,\qquad F_{AB}+\frac35F_{AC}=0.`,
-                        String.raw`F_{AC}=-5\,\mathrm{kN},\qquad F_{AB}=3\,\mathrm{kN}.`] },
-                { title: 'Isolate joint B and check joint C', text: String.raw`The vertical balance at $B$ gives $F_{BC}=-5\,\mathrm{kN}$. Both diagonals are in compression and the bottom chord is in tension. At $C$, each diagonal supplies an upward component of $4\,\mathrm{kN}$ and the horizontal components cancel.` },
+                { title: 'Recognise a simple truss', text: String.raw`Start with triangle $ABC$. Add joint $D$ with the two non-collinear members $AD$ and $CD$. The diagonal keeps the panel from changing shape. The pin at $A$ prevents translation and the vertical reaction at $B$ prevents rotation about $A$.` },
+                { title: 'Count the force unknowns and equations', text: String.raw`There are five axial forces and three support reactions. Each of the four joints gives two force equations. With the geometry and restraints checked, the truss is stable and statically determinate.`,
+                    equations: [String.raw`m+r-2j=5+3-2(4)=0.`] },
+                { title: 'Change one restraint at a time', text: String.raw`Remove $AC$ and the panel can shear into a parallelogram. This is internal instability. Restore $AC$ and turn the reaction at $B$ horizontal. Its line of action now passes through $A$. The count stays at zero, but the entire truss can rotate about $A$. This is external instability.` },
             ],
         }, {
-            title: 'Identify a zero-force member before solving',
-            sandbox: { id: 'zero-force-truss', exercise: 'ideal-planar-truss', task: 'Find the zero-force member, then apply a load at D to test when that result changes.' },
-            problem: String.raw`An unloaded, unsupported joint $D$ connects to exactly three bars. Bars $AD$ and $DB$ lie on the same horizontal line, and $DC$ slopes upward. Determine the force in $DC$.`,
+            title: 'Forces in a three-member triangular truss',
+            sandbox: { id: 'triangle-truss', anchor: 'method-of-joints', exercise: 'ideal-planar-truss', task: 'Edit the load at C, then use the free bodies of joints A and B to find the bar forces.' },
+            problem: String.raw`Joints $A$ and $B$ are $6\,\mathrm m$ apart and level. Joint $C$ is $4\,\mathrm m$ above their midpoint. Connect $AB$, $AC$, and $BC$, with a pin at $A$ and a vertical roller at $B$. A load of $8\,\mathrm{kN}$ acts downward at $C$. Determine all member forces.`,
             steps: [
-                { title: 'Resolve forces perpendicular to the two collinear bars', text: String.raw`Only $DC$ has a vertical component. If it makes a nonzero angle $\alpha$ with the horizontal, joint equilibrium requires $F_{DC}\sin\alpha=0$. Therefore $F_{DC}=0$ for this load case.` },
+                { title: 'Support reactions', text: String.raw`The pin prevents translation and the roller prevents rotation about $A$. Use metres and kilonewtons. Take moments about $A$ to eliminate both pin reactions.`,
+                    balances: [balance('M_A','6B_y-8(3)','B_y=4'),balance('F_y','A_y+4-8','A_y=4'),balance('F_x','A_x','A_x=0'),check('M_B','8(3)-4(6)')] },
+                { title: 'Joint A', text: String.raw`Each diagonal is $5\,\mathrm m$ long. Assume tension. Only $AC$ has a vertical component among the two members.`,
+                    balances: [balance('F_y',String.raw`4+\tfrac45 F_{AC}`,compression('F_{AC}=-5')),balance('F_x',String.raw`F_{AB}+\tfrac35(-5)`,tension('F_{AB}=3'))] },
+                { title: 'Joint B', text: 'Member $AB$ pulls to the left at $B$. Its signed axial force is the same at both ends.',
+                    balances: [balance('F_y',String.raw`4+\tfrac45 F_{BC}`,compression('F_{BC}=-5')),check('F_x',String.raw`-3-\tfrac35(-5)`)] },
+                { title: 'Joint C', text: String.raw`Both diagonals are in compression. Each pushes upwards on $C$ with a vertical component of $4\,\mathrm{kN}$. The bottom chord is in tension.`,
+                    balances: [check('F_x','3-3'),check('F_y','4+4-8')] },
+            ],
+        }, {
+            title: 'Zero-force member at a chord joint',
+            sandbox: { id: 'zero-force-truss', anchor: 'zero-force', exercise: 'ideal-planar-truss', task: 'Find the zero-force member, then apply a load at D to test when that result changes.' },
+            problem: String.raw`An unloaded, unsupported joint $D$ connects to exactly three bars. Bars $AD$ and $DB$ lie on the same horizontal line, and $DC$ is vertical. Determine the force in $DC$.`,
+            steps: [
+                { title: 'Resolve forces perpendicular to the two collinear bars', text: String.raw`Only $DC$ acts vertically at $D$. Assume tension in all three bars. The two bottom chord forces are equal.`,
+                    balances: [balance('F_y','F_{DC}','F_{DC}=0'),balance('F_x','-F_{AD}+F_{DB}','F_{DB}=F_{AD}')] },
                 { title: 'Keep the member in the structural model', text: 'The zero result follows from equilibrium at this joint under its current loads. A load at the joint or another connected member could change the result.' },
             ],
         }, {
-            title: 'Start with sections and continue at a joint',
-            sandbox: { id: 'truss-section', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
-            problem: String.raw`Use the truss drawing in the linked activity. The downward load at $A$ is $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
+            title:'Common pin',
+            sandbox:{id:'compound-pin',anchor:'determinacy',exercise:'ideal-planar-truss',
+                task:'Separate the two parts at $H$. Which reaction can you find from the right part alone?'},
+            problem: String.raw`The left truss rests on a pin at $A$ and a roller at $B$. The right truss shares $H$ and rests on a roller at $C$. Loads of $8\,\mathrm{kN}$ and $6\,\mathrm{kN}$ act downwards at $D$ and $E$. Determine the reactions.`,
+            steps:[
+                {title:'Right part',text:'The forces transmitted by the common pin pass through $H$. Take moments about $H$ on the right part.',
+                    balances:[balance('M_H','4C_y-6(2)','C_y=3')]},
+                {title:'Whole truss',text:'Take moments about the pin at $A$. The negative reaction at $A$ acts downwards.',
+                    balances:[balance('M_A','2B_y+3(8)-8(2)-6(6)','B_y=14'),balance('F_y','A_y+14+3-8-6','A_y=-3'),balance('F_x','A_x','A_x=0'),check('M_B','3(2)+3(6)-6(4)')]},
+            ],
+        }],
+    },
+    {
+        week: 3, title: 'Method of sections',
+        methods: 'Choose a cut and a moment centre. Combine sections with joint equilibrium in K-trusses and compound trusses.',
+        examples: [jointCantilever, {
+            title: 'Method of sections',
+            sandbox: { id: 'truss-section', anchor: 'truss-sections', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
+            problem: String.raw`The lower chord has joints $A$, $G$, $F$ and $E$ from left to right at 2 m intervals. Joints $B$, $C$ and $D$ are 2 m above $G$, $F$ and $E$, respectively. Retain $A$, $B$ and $G$ to the left of a cut through $BC$, $GC$ and $GF$. The only external force on this part is a downward load at $A$ of $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
             steps: [
-                { title: 'Keep the section with the fewest unknowns', text: String.raw`Cut through $BC$, $GC$, and $GF$ and retain joints $A$, $B$, and $G$. Neither support is on this free body. Assume the three cut members are in tension. The lines of action of $GC$ and $GF$ pass through $G$.` },
+                { title: 'Keep the section with the fewest unknowns', text: String.raw`Cut through $BC$, $GC$, and $GF$ and retain joints $A$, $B$, and $G$. Neither support is on this free body. Assume the three cut members are in tension. The lines of action of $GC$ and $GF$ pass through $G$. The direction triangle of $GC$ has equal legs, so both components are $F_{GC}/\sqrt2$.` },
                 { title: 'Solve one cut force at a time', text: String.raw`Take counterclockwise moments about $G$. Use vertical equilibrium for $GC$, followed by horizontal equilibrium for $GF$. Forces are in kilonewtons and lever arms are in metres.`,
-                    equations: [String.raw`\sum M_G=0:\quad 2-2F_{BC}=0,\qquad F_{BC}=1\,\mathrm{kN}.`,
-                        String.raw`\sum F_y=0:\quad -1+F_{GC}/\sqrt2=0,\qquad F_{GC}=\sqrt2\,\mathrm{kN}.`,
-                        String.raw`\sum F_x=0:\quad F_{BC}+F_{GC}/\sqrt2+F_{GF}=0,\qquad F_{GF}=-2\,\mathrm{kN}.`] },
+                    balances: [balance('M_G','2-2F_{BC}',tension('F_{BC}=1')),
+                        balance('F_y',String.raw`-1+F_{GC}/\sqrt2`,tension(String.raw`F_{GC}=\sqrt2`)),
+                        balance('F_x',String.raw`F_{BC}+F_{GC}/\sqrt2+F_{GF}`,compression('F_{GF}=-2'))] },
                 { title: 'Use joint equilibrium for the next member', text: String.raw`Isolate joint $G$. Forces in $AG$ and $GF$ are horizontal. The upward component of the known force in $GC$ is $1\,\mathrm{kN}$. Vertical equilibrium gives $F_{BG}=-1\,\mathrm{kN}$, indicating compression. When a proposed section exposes too many unknowns, joint equilibrium can also be used before cutting to determine one of the forces.` },
+            ],
+        }, {
+            title:'K-truss',
+            sandbox:{id:'k-truss',anchor:'joint-and-section',exercise:'ideal-planar-truss',
+                task:'Keep $A,B,L$ and take moments about $L$. Then add $M$ to the retained joints. Can the same equation still isolate $BC$?'},
+            problem:String.raw`Each panel spans $9\,\mathrm m$ and the depth is $12\,\mathrm m$. Loads of $12$, $15$ and $18\,\mathrm{kN}$ act downwards at $B,C,D$. Find $F_{BC}$.`,
+            steps:[
+                {title:'Support reactions',text:'Take moments about $A$. Use metres and kilonewtons.',
+                    balances:[balance('M_A',String.raw`54G_y-12(9)-15(18)\\-18(27)`,'G_y=16'),balance('F_y','A_y+16-45','A_y=29'),balance('F_x','A_x','A_x=0')]},
+                {title:'Section equilibrium',text:'The lines of $LK$, $ML$ and $MB$ pass through $L$. Including $M$ brings $MC$ into the cut. Its line misses $L$.',
+                    balances:[balance('M_L','12F_{BC}-29(9)',tension('F_{BC}=21.75'))]},
             ],
         }],
     },

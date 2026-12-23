@@ -1,5 +1,5 @@
 /** The same equilibrium rows appear beside the free body and in the Sandbox reference. */
-type Sum = 'F_x' | 'F_y' | 'M_A' | 'M_B' | 'M_C' | 'M_D' | 'M_cut' | 'M_right';
+type Sum = 'F_x' | 'F_y' | 'M_A' | 'M_B' | 'M_C' | 'M_D' | 'M_E' | 'M_F' | 'M_G' | 'M_H' | 'M_K' | 'M_L' | 'M_O' | 'M_U' | 'M_cut' | 'M_right';
 export interface Balance {
     sum: Sum;
     terms: string;

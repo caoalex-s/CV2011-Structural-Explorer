@@ -1,0 +1,44 @@
+---
+import CourseProse from './CourseProse.astro';
+import Math from './Math.astro';
+import TrussView from './TrussView.astro';
+
+const panels = [
+  { id:'braced', title:'One diagonal', count:5, alt:'Diagonal AC. Pin at A and roller on level ground at B.',
+    answer:'Two triangles hold the shape. The pin fixes $A$ and the vertical reaction at $B$ has a moment arm about $A$. The truss is stable and statically determinate.' },
+  { id:'open', title:'No diagonal', count:4, alt:'Four sides with no diagonal. The supports are unchanged.', motion:'sway',
+    moved:'The top two joints move together to the right as the vertical members rotate.',
+    answer:'The supports restrain the base. The two sides can rotate together without changing any bar length. The panel is internally unstable.' },
+  { id:'wall', title:'Roller at a wall', count:5, alt:'Diagonal AC restored. The roller at B now bears on a vertical wall.', motion:'rotation',
+    moved:'First-order motion about A. B moves vertically, C upwards and left, and D to the left.',
+    answer:'Both triangles remain rigid. The horizontal reaction at $B$ passes through $A$, so none of the reactions can resist a moment about $A$. The truss is externally unstable. The dashed outline shows the initial displacement, exaggerated for clarity.' },
+  { id:'cross', title:'Two diagonals', count:6, alt:'Two independent diagonals cross without a joint. The roller is on level ground.',
+    answer:'The diagonals cross without a joint. Either diagonal alone would hold the shape. With both present, the stable truss is statically indeterminate to the first degree.' },
+];
+---
+<div data-study class="panels">
+  <nav class="case-picker" hidden aria-label="Panel arrangement">
+    {panels.map(panel => <a href={'#panel-'+panel.id}>{panel.title}</a>)}
+  </nav>
+  {panels.map(panel => (
+    <div class="case-content" id={'panel-'+panel.id}>
+      <TrussView name={panel.id} alt={panel.alt} caption={panel.title} small />
+      <p>Can any joint move without changing a member length? Sketch the movement or identify the restraint that prevents it.</p>
+      <details class="derivation" data-motion-view={panel.motion}>
+        <summary>Check the restraints</summary>
+        {panel.motion && <TrussView name={panel.motion} alt={panel.moved!} caption={panel.id === 'wall' ? 'Initial rotation about $A$' : 'Change of shape'} small />}
+        <p><CourseProse text={panel.answer} /></p>
+        <Math display tex={'m+r-2j='+panel.count+'+3-2(4)='+(panel.count-5)+'.'} />
+      </details>
+    </div>
+  ))}
+</div>
+<style>
+  .panels { scroll-margin-top:6rem; }
+  .panels:focus { outline:none; }
+  @container chapter (max-width:32rem) {
+    .case-picker:not([hidden]) { display:grid; grid-template-columns:repeat(2,1fr); gap:0 1rem; text-align:center; }
+    .case-picker a { font-size:.9rem; }
+  }
+  .panels :global(.truss-view img) { max-height:15rem; }
+</style>

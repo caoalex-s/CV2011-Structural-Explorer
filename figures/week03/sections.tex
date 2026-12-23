@@ -1,0 +1,153 @@
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[handout]{cv2011figures}
+\pagestyle{empty}
+% Ship each picture at its natural size, including a small white margin.
+\newsavebox{\viewbox}
+\newenvironment{trussview}
+  {\begin{lrbox}{\viewbox}\begin{tikzpicture}[x=1cm,y=1cm]}
+  {\end{tikzpicture}\end{lrbox}%
+   \dimen0=\dimexpr\wd\viewbox+12pt\relax
+   \dimen2=\dimexpr\ht\viewbox+\dp\viewbox+12pt\relax
+   \shipout\vbox{\offinterlineskip
+     \special{papersize=\the\dimen0,\the\dimen2}%
+     \kern\dimexpr6pt-1in\relax
+     \hbox{\kern\dimexpr6pt-1in\relax\usebox{\viewbox}}}}
+
+
+
+% Each view is a separate page. Export in order with pdftocairo -svg.
+\newcommand{\bars}[1]{\foreach \p/\q in {#1}{\beam{2}{\p}{\q}}}
+\newcommand{\joints}[1]{\foreach \p in {#1}{\SAHinge{\p}}}
+\newcommand{\labels}[1]{\foreach \p/\pos in {#1}{\SAPointLabel[\pos]{\p}{$\p$}}}
+
+\newcommand{\roofpoints}{%
+  \point{A}{0}{0}\point{B}{3}{0}\point{C}{6}{0}\point{D}{9}{0}\point{E}{12}{0}
+  \point{U}{3}{4}\point{V}{6}{4}\point{W}{9}{4}}
+\newcommand{\roof}{%
+  \roofpoints\bars{A/B,B/C,C/D,D/E,A/U,U/V,V/W,W/E,B/U,U/C,C/V,C/W,D/W}
+  \support{1}{A}\support{2}{E}\joints{A,B,C,D,E,U,V,W}
+  \labels{A/left,B/below,C/below,D/below,E/right,U/above left,V/above left,W/above left}
+  \SAHorizontalDimension{A}{B}{-1.45}{$3\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.45}{$3\,\mathrm m$}
+  \SAHorizontalDimension{C}{D}{-1.45}{$3\,\mathrm m$}
+  \SAHorizontalDimension{D}{E}{-1.45}{$3\,\mathrm m$}
+  \SAVerticalDimension{E}{W}{13}{$4\,\mathrm m$}}
+\newcommand{\roofcut}[2][A_y]{%
+  \roofpoints\bars{A/B,A/U,B/U}\joints{A,B,U}\labels{A/left,B/below}\SAPointLabel[above left=1mm]{U}{$U$}
+  \draw[cvreact] (0,-1.30)--(0,-.1) node[midway,left,cvlabel] {$#1$};
+  \draw[cvinternalforce] (3.08,4)--(5.4,4) node[right,cvlabel] {$F_{UV}$};
+  \coordinate (mark) at (3.42,3.44);
+  \SADirectionTriangle{mark}{.81}{-1.08}{$3$}{$4$}
+  \draw[cvinternalforce] (3.06,3.92)--(4.5,2) node[right,cvlabel] {$F_{UC}$};
+  \draw[cvinternalforce] (3.08,0)--(5.4,0) node[midway,above,cvlabel] {$F_{BC}$};
+  \draw[dashed] (4.5,2)--(6,0) (5.4,0)--(6,0);
+  \labels{C/below}
+  \SAHorizontalDimension{A}{B}{-1.8}{$3\,\mathrm m$}
+  \SAHorizontalDimension{B}{C}{-1.8}{$3\,\mathrm m$}
+  \SAVerticalDimension{A}{U}{-1.45}{$4\,\mathrm m$}
+  #2}
+\newcommand{\panel}{%
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{4}{3}\point{D}{0}{3}
+  \bars{A/B,B/C,C/D,D/A,A/C}\joints{A,B,C,D}
+  \labels{A/above left,B/right,C/above left,D/above}
+  \SAHorizontalDimension{A}{B}{-1.8}{$4\,\mathrm m$}
+  \SAVerticalDimension{A}{D}{-2.05}{$3\,\mathrm m$}}
+\newcommand{\sideforce}{\draw[cvarrow] (4.09,3)--(5.4,3) node[right,cvlabel] {$4\,\mathrm{kN}$};}
+\errorcontextlines=40
+\begin{document}
+% view: roof-centre
+\begin{trussview}\roof\SAPointLoadDown{V}{$12\,\mathrm{kN}$}\end{trussview}
+% view: roof-cut
+\begin{trussview}\roofcut{}\end{trussview}
+% view: roof-pair
+\begin{trussview}\roof\SAPointLoadDown{U}{$6\,\mathrm{kN}$}\draw[cvarrow] (9,6.42)--(9,4.08) node[pos=0,above,cvlabel] {$12\,\mathrm{kN}$};\end{trussview}
+% view: roof-pair-cut
+\begin{trussview}\roofcut{\SAPointLoadDown{U}{$6\,\mathrm{kN}$}}\end{trussview}
+% view: panel-down
+\begin{trussview}\panel\support{1}{A}\support{2}{B}\SAPointLoadDown{C}{$4\,\mathrm{kN}$}\end{trussview}
+% view: panel-side
+\begin{trussview}\panel\support{1}{A}\support{2}{B}\sideforce\end{trussview}
+% view: panel-body
+\begin{trussview}\panel\sideforce\draw[cvreact] (0,-1.28)--(0,-.1) node[midway,left,cvlabel] {$A_y$};
+  \draw[cvreact] (-1.34,0)--(-.10,0) node[pos=.24,above,cvlabel] {$A_x$};
+  \draw[cvreact] (4,-1.28)--(4,-.1) node[midway,right,cvlabel] {$B_y$};
+  \coordinate (mark) at (1.2,.9);
+  \SADirectionTriangle{mark}{1.2}{.9}{$4$}{$3$}\end{trussview}
+% view: warren
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{8}{0}\point{D}{12}{0}
+  \point{E}{2}{3}\point{F}{6}{3}\point{G}{10}{3}
+  \bars{A/B,B/C,C/D,A/E,E/B,B/F,F/C,C/G,G/D,E/F,F/G}
+  \support{1}{A}\support{2}{D}\joints{A,B,C,D,E,F,G}
+  \labels{A/left,B/below,C/below,D/right,E/above left,F/above,G/above left}
+  \draw[cvarrow] (2,5.48)--(2,3.08) node[pos=0,above,cvlabel] {$18\,\mathrm{kN}$};
+  \draw[cvarrow] (10,3.88)--(10,3.08) node[pos=0,above,cvlabel] {$6\,\mathrm{kN}$};
+  \SAHorizontalDimension{A}{E}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{E}{B}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{F}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{F}{C}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{C}{G}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{G}{D}{-1.5}{$2\,\mathrm m$}
+  \SAVerticalDimension{D}{G}{13}{$3\,\mathrm m$}
+\end{trussview}
+% view: warren-cut
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{4}{0}\point{E}{2}{3}\point{F}{6}{3}
+  \bars{A/E,E/B,A/B}\joints{A,B,E}\labels{A/left,E/above left,B/below,F/above}
+  \SAPointLoadDown{E}{$18\,\mathrm{kN}$}\draw[cvreact] (0,-1.28)--(0,-.1) node[midway,left,cvlabel] {$A_y$};
+  \draw[cvinternalforce] (4.09,0)--(6,0) node[right,cvlabel] {$F_{BC}$};
+  \coordinate (mark) at (4.5,.75);
+  \SADirectionTriangle{mark}{.72}{1.08}{$2$}{$3$}
+  \draw[cvinternalforce] (4.06,.09)--(5.34,2.01) node[right,cvlabel] {$F_{BF}$};
+  \draw[cvinternalforce] (2.09,3)--(4.5,3) node[midway,above,cvlabel] {$F_{EF}$};
+  \draw[dashed] (4.5,3)--(F)--(5.34,2.01);
+  \SAHorizontalDimension{A}{E}{-1.8}{$2\,\mathrm m$}
+  \SAHorizontalDimension{E}{B}{-1.8}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{F}{-1.8}{$2\,\mathrm m$}
+  \SAVerticalDimension{A}{E}{-1.45}{$3\,\mathrm m$}
+\end{trussview}
+
+% view: roof-supports
+\begin{trussview}
+  \roof
+  \foreach \p in {A,U,V,W,E}{\SAPointLoadDown{\p}{$4\,\mathrm{kN}$}}
+\end{trussview}
+% view: roof-supports-cut
+\begin{trussview}
+  \roofcut[6\,\mathrm{kN}]{\draw[cvarrow] (3,4.88)--(3,4.08) node[pos=0,above,cvlabel] {$4\,\mathrm{kN}$};}
+\end{trussview}
+% view: warren-range
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{4}{0}\point{C}{8}{0}\point{D}{12}{0}
+  \point{E}{2}{3}\point{F}{6}{3}\point{G}{10}{3}
+  \bars{A/B,B/C,C/D,A/E,E/B,B/F,F/C,C/G,G/D,E/F,F/G}
+  \support{1}{A}\support{2}{D}\joints{A,B,C,D,E,F,G}
+  \labels{A/left,B/below,C/below,D/right,E/above left,F/above,G/above left}
+  \SAPointLoadDown{E}{$P$}\SAPointLoadDown{G}{$12\,\mathrm{kN}$}
+  \SAHorizontalDimension{A}{E}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{E}{B}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{F}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{F}{C}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{C}{G}{-1.5}{$2\,\mathrm m$}
+  \SAHorizontalDimension{G}{D}{-1.5}{$2\,\mathrm m$}
+  \SAVerticalDimension{D}{G}{13}{$3\,\mathrm m$}
+\end{trussview}
+% view: warren-variable-cut
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{4}{0}\point{E}{2}{3}\point{F}{6}{3}
+  \bars{A/E,E/B,A/B}\joints{A,B,E}\labels{A/left,E/above left,B/below,F/above}
+  \SAPointLoadDown{E}{$P$}\draw[cvreact] (0,-1.28)--(0,-.1) node[midway,left,cvlabel] {$A_y$};
+  \draw[cvinternalforce] (4.09,0)--(6,0) node[right,cvlabel] {$F_{BC}$};
+  \coordinate (mark) at (4.5,.75);
+  \SADirectionTriangle{mark}{.72}{1.08}{$2$}{$3$}
+  \draw[cvinternalforce] (4.06,.09)--(5.34,2.01) node[right,cvlabel] {$F_{BF}$};
+  \draw[cvinternalforce] (2.09,3)--(4.5,3) node[midway,above,cvlabel] {$F_{EF}$};
+  \draw[dashed] (4.5,3)--(F)--(5.34,2.01);
+  \SAHorizontalDimension{A}{E}{-1.8}{$2\,\mathrm m$}
+  \SAHorizontalDimension{E}{B}{-1.8}{$2\,\mathrm m$}
+  \SAHorizontalDimension{B}{F}{-1.8}{$2\,\mathrm m$}
+  \SAVerticalDimension{A}{E}{-1.45}{$3\,\mathrm m$}
+\end{trussview}
+
+\end{document}

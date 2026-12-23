@@ -1,0 +1,23 @@
+---
+import BookReading from './BookReading.astro';
+const subjects = {
+  'truss-sections':'Equilibrium of a section',
+  'section-practice':'Choice of the retained part',
+  'moment-centres':'Moments about an intersection',
+  'inclined-members':'Components and perpendicular distances',
+  'joint-and-section':'Sections combined with joint equilibrium',
+  'compound-trusses':'Connections between simple trusses',
+  applications:'Selection of joints and sections',
+  'section-questions':'Member forces by sections',
+};
+interface Props { topic: keyof typeof subjects; }
+const { topic } = Astro.props;
+const compound = topic === 'compound-trusses';
+const support = topic === 'truss-sections' ? ['Axial tension and compression', '§1.2, p. 3']
+  : topic === 'inclined-members' ? ['Support reactions', '§4.2, pp. 264–267']
+  : topic === 'section-questions' ? ['Allowable member forces', '§1.7, p. 39'] : [];
+---
+<BookReading topic={topic} main={subjects[topic]}
+  eighth={compound ? '§3.6, p. 110' : '§3.5, p. 104'}
+  ninth={compound ? '§3.6, p. 108' : '§3.5, p. 102'}
+  supporting={support[0]} gere={support[1]} />

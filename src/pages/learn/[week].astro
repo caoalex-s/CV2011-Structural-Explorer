@@ -5,7 +5,7 @@ import Math from '../../components/Math.astro';
 import { curriculum } from '../../../web/curriculum';
 import { sandboxExamplePath } from '../../../web/sandbox-course';
 
-export const getStaticPaths = (() => curriculum.filter(unit => unit.week !== 1 && unit.week !== 4).map(unit => ({
+export const getStaticPaths = (() => curriculum.filter(unit => unit.week > 4).map(unit => ({
   params: { week: 'week-' + unit.week },
   props: { unit },
 }))) satisfies GetStaticPaths;

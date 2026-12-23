@@ -1,0 +1,166 @@
+---
+import { tension, compression } from '../../web/truss-notation';
+import PracticeQuestions from './PracticeQuestions.astro';
+import TrussProblems from './TrussProblems.astro';
+import { balance, check } from '../../web/beam-equilibrium';
+
+const raw = String.raw;
+const body = (name:string, description:string, caption:string) => ({
+  source:'week02/'+name+'.svg',description,caption,
+});
+const questions = [
+  {
+    topic:'Joint selection',method:'truss-sections',link:'Cantilever truss',
+    structure:'week02/cantilever.svg',description:'The free end A carries a downward force of 1 kN.',
+    prompt:'Which joint can you solve first without the reactions? Determine the forces at that joint.',
+    hint:'Find the joint with two non-collinear bars and a known load.',
+    check:'The horizontal bar is in compression.',
+    solution:[{title:'Free end',text:raw`Only $AB$ supplies an upward component at $A$. Each component of its tensile force is $1\,\mathrm{kN}$.`,
+      freeBody:body('joint-a','AB points up and right. AG points right. The load acts downwards.','Joint $A$'),
+      balances:[balance('F_y',raw`F_{AB}/\sqrt2-1`,tension(raw`F_{AB}=\sqrt2`)),balance('F_x','F_{AG}+1',compression('F_{AG}=-1'))]}],
+  },
+  {
+    topic:'Adjacent joints',method:'truss-sections',link:'Cantilever truss',
+    structure:'week02/cantilever.svg',description:'AB rises from A towards B at 45 degrees.',
+    prompt:raw`Given $F_{AB}=\sqrt2\,\mathrm{kN}$ in tension, determine $F_{BC}$ and $F_{BG}$.`,
+    hint:'At $B$ the member pulls towards $A$.',
+    check:'One member is in compression and the other in tension.',
+    solution:[{title:'Joint B',text:'The components of the force from $AB$ are both negative. The vertical bar pushes upwards and the horizontal bar pulls to the right.',
+      freeBody:body('joint-b','AB points down and left, BG down and BC right.','Joint $B$'),
+      balances:[balance('F_x','F_{BC}-1',tension('F_{BC}=1')),balance('F_y','-1-F_{BG}',compression('F_{BG}=-1'))]}],
+  },
+  {
+    topic:'Retained part',method:'section-practice',link:'Choice of section',
+    structure:'week02/cantilever.svg',description:'The applied force acts at the free end.',
+    prompt:'Determine $BC$ without finding any reaction. State the retained joints and moment centre.',
+    hint:'Which side of the section contains no supports?',
+    check:'The load and the tensile force in the upper chord produce opposite moments.',
+    solution:[{title:'Left part',text:'Keep $A$, $B$ and $G$. The lines of $GC$ and $GF$ meet at $G$.',
+      freeBody:{source:'course/section-g.svg',description:'The retained part to the left of the cut.',caption:'Moments about $G$'},
+      balances:[balance('M_G','1(2)-2F_{BC}',tension('F_{BC}=1'))]}],
+  },
+  {
+    topic:'Moment equation',method:'moment-centres',link:'Moment centres',
+    structure:'week02/cantilever.svg',description:'A cantilever with square panels and a load of 1 kN at A.',
+    prompt:'For the section through $BC$, $GC$ and $GF$, can moments about $B$ give $GF$ directly?',
+    hint:'Extend each cut force through its member.',
+    check:'Two unknowns have non-zero lever arms.',
+    solution:[{title:'Moments about B',text:'Only $BC$ passes through $B$. Use $C$ instead to eliminate both $BC$ and $GC$.',
+      freeBody:{source:'course/section-b.svg',description:'The lines of GC and GF both miss B.',caption:'Moment centre $B$'},
+      balances:[balance('M_B',raw`2+2F_{GC}/\sqrt2+2F_{GF}`),balance('M_C','4+2F_{GF}',compression('F_{GF}=-2'))]}],
+  },
+  {
+    topic:'Lower chord',method:'inclined-members',link:'Inclined members',
+    structure:'week03/method-sections-example-7-2-full.svg',description:'The cut crosses GF, GD and CD. E supplies 7 kN upwards.',
+    prompt:'Find $CD$ directly by taking moments about the intersection of the other two cut forces.',
+    hint:'Extend both inclined forces back through the cut.',
+    check:'The lever arm of the horizontal force equals the height of the ridge.',
+    solution:[{title:'Moments about G',text:raw`The two inclined forces meet at $G$. The tensile force in $CD$ points left on the right part. Its moment arm is $4.5\,\mathrm m$.`,
+      freeBody:{source:'week03/method-sections-signed-incline.svg',description:'Extend both inclined force lines up and left to G.',caption:'Right part'},
+      balances:[balance('M_G','7(6)-2(3)-4.5F_{CD}',tension('F_{CD}=8'))]}],
+  },
+  {
+    topic:'Four cut members',method:'joint-and-section',link:'K-trusses',
+    structure:'week03/method-sections-k-truss-full-cut-b.svg',description:'The curved cut leaves A, B and L together.',
+    prompt:'Which force does horizontal equilibrium give once $BC$ is known? Determine its sign.',
+    hint:'The two vertical cut forces have no horizontal component.',
+    check:'The two chord forces act in opposite directions on the left part.',
+    solution:[{title:'Upper chord',text:'First take moments about $L$. The top chord carries compression.',
+      freeBody:{source:'week03/method-sections-k-truss-left-fbd-cut-b.svg',description:'The force in BC acts six metres below L.',caption:'Left part'},
+      balances:[balance('M_L','6F_{BC}-14.5(4.5)',tension('F_{BC}=10.875')),balance('F_x','F_{LK}+10.875',compression('F_{LK}=-10.875'))]}],
+  },
+  {
+    topic:'Common joint',method:'compound-trusses',link:'Compound trusses',
+    structure:'week03/method-sections-compound-example-7-4-full-section.svg',description:'Two symmetric halves share C, which carries 2 kN downwards.',
+    prompt:'The small triangles are equilateral. Use symmetry and equilibrium at $C$ alone to determine $JC$.',
+    hint:'Which pair of forces can supply upward components?',
+    check:'Each inclined member supplies half the vertical load.',
+    solution:[{title:'Joint C',text:'The horizontal members have no vertical component. The inclined members carry equal tensile forces.',
+      freeBody:{source:'week03/method-sections-compound-joint-c.svg',description:'Two inclined members pull equally upwards. The vertical leg is the square root of three times the horizontal leg.',caption:'Joint $C$'},
+      balances:[balance('F_y',raw`2(\sqrt3/2)F_{JC}-2`,tension(raw`F_{JC}=2/\sqrt3`))]}],
+  },
+  {
+    topic:'Change of loading',method:'applications',link:'Applications',
+    structure:'week03/roof-pair.svg',description:'Loads at U and W on the roof truss.',
+    prompt:raw`Reduce the load at $W$ to $6\,\mathrm{kN}$. Determine the force in $UC$.`,
+    hint:'Use symmetry. Then keep $A$, $B$ and $U$.',
+    check:'The applied force on the retained part equals the reaction in magnitude.',
+    solution:[{title:'Left part',text:'The diagonal has no vertical force to balance. Both of its components vanish.',
+      freeBody:{source:'week03/roof-pair-cut.svg',description:'An upward reaction at A and a downward load at U.',caption:'Left part'},
+      balances:[balance('M_A','12E_y-6(3)-6(9)','E_y=6'),balance('F_y','A_y+6-12','A_y=6'),balance('F_y',raw`6-6-\tfrac45 F_{UC}`,'F_{UC}=0')]}],
+  },
+];
+const problems = [
+  {
+    id:'independent-cantilever',title:'Two loads',figure:'cantilever-two',alt:'Three square panels extend to the left from the wall. The loads are 2 kN at A and 1 kN at G.',
+    prompt:'Determine the forces in $BC$, $BG$, $GC$ and $GF$ by the method of joints. Check $GF$ by a section. Which of these forces would change if the load at $G$ were removed?',
+    hint:'Work from the free end. Which joints can you finish before the load at $G$ enters an equation?',
+    check:raw`The vertical component of the force in $GC$ at $G$ is $3\,\mathrm{kN}$ upwards.`,
+    steps:[
+      {title:'Joint A',text:raw`Use $P_A=2\,\mathrm{kN}$. The diagonal pulls upwards and the horizontal member pushes to the left.`,
+        freeBody:body('joint-a','Two bars and the downward load at A.','Joint $A$'),
+        balances:[balance('F_y',raw`F_{AB}/\sqrt2-2`,tension(raw`F_{AB}=2\sqrt2`)),balance('F_x','F_{AG}+2',compression('F_{AG}=-2'))]},
+      {title:'Joint B',text:'Both components of the known force point towards $A$. Member $BC$ carries tension and $BG$ carries compression.',
+        freeBody:body('joint-b','Three bars at the unloaded upper joint B.','Joint $B$'),
+        balances:[balance('F_x','F_{BC}-2',tension('F_{BC}=2')),balance('F_y','-2-F_{BG}',compression('F_{BG}=-2'))]},
+      {title:'Joint G',text:'At $G$ the two compressed bars push to the right and downwards. The load adds to the downward force.',
+        freeBody:body('joint-g-loaded','Four bars meet at G with 1 kN downwards.','Joint $G$'),
+        balances:[balance('F_y',raw`F_{GC}/\sqrt2-2-1`,tension(raw`F_{GC}=3\sqrt2`)),balance('F_x','F_{GF}+2+3',compression('F_{GF}=-5'))]},
+      {title:'Section through the second panel',text:'Take moments about $C$ on the left part. Both applied loads contribute.',
+        balances:[balance('M_C','2(4)+1(2)+2F_{GF}',compression('F_{GF}=-5'))]},
+      {title:'Removal of the load',text:raw`The equations at $A$ and $B$ are unchanged. At $G$, $F_{GC}$ falls to $2\sqrt2\,\mathrm{kN}$ in tension and $GF$ carries $4\,\mathrm{kN}$ in compression.`,
+        balances:[check('F_y','2-2'),check('F_x','-4+2+2')]},
+    ],
+  },
+  {
+    id:'independent-roof',title:'Unequal loads',folder:'week03',figure:'roof-pair',alt:'The left load is 6 kN at U and the right load is 12 kN at W.',
+    prompt:'Determine the forces in $UV$, $UC$ and $BC$. If the loads exchange positions, which member changes between tension and compression?',
+    hint:'Keep the part with $A$, $B$ and $U$. Compare the reaction at $A$ with the applied load at $U$.',
+    check:'The reaction at the right support exceeds the reaction at the left support.',
+    steps:[
+      {title:'Support reactions',text:'The two applied loads have different lever arms.',
+        balances:[balance('M_A','12E_y-6(3)-12(9)','E_y=10.5'),balance('F_y','A_y+10.5-18','A_y=7.5'),balance('F_x','A_x','A_x=0'),check('M_E','6(9)+12(3)-7.5(12)')]},
+      {title:'Left part',text:'Only the diagonal contributes an unknown vertical component.',
+        freeBody:{source:'week03/roof-pair-cut.svg',description:'The load at U and reaction at A act on the left part.',caption:'Retained part $ABU$'},
+        balances:[balance('F_y',raw`7.5-6-\tfrac45 F_{UC}`,tension('F_{UC}=1.875')),balance('M_C','-7.5(6)+6(3)-4F_{UV}',compression('F_{UV}=-6.75')),
+          balance('M_U','-7.5(3)+4F_{BC}',tension('F_{BC}=5.625')),check('F_x','-6.75+1.125+5.625')]},
+      {title:'Interchanged loads',text:'By reflection the two reactions exchange values. The diagonal now carries compression. The upper chord remains in compression and the lower chord in tension.',
+        balances:[balance('F_y',raw`10.5-12-\tfrac45 F_{UC}`,compression('F_{UC}=-1.875')),balance('M_C','-10.5(6)+12(3)-4F_{UV}',compression('F_{UV}=-6.75')),balance('M_U','-10.5(3)+4F_{BC}',tension('F_{BC}=7.875'))]},
+    ],
+  },
+  {
+    id:'independent-warren',title:'Warren truss',folder:'week03',figure:'warren',alt:'Three lower panels span four metres each. The top joints E, F and G lie three metres above the panel midpoints.',
+    prompt:'Determine the forces in $BF$ and $BC$. Draw one section, identify the forces eliminated by each equation and check your results. What happens to $BF$ if the two loads become equal?',
+    hint:'Keep the reaction and the nearer applied load on the same free body. Which cut force has a vertical component?',
+    check:'The left reaction is smaller than the load at $E$. The diagonal must pull upwards on the left part.',
+    steps:[
+      {title:'Support reactions',text:'Measure the lever arms from the pin. Check both reactions about the roller.',
+        balances:[balance('M_A','12D_y-18(2)-6(10)','D_y=8'),balance('F_y','A_y+8-24','A_y=16'),balance('F_x','A_x','A_x=0'),check('M_D','18(10)+6(2)-16(12)')]},
+      {title:'Left part',text:raw`Cut $EF$, $BF$ and $BC$. The direction triangle gives $(F_{BF,x},F_{BF,y})=(2,3)F_{BF}/\sqrt{13}$. The horizontal chord forces have no vertical components. Take moments about $F$ to eliminate both the diagonal and the upper chord.`,
+        freeBody:{source:'week03/warren-cut.svg',description:'The two upper lines of action intersect at F beyond the cut.',caption:'Retained part $AEB$'},
+        balances:[balance('F_y',raw`16-18+\tfrac3{\sqrt{13}}F_{BF}`,tension(raw`F_{BF}=2\sqrt{13}/3`)),
+          balance('M_F','-16(6)+18(4)+3F_{BC}',tension('F_{BC}=8'))]},
+      {title:'Horizontal equilibrium',text:raw`Both required members carry tension. Take moments about $B$ for the upper chord, then check the horizontal components. Under equal loads the reaction at $A$ equals the load at $E$. The force in $BF$ then vanishes.`,
+        balances:[balance('M_B','-16(4)+18(2)-3F_{EF}',compression('F_{EF}=-28/3')),check('F_x','-28/3+4/3+8')]},
+    ],
+  },
+  {
+    id:'independent-range',title:'Load range · Extension',folder:'week03',figure:'warren-range',alt:'The downward loads are P at E and 12 kN at G.',
+    prompt:raw`For which downward loads $P\ge0$ does $BF$ remain in tension or carry zero force while the tension in $BC$ does not exceed $12\,\mathrm{kN}$? Express $P$ in kilonewtons.`,
+    hint:'Use the same cut for both limits. Which force changes sign when the loads become equal?',
+    check:'At the lower limit the diagonal carries no force. At the upper limit the lower chord reaches its tensile limit.',
+    steps:[
+      {title:'Support reactions',text:'Measure the lever arms from the roller. The reaction at the pin varies with the applied load.',
+        balances:[balance('M_D','-12A_y+10P+12(2)','A_y=5P/6+2'),balance('F_y','A_y+D_y-P-12','D_y=P/6+10'),balance('F_x','A_x','A_x=0')]},
+      {title:'Left part',text:'Keep $A$, $E$ and $B$. Resolve vertically for the diagonal and take moments about $F$ for the lower chord.',
+        freeBody:{source:'week03/warren-variable-cut.svg',description:'P acts at E. The force in BF has direction ratios two to three.',caption:'Retained part $AEB$'},
+        balances:[balance('F_y',raw`A_y-P+\tfrac3{\sqrt{13}}F_{BF}`,raw`F_{BF}=\tfrac{\sqrt{13}}{18}(P-12)`),balance('M_F','-6A_y+4P+3F_{BC}',tension('F_{BC}=(P+12)/3'))]},
+      {title:'Member limits',text:raw`At $P=12\,\mathrm{kN}$, $BF$ carries zero force and the tension in $BC$ is $8\,\mathrm{kN}$. At $P=24\,\mathrm{kN}$ the tension in $BC$ reaches its limit. Both endpoints are admissible.`,
+        equations:[raw`F_{BF}\ge0\ \Longrightarrow\ P\ge12,`,raw`(P+12)/3\le12\ \Longrightarrow\ P\le24,`,raw`12\,\mathrm{kN}\le P\le24\,\mathrm{kN}.`]},
+    ],
+  },
+];
+---
+<h3>Guided questions</h3>
+<PracticeQuestions anchor="section-questions" label="Sections" questions={questions} />
+<TrussProblems problems={problems} />
