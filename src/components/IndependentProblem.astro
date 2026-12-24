@@ -8,7 +8,7 @@ const levels = ['None', 'Hint or check', 'Worked solution', 'Still practising'];
   <h4>{items[index].title}</h4>
   <slot />
   <form class="self-check" autocomplete="off">
-    <p>How much help did you use? Count opening a free body as a hint.</p>
+    <p>How much help did you use? Count feedback or a free body as a hint.</p>
     <div class="headings" aria-hidden="true">
       <span></span>{levels.map(level => <span>{level}</span>)}
     </div>
@@ -20,10 +20,17 @@ const levels = ['None', 'Hint or check', 'Worked solution', 'Still practising'];
         ))}
       </div>
     ))}
-    <div class="reset"><span>Choices clear on reload.</span><button type="reset" data-clear>Reset self-check</button></div>
+    <div class="reset"><span>Responses clear on reload.</span><button type="reset" data-clear>Reset responses</button></div>
   </form>
   <CasePager kind="problem" items={items} index={index} />
 </article>
+<script>
+  for (const form of document.querySelectorAll('form.self-check')) {
+    form.addEventListener('reset', () => {
+      form.closest('[data-transfer]')?.querySelector<HTMLFormElement>('form[data-calculation]')?.reset();
+    });
+  }
+</script>
 <style>
   .self-check { margin:.9rem auto; padding-top:.9rem; border-top:1px solid var(--line); font:.92rem/1.35 var(--font-ui); color:var(--ink); }
   .self-check p { margin:0 0 .65rem; }

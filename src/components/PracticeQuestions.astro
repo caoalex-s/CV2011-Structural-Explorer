@@ -38,12 +38,14 @@ const items = questions.map((question, i) => ({ id: anchor + '-q' + (i + 1), tit
   {questions.map((question, i) => (
     <div class="case-content" id={anchor + '-q' + (i + 1)}>
       <h4>Question {i + 1} · {question.topic}</h4>
-      {question.figure && <WeekFourFigure name={question.figure} />}
-      {question.structure && <figure class="cut-figure">
-        <img src={import.meta.env.BASE_URL + question.structure} alt={question.description} />
-      </figure>}
-      {question.setup && <p class="practice-setup"><CourseProse text={question.setup} /></p>}
-      <p class="case-question"><CourseProse text={question.prompt} /></p>
+      <div class:list={['question-body', { 'panel-question': question.structure?.startsWith('week02/') || question.structure?.startsWith('course/') }]}>
+        {question.figure && <WeekFourFigure name={question.figure} />}
+        {question.structure && <figure class="cut-figure">
+          <img src={import.meta.env.BASE_URL + question.structure} alt={question.description} />
+        </figure>}
+        {question.setup && <p class="practice-setup"><CourseProse text={question.setup} /></p>}
+        <p class="case-question"><CourseProse text={question.prompt} /></p>
+      </div>
       <div class="study-actions">
         <details class="derivation"><summary>Hint</summary><p><CourseProse text={question.hint} /></p></details>
         {question.solution?.some(step => step.drawing || step.freeBody) && (

@@ -9,6 +9,94 @@ interface Prediction {
 }
 const raw = String.raw;
 const predictions: Record<string, Prediction> = {
+  'week01-moments': {
+    prompt: 'Move the downward force to the right. Which equilibrium condition fails when $d>0$?', correct: 2,
+    answers: [
+      [raw`$\sum F_x=0$`, 'Neither force has a horizontal component.'],
+      [raw`$\sum F_y=0$`, 'The two vertical forces cancel. Can they still turn the body?'],
+      [raw`$\sum M_O=0$`, raw`The two forces form a clockwise couple. The upward force passes through $O$, so $\sum M_O=-Fd$ even though $\sum F_y=0$.`],
+    ],
+  },
+  'week01-reaction': {
+    prompt: 'Which equation gives $B_y$ directly?', correct: 1,
+    answers: [
+      [raw`$\sum M_B=0$`, 'The reaction at $B$ has no moment about $B$. This equation gives $A_y$.'],
+      [raw`$\sum M_A=0$`, raw`Both pin reactions pass through $A$. The remaining terms give $6B_y-12(2)=0$.`],
+      [raw`$\sum F_y=0$`, 'Both vertical reactions occur in this equation. Which point lies on the lines of both pin reactions?'],
+    ],
+  },
+  'week02-direction': {
+    prompt: 'At $C$, assume tension in $AC$. Which vertical component acts on the joint?', correct: 1,
+    answers: [
+      [raw`$+\tfrac35 F_{AC}$`, 'Trace the tensile arrow from $C$ towards $A$. Does it rise or fall?'],
+      [raw`$-\tfrac35 F_{AC}$`, 'From $C$ to $A$ the member falls three units along a length of five. A negative axial force reverses this component.'],
+      [raw`$-\tfrac45 F_{AC}$`, 'The longer leg is horizontal. Use the vertical leg for this component.'],
+    ],
+  },
+  'week02-class': {
+    prompt: 'Which arrangement can you build from a triangle by adding one joint and two members at each step?', correct: 1,
+    answers: [
+      ['I', 'The last joint added would have two members. Every joint here has three.'],
+      ['II', 'Start with $FCB$. Locate $D$ from $F$ and $B$, then $A$ from $F$ and $D$.'],
+      ['III', 'The two parts share a pin. Look for the support that prevents relative rotation.'],
+    ],
+  },
+  'week02-count': {
+    prompt: 'How does $D$ change when you insert the joint and the vertical member?', correct: 1,
+    answers: [
+      ['$D$ decreases by one', 'The new joint adds two equations. Count the two lengths of the lower chord as separate members.'],
+      ['$D$ stays the same', raw`Splitting $AB$ adds one member and $DC$ adds another. The new joint adds two equations, so $\Delta D=2-2(1)=0$.`],
+      ['$D$ increases by two', 'Both new member forces enter the count. How many equilibrium equations can you write at the new pin?'],
+    ],
+  },
+  'week03-end': {
+    prompt: 'With the reactions known, how can you find $F_{WE}$ in one equation?', correct: 1,
+    answers: [
+      ['Section through $UV$, $UC$ and $BC$', 'Both ends of $WE$ remain on the same side. Its end forces cancel on that free body.'],
+      ['Equilibrium of joint $E$', raw`Only $WE$ has a vertical component at $E$. The method of joints gives $F_{WE}$ directly from $\sum F_y=0$.`],
+      ['Equilibrium of the whole truss', 'The force in $WE$ is internal. Isolate one end of the member.'],
+    ],
+  },
+  'week03-body': {
+    prompt: 'Which free body contains the force in $GF$ and no support reactions?', correct: 0,
+    answers: [
+      ['Left part', 'The cut exposes $GF$. Both supports lie on the right. Which two other members does the cut cross?'],
+      ['Right part', 'The right part includes the pin and roller. Can you avoid finding their reactions?'],
+      ['Whole truss', 'The forces at the two ends of $GF$ cancel on the whole truss. Expose one end by cutting the member.'],
+    ],
+  },
+  'week03-centre': {
+    prompt: 'Which moment centre gives the force in $GD$ directly?', correct: 2,
+    answers: [
+      ['$D$', 'The force in $GD$ passes through $D$. This choice eliminates the force you need.'],
+      ['$F$', 'Only $GF$ passes through $F$. Both $GD$ and $CD$ still have a moment.'],
+      ['$O$', 'The lines of $GF$ and $CD$ meet at $O$. Only the vertical component at $D$ contributes an unknown moment.'],
+    ],
+  },
+  'week04-face': {
+    prompt: 'Which equation gives vertical equilibrium of the right segment?', correct: 1,
+    answers: [
+      [raw`$-V-8+4=0$`, 'On the left face of the right segment, positive shear acts upwards.'],
+      [raw`$V-8+4=0$`, 'The reaction and positive shear act upwards. The applied load acts downwards.'],
+      [raw`$V+4=0$`, 'The cut lies to the left of the point force. Include this force on the right segment.'],
+    ],
+  },
+  'week04-equivalent-cut': {
+    prompt: raw`At $x=2\,\mathrm m$, which loading gives zero shear and zero moment?`, correct: 2,
+    answers: [
+      ['Both', 'The two loadings have the same resultant on the whole beam. Compare just the last metre.'],
+      ['Uniform load', 'A metre of distributed load still acts between the cut and the free end.'],
+      ['Point force', 'The point force lies to the left of the cut. The right segment carries no load.'],
+    ],
+  },
+  'week04-slope': {
+    prompt: 'Where $q>0$ acts downwards and $V>0$, how do the diagrams change from left to right?', correct: 0,
+    answers: [
+      ['$V$ falls, $M$ rises', raw`The slopes are $\mathrm dV/\mathrm dx=-q$ and $\mathrm dM/\mathrm dx=V$. The moment rises at a decreasing rate.`],
+      ['Both fall', 'The shear is decreasing but still positive. What is the sign of the area under the shear diagram?'],
+      ['Both rise', 'Each additional length of beam carries more downward load. What happens to the shear on the right face?'],
+    ],
+  },
   'week02-load': {
     prompt: 'The purlin now bears halfway along $AC$. Can we still treat $AC$ as a two-force member?', correct: 1,
     answers: [
@@ -30,6 +118,38 @@ const predictions: Record<string, Prediction> = {
       ['$A$', 'The applied force is known. The two bars have independent directions.'],
       ['$G$', 'Four unknown member forces act at $G$. Which end of the truss has fewer?'],
       ['$D$', 'Include both components of the pin reaction as well as the three member forces.'],
+    ],
+  },
+  'week03-internal': {
+    prompt: 'Keep $A$, $B$ and $G$ together. What happens to the force in $BG$?', correct: 2,
+    answers: [
+      ['It becomes zero', 'The load has not changed. Isolate $B$ and check vertical equilibrium.'],
+      ['It acts at $G$ only', 'The retained part also includes $B$. Draw the force that $BG$ exerts there.'],
+      ['The two end forces cancel', 'The forces at $B$ and $G$ are equal, opposite and collinear. Their resultant and their moment about any point are zero.'],
+    ],
+  },
+  'week03-curved': {
+    prompt: 'Which moment centre leaves $F_{BC}$ as the only unknown in the equation?', correct: 1,
+    answers: [
+      ['$B$', 'The line of $BC$ passes through $B$. Its moment would vanish.'],
+      ['$L$', 'The lines of $LK$, $ML$ and $MB$ pass through $L$. The line of $BC$ lies below it.'],
+      ['$M$', 'Both $BC$ and $LK$ have a moment about $M$.'],
+    ],
+  },
+  'week03-load': {
+    prompt: raw`Where does the $2\,\mathrm{kN}$ load at $C$ act after the cut?`, correct: 1,
+    answers: [
+      ['On the left part', 'Trace the cut through $JC$ and $BC$. Which ends of those members remain on the left?'],
+      ['On the right part', 'Joint $C$ lies on the right. You can still take moments about $C$ for the left part.'],
+      ['Half on each part', 'The cut passes through members. It leaves the loaded joint intact.'],
+    ],
+  },
+  'week03-roof': {
+    prompt: 'Keep $A$, $B$ and $U$. Once the reactions are known, which equation gives $F_{UC}$ directly?', correct: 2,
+    answers: [
+      [raw`$\sum M_C=0$`, 'The force in $UC$ has zero moment about $C$. This equation gives $F_{UV}$.'],
+      [raw`$\sum F_x=0$`, 'All three cut forces have horizontal components.'],
+      [raw`$\sum F_y=0$`, 'Both chords are horizontal. Only the vertical component of the force in $UC$ balances the reaction at $A$.'],
     ],
   },
   'week02-zero': {
@@ -97,7 +217,7 @@ const predictions: Record<string, Prediction> = {
     ],
   },
   'week04-three-loads': {
-    prompt: 'Largest contribution to the magnitude of the wall moment', correct: 0,
+    prompt: 'Which load contributes most to the magnitude of the wall moment?', correct: 0,
     answers: [
       ['Uniform load', raw`The moment magnitudes are $18(1.5)=27$, $4(3)=12$ and $9(1)=9\,\mathrm{kN\,m}$ for the uniform, tip and triangular loads respectively.`],
       ['Tip force', 'Compare the product of force and lever arm for each load.'],
@@ -215,7 +335,7 @@ const { prompt, answers, correct } = predictions[topic];
   .prediction { margin-block:1rem; padding-left:1rem; border-left:3px solid var(--accent); }
   .prediction p { margin-block:.55rem; }
   .choices { display:flex; flex-wrap:wrap; gap:.45rem; }
-  .choices button { background:var(--surface); border:1px solid var(--line); border-radius:.25rem; font:600 .93rem var(--font-ui); color:var(--accent); padding:.48rem .8rem; }
+  .choices button { min-height:2.65rem; background:var(--surface); border:1px solid var(--line); border-radius:.25rem; font:600 .93rem var(--font-ui); color:var(--accent); padding:.48rem .8rem; }
   .choices button:hover { border-color:var(--accent); }
   .choices button[aria-pressed=true] { color:var(--surface); background:var(--accent); }
   @media print { .prediction { display:none; } }
@@ -225,9 +345,14 @@ const { prompt, answers, correct } = predictions[topic];
     block.hidden = false;
     const buttons = block.querySelectorAll('button');
     const feedback = block.querySelectorAll<HTMLElement>('[aria-live] p');
-    buttons.forEach((button, index) => button.onclick = () => {
+    function showChoice(index: number) {
       buttons.forEach((choice, i) => choice.setAttribute('aria-pressed', String(i === index)));
       feedback.forEach((message, i) => message.hidden = i !== index);
+    }
+    // Restore feedback without reopening a derivation the student closed.
+    block.addEventListener('restore-choice', event => showChoice((event as CustomEvent<number>).detail));
+    buttons.forEach((button, index) => button.onclick = () => {
+      showChoice(index);
       // Students can also open the explanation directly or work on paper.
       const answer = block.nextElementSibling;
       if (index === Number(block.dataset.correct) && answer instanceof HTMLDetailsElement && answer.hasAttribute('data-answer')) {

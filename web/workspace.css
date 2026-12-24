@@ -1417,6 +1417,15 @@ button:hover,.tools button:not(.active):hover { background:var(--paper-deep); bo
 .sandbox-course-method > .sandbox-course-picker {
     display:grid; grid-template-columns:minmax(0,22rem) max-content; gap:.75rem; align-items:end;
 }
+#sandbox-worked-methods [data-portion][hidden] { display:none; }
+@media (min-width: 761px) {
+    #sandbox-worked-methods > form:has([data-portion]:not([hidden])) {
+        grid-template-columns:minmax(0,22rem) minmax(0,13rem) max-content;
+    }
+}
+@media (max-width: 760px) {
+    #sandbox-worked-methods > form { grid-template-columns:minmax(0,1fr); }
+}
 .sandbox-course-method > .sandbox-course-picker > .sandbox-course-picker:not([hidden]) {
     grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
     margin:0; padding:.7rem 0; border-block:1px solid var(--line);

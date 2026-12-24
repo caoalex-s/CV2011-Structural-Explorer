@@ -17,7 +17,7 @@ const support = (x: number, kind: string) =>
 
 export type DiagramScale = 'constant' | 'automatic';
 
-export function beamDrawing(inputs: BeamInputs, section = 0.5, compression = false, supports: SupportCase = 'pin-roller', diagrams: boolean | 'reactions' = true, scale: DiagramScale = 'constant'): string {
+export function beamDrawing(inputs: BeamInputs, section = 0.5, compression = true, supports: SupportCase = 'pin-roller', diagrams: boolean | 'reactions' = true, scale: DiagramScale = 'constant'): string {
     const values = beamValues(inputs, section);
     const model = lessonBeam(inputs, supports);
     const leftX = 100, rightX = 660, loadX = leftX + 560 * inputs.position, cutX = leftX + 560 * section;

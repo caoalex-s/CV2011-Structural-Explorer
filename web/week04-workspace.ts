@@ -7,7 +7,8 @@ import { math } from './math.js';
 import { diagram } from './week04-figures.js';
 import { solution } from './week04-solution.js';
 import { checkedSection, crossed, invalidateSection, members, type Query } from './week04-section.js';
-import { mountSandboxCourse } from './sandbox-course.js';
+import { sectionSteps, type MomentCentre } from './truss-section-steps.js';
+import { mountSandboxCourse, referenceSolution, sandboxExample } from './sandbox-course.js';
 showTrussNavigation('week04-truss-sections');
 document.body.classList.add('truss-workspace', 'section-workspace');
 const fixture: Drawing = await (await fetch('./week04-section-truss.json')).json();
@@ -24,6 +25,21 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 const courseGuide = mountSandboxCourse(fixture);
 const field = (id: string) => el<HTMLInputElement | HTMLSelectElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
+const original = sandboxExample(location.search)?.example;
+const reference = courseGuide.host.querySelector<HTMLDetailsElement>('.sandbox-course-reference');
+const requestedCentre = new URLSearchParams(location.search).get('centre');
+if (requestedCentre === 'B' || requestedCentre === 'C' || requestedCentre === 'G')
+    field('section-centre').value = requestedCentre;
+
+// Other centres are available in the editable model. The original example
+// only demonstrates the three choices in the lesson.
+let referenceCentre: MomentCentre = 'G';
+function updateReference(centre: string) {
+    const choice = centre === 'B' || centre === 'C' ? centre : 'G';
+    if (!reference || !original || choice === referenceCentre) return;
+    referenceCentre = choice;
+    reference.querySelector('ol')!.innerHTML = referenceSolution({ ...original, steps: sectionSteps(choice) });
+}
 const prediction = () => Object.fromEntries(members.map(m => [m, field('predict-' + m).value]));
 const query = (): Query => ({ cut: Number(field('section-cut').value), side: field('section-side').value as Query['side'], centre: field('section-centre').value });
 const clock = () => performance.timeOrigin + performance.now();
@@ -55,6 +71,7 @@ function refresh() {
         'Find the axial forces in ' + math('BC, GC') + ' and ' + math('GF') + '. ' + load;
     courseGuide.update(drawing);
     const q = query(), crossings = crossed(drawing, q.cut);
+    updateReference(q.centre);
     el('section-figure').innerHTML = valid ? diagram(drawing, q) : '';
     const target = valid && crossings.join(',') === members.join(',');
     el('section-selection').textContent = valid ? 'The cut passes through ' + crossings.join(', ') + '.' + (target ? '' : ' Select the cut through BC, GC and GF.') : 'Enter an integer load from −1000 to 1000 kN.';
@@ -76,11 +93,10 @@ for (const m of members)
 // member states requested in the prediction.
 const history = () => session.sectionEvents().filter(a =>
     JSON.stringify(a.model) === JSON.stringify(drawing) && a.section === query().cut);
-const reference = courseGuide.host.querySelector<HTMLDetailsElement>('.sandbox-course-reference');
 if (reference) reference.ontoggle = () => {
     if (!reference.open) return;
     const context = { model: fixture, section: 3, side: 'left', step: 'week04_sections', hintUsed: false, solutionRevealed: true };
-    const answer = JSON.stringify({ centre: 'G', source: 'Original worked solution' });
+    const answer = JSON.stringify({ centre: referenceCentre, source: 'Original worked solution' });
     pending = session.record(context, 'reveal', answer, 'kN', pending);
 };
 function log(event: string, assisted: boolean, elapsedMs: number) {

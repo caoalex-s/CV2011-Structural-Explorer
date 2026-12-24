@@ -23,7 +23,7 @@ const items = cases.map(([title, beam]) => ({ id: beam.sandbox.anchor, title }))
   </nav>}
   {cases.map(([, beam], index) => (
     <div class="case-content" id={beam.sandbox.anchor}>
-      <h3>{beam.title}</h3>
+      <h3 class:list={{"repeated-title":cases.length > 1 && items[index].title === beam.title}}>{beam.title}</h3>
       <p><CourseProse text={beam.problem} /></p>
       <BeamPrediction topic={beam.sandbox.id} />
       <WeekFourAddition beam={beam} />

@@ -1,4 +1,5 @@
 ---
+import CalculationCheck from './CalculationCheck.astro';
 import IndependentPractice from './IndependentPractice.astro';
 import IndependentProblem from './IndependentProblem.astro';
 import WeekFourFigure from './WeekFourFigure.astro';
@@ -81,10 +82,11 @@ const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).di
     return <IndependentProblem items={items} index={index}>
       <WeekFourFigure name={transferBeams[index].name} />
       <p class="case-question"><CourseProse text={task.question} /></p>
+      <CalculationCheck problem={items[index].id} />
       <div class="study-actions">
         <details class="derivation"><summary>Hint</summary><p><CourseProse text={task.hint} /></p></details>
         <details class="derivation"><summary>Free body</summary><WeekFourFigure name={task.drawing} /></details>
-        <details class="derivation"><summary>Check</summary><p><CourseProse text={task.check} /></p></details>
+        <details class="derivation"><summary>Cross-check</summary><p><CourseProse text={task.check} /></p></details>
         <details class="derivation" data-solution>
           <summary>Worked solution</summary>
           <h4>Support reactions</h4>

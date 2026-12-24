@@ -50,7 +50,7 @@ const workspace = `${base}?lesson=beam-basics`;
         <div class="activity section-activity">
           <h3>Follow a section through the beam</h3>
           <BeamControls prefix="section" />
-          <div class="diagram-options"><label>Moment plotted on<select id="lesson-moment-side"><option value="tension">Tension side</option><option value="compression">Compression side</option></select></label><label>Diagram scale<select id="diagram-scale"><option value="constant">Keep scales constant</option><option value="automatic">Fit each diagram</option></select></label><button class="quiet" id="zoom-diagrams" aria-pressed="false">Enlarge drawing</button></div>
+          <div class="diagram-options"><label>Moment plotted on<select id="lesson-moment-side"><option value="compression">Compression side</option><option value="tension">Tension side</option></select></label><label>Diagram scale<select id="diagram-scale"><option value="constant">Keep scales constant</option><option value="automatic">Fit each diagram</option></select></label><button class="quiet" id="zoom-diagrams" aria-pressed="false">Enlarge drawing</button></div>
           <SectionControl id="lesson-section" />
           <div class="drawing-scroll" id="section-drawing-scroll" tabindex="0" aria-label="Beam and internal-force diagrams"><svg id="beam-drawing" viewBox="0 0 800 560" role="img" aria-label="Beam, shear-force diagram, and bending-moment diagram" set:html={beamDrawing(initialBeam)} /></div>
           <div class="section-values" id="diagram-values" aria-live="polite" set:html={diagramReadout(initialBeam, 0.5)} />

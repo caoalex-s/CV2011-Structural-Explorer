@@ -42,7 +42,8 @@ for (const route of routes) {
         assert.equal((content.match(/<article data-transfer/g) ?? []).length, ['learn/week-2/', 'learn/week-3/'].includes(route) ? 4 : 3);
         assert.ok(content.includes('class="figure-viewer"') && content.includes('id="transfer"'));
         for (const [, task] of content.matchAll(/<article data-transfer([\s\S]*?)<\/article>/g)) {
-            assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?(?:Free bod(?:y|ies)|Member arrangement)<\/summary>[\s\S]*?Check<\/summary>[\s\S]*?data-solution/);
+            assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?(?:Free bod(?:y|ies)|Member arrangement)<\/summary>[\s\S]*?Cross-check<\/summary>[\s\S]*?data-solution/);
+            assert.match(task, /data-calculation="[^"]+"[\s\S]*?Check value[\s\S]*?data-solution/);
             assert.equal((task.match(/role="radiogroup"/g) ?? []).length, 2);
             assert.ok(task.includes('data-clear') && task.includes('class="case-pager"'));
         }
@@ -79,7 +80,7 @@ for (const route of routes) {
             ...freeBodies.flatMap((parts, i) => ['practice-' + (i + 1), ...parts.map(p => 'forces-' + p), ...parts.map(p => 'forces-' + p)]),
             'independent', 'independent-parts', 'mixed-beam', 'mixed-forces', 'wall-beam', 'wall-forces', 'corner',
         ]);
-        assert.equal((html.match(/data-prediction="week01-/g) ?? []).length, 5);
+        assert.equal((html.match(/data-prediction="week01-/g) ?? []).length, 7);
         assert.equal((html.match(/class="book-reading"/g) ?? []).length, 7);
         assert.ok(html.includes('practice-return'), 'Week 01 method links need a return to the question');
         const practice = html.split(/id="reaction-practice-q\d"/).slice(1);
@@ -125,9 +126,14 @@ for (const route of routes) {
         }
         assert.ok(html.includes('lesson=zero-force-truss') && !html.includes('lesson=week02-cantilever'));
         assert.equal((content.match(/class="book-reading"/g) ?? []).length, 8);
-        assert.equal((content.match(/data-prediction="week02-/g) ?? []).length, 3);
+        assert.equal((content.match(/data-prediction="week02-/g) ?? []).length, 7);
     }
     if (route === 'learn/week-3/') {
+        for (const topic of ['internal', 'body', 'centre', 'curved', 'load', 'roof', 'end']) {
+            assert.ok(content.includes('data-prediction="week03-' + topic + '"'));
+        }
+        for (const centre of ['G', 'B', 'C']) assert.ok(content.includes('data-route-centre="' + centre + '"'));
+        assert.ok(content.includes('method=sections#sandbox'));
         const practice = html.split('id="section-practice"')[1].split('<details')[0];
         assert.ok(practice.includes('week02/cantilever.svg') && !practice.includes('section-truss.svg'));
         assert.ok(html.includes('href="#joint-g"'));
@@ -155,7 +161,7 @@ for (const route of routes) {
         for (const action of ['normal', 'shear', 'moment', 'load']) {
             assert.ok(content.includes('/week04/element-' + action + '.svg'), 'Missing element ' + action);
         }
-        assert.equal((content.match(/data-prediction="week04-/g) ?? []).length, 15);
+        assert.equal((content.match(/data-prediction="week04-/g) ?? []).length, 18);
         assert.ok(content.includes(base + 'learn/week-1/#week01-reactions') && content.includes(base + 'learn/week-1/#load-resultants'));
         assert.ok(content.includes('data-resultant') && content.includes('data-arm'));
         assert.equal((content.match(/aria-label="Show shear for /g) ?? []).length, 5);

@@ -1,0 +1,9 @@
+---
+interface Props { further?: boolean; }
+const { further = false } = Astro.props;
+---
+<nav class="practice-nav" aria-label="Practice sets" hidden>
+  <a href="#guided">Guided questions</a>
+  <a href="#transfer">Independent problems</a>
+  {further && <a href="#further">Further examples</a>}
+</nav>

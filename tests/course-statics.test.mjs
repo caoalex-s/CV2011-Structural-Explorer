@@ -9,7 +9,7 @@ registerHooks({ resolve(specifier, context, next) {
     return next(specifier, context);
 } });
 
-const { courseStatics, renderCourseStatics } = await import('../web/course-statics.ts');
+const { courseStatics, renderCourseStatics, renderForceSuperposition } = await import('../web/course-statics.ts');
 const { rigidParts, renderStability, freeMotion } = await import('../web/week01-stability.ts');
 const { weekOneModels } = await import('../web/week01-models.ts');
 const { analyse, example } = await import('../web/engine.ts');
@@ -1161,5 +1161,46 @@ test('Every Week 03 centre uses the checked terms on both sides and checks a dif
         assert.equal(generated.split('data-trial="true"').length-1,3);
         assert.doesNotMatch(generated,/math-error|NaN|undefined/);
         if (load) assert.match(generated,/Moment check/);
+    }
+});
+
+test('Week 04 superposition follows the individual loads and the edited drawing', () => {
+    for (const [name, shear, moment] of [
+        ['superposition', 14, -11], ['equal', 0, 24], ['unequal', -2, 18], ['interchanged', 2, 18],
+        ['triangles', 0, 27], ['trapezoid', 15, -27], ['moving-peak', 0, 49],
+        ['downward', 18, -24], ['reversed', 0, 3], ['overhang', 4, -8],
+        ['larger-tip', 0, 12], ['moved-load', 4, -8], ['three-loads', 31, -48],
+    ]) {
+        const { model, member, station } = courseDrawingContext('?lesson=week04-' + name);
+        const total = courseStatics(model, member, station, 'right', 'end');
+        assert.ok(Math.abs(total.V - shear) < 1e-9, name);
+        assert.ok(Math.abs(total.M - moment) < 1e-9, name);
+        const html = renderForceSuperposition(model, member, station, 'right', 'end');
+        assert.doesNotMatch(html, /math-error|displacement/);
+        assert.equal(html.match(/Equilibrium for /g).length, model.loads.length);
+        if (name === 'overhang') {
+            assert.match(html, /V=0\+4=4/);
+            assert.match(html, /M=0-8=-8/);
+        }
+        if (name === 'superposition') {
+            assert.match(html, /V=6\+8=14/);
+            assert.match(html, /M=-3-8=-11/);
+            model.loads[1].fy = 6;
+            assert.match(renderForceSuperposition(model, 'AB', station, 'right', 'end'), /M=-3\+6=3/);
+        }
+    }
+});
+
+test('Week 03 uses the selected moment centre and checks about a different point', async () => {
+    const { sectionSteps } = await import('../web/truss-section-steps.ts');
+    for (const [centre, sums] of [
+        ['G', ['M_G', 'F_y', 'F_x', 'M_C']],
+        ['C', ['M_C', 'F_y', 'F_x', 'M_G']],
+        ['B', ['F_y', 'M_B', 'F_x', 'M_G']],
+    ]) {
+        const [, section, joint] = sectionSteps(centre);
+        assert.deepEqual(section.balances.map(row => row.sum), sums);
+        assert.equal(section.balances.at(-1).check, true);
+        assert.match(joint.balances[0].result, /F_{BG}=-1/);
     }
 });

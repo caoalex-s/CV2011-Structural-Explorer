@@ -82,7 +82,7 @@ export async function runMainCases({ page, context, output, origin, base, result
     await page.locator('#section-member').selectOption('BC');
     await page.locator('#frame-parameter').fill('0.25');
     await page.locator('#frame-side').selectOption('left');
-    await page.locator('#moment-side').selectOption('compression');
+    await page.locator('#moment-side').selectOption('tension');
     await page.locator('[data-object="node"][data-id="C"]').click();
     assert.match(await page.locator('#inspector').textContent(), /Node properties/);
     assert.equal(await page.locator('[data-property="x"]').inputValue(), '6');
@@ -111,7 +111,7 @@ export async function runMainCases({ page, context, output, origin, base, result
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cv2011-model'))), savedModel);
     assert.equal(await page.locator('#frame-parameter').inputValue(), '0.25');
     assert.equal(await page.locator('#frame-side').inputValue(), 'left');
-    assert.equal(await page.locator('#moment-side').inputValue(), 'compression');
+    assert.equal(await page.locator('#moment-side').inputValue(), 'tension');
     assert.equal(await page.locator('#focus-workspace').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#undo').isEnabled(), undoEnabled);
     assert.match(await page.locator('#inspector').textContent(), /Node properties/);

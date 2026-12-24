@@ -1,4 +1,5 @@
 ---
+import CalculationCheck from './CalculationCheck.astro';
 import IndependentPractice from './IndependentPractice.astro';
 import IndependentProblem from './IndependentProblem.astro';
 import CourseProse from './CourseProse.astro';
@@ -21,12 +22,13 @@ const { problems } = Astro.props;
   {problems.map((problem,index) => <IndependentProblem items={problems} index={index}>
     <TrussView folder={problem.folder} name={problem.figure} caption={problem.title} alt={problem.alt} />
     <p class="case-question"><CourseProse text={problem.prompt} /></p>
+    <CalculationCheck problem={problem.id} />
     <div class="study-actions">
       <details class="derivation"><summary>Hint</summary><p><CourseProse text={problem.hint} /></p></details>
       <details class="derivation"><summary>{problem.id === 'independent-bracing' ? 'Member arrangement' : 'Free bodies'}</summary>
         {problem.steps.map(step => 'freeBody' in step && step.freeBody && <FreeBody view={step.freeBody} />)}
       </details>
-      <details class="derivation"><summary>Check</summary><p><CourseProse text={problem.check} /></p></details>
+      <details class="derivation"><summary>Cross-check</summary><p><CourseProse text={problem.check} /></p></details>
       <details class="derivation" data-solution><summary>Worked solution</summary>
         <CourseWorkedSteps steps={problem.steps} />
       </details>

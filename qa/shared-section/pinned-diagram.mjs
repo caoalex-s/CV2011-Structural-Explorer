@@ -31,11 +31,14 @@ try {
                 return y.reduce((max,point) => Math.abs(point-y[0])>Math.abs(max) ? point-y[0] : max,0);
             });
         }
-        const tension = await ordinate('pinned');
-        assert.ok(Math.abs(tension / await ordinate('current') - 2/3)<1e-6);
-        await page.locator('#moment-side').selectOption('compression');
-        assert.ok(Math.abs(await ordinate('pinned')+tension)<1e-6);
+        assert.equal(await page.locator('#moment-side').inputValue(), 'compression');
+        const compression = await ordinate('pinned');
+        assert.ok(compression < 0, 'Positive sagging moment plots above the beam in SVG coordinates');
+        assert.ok(Math.abs(compression / await ordinate('current') - 2/3)<1e-6);
+        await page.locator('#moment-side').selectOption('tension');
+        assert.ok(Math.abs(await ordinate('pinned')+compression)<1e-6);
         assert.ok(Math.abs(await ordinate('pinned') / await ordinate('current') - 2/3)<1e-6);
+        await page.locator('#moment-side').selectOption('compression');
         await page.locator('#diagram-comparison').screenshot({path:join(output,'pin-'+width+'.png')});
         await page.locator('[data-layer="V"]').click();
         assert.equal(await page.locator('path[data-diagram="pinned"]').count(),0);

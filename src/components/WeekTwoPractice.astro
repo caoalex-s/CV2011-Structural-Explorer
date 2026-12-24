@@ -92,7 +92,7 @@ const problems = [
       {title:'Support reactions',text:'The horizontal load produces a clockwise moment about $A$, increasing the upward reaction at $B$.',
         freeBody:body('lateral-body','Two reaction components at A and a vertical reaction at B.','Whole truss'),
         balances:[balance('M_A','6B_y-8(3)-3(4)','B_y=6'),balance('F_y','A_y+6-8','A_y=2'),balance('F_x','A_x+3','A_x=-3')]},
-      {title:'Joint A',text:'The inclined member must push downwards to balance the reaction.',
+      {title:'Joint A',text:'The arrow shows the assumed tensile direction. The reaction acts upwards, so the inclined member must push downwards.',
         freeBody:body('triangle-a','Tensile directions at A and both pin reactions.','Joint $A$'),
         balances:[balance('F_y',raw`2+\tfrac45 F_{AC}`,compression('F_{AC}=-2.5')),balance('F_x','-3-1.5+F_{AB}',tension('F_{AB}=4.5'))]},
       {title:'Joint B',text:'The larger reaction requires greater compression in $BC$. The bottom chord is in tension.',
@@ -151,6 +151,9 @@ const problems = [
   },
 ];
 ---
-<h3>Guided questions</h3>
-<PracticeQuestions anchor="joint-practice" label="Truss" questions={questions} />
+<div id="guided" data-practice-set>
+  <h3>Guided questions</h3>
+  <p>Draw the joint before resolving forces. Assume tension in each unknown member and explain any negative result. Use metres and kilonewtons.</p>
+  <PracticeQuestions anchor="joint-practice" label="Truss" questions={questions} />
+</div>
 <TrussProblems problems={problems} />

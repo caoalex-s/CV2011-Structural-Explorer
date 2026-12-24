@@ -11,8 +11,8 @@ const { steps } = Astro.props;
 ---
 <ol class="worked-steps">
   {steps.map(step => (
-    <li>
-      <h3>{step.title}</h3>
+    <li class:list={{'joint-step':step.freeBody?.caption.startsWith('Joint $')}}>
+      <h3><CourseProse text={step.title.replace(/^Joint ([A-Z])$/, (_, joint) => 'Joint $' + joint + '$')} /></h3>
       <p><CourseProse text={step.text} /></p>
       {step.drawing && <WeekFourFigure name={step.drawing} />}
       {step.freeBody && <FreeBody view={step.freeBody} />}

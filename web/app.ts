@@ -109,7 +109,8 @@ if (drawingLesson && courseGuide) {
     if (notes && lessonBanner) notes.append(lessonBanner);
 }
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
-const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel, activeExample?.sandbox.id ?? '');
+const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
+    activeExample?.sandbox.id ?? '', courseGuide?.place?.week);
 const solutionAction = $('sandbox-solution-action');
 if (courseMethodPanel) {
     (courseGuide?.host ?? workedPanel).before(courseMethodPanel);
@@ -117,7 +118,10 @@ if (courseMethodPanel) {
     courseMethodPanel.ontoggle = () => solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
 }
 let analysis: Analysis = analyse(model);
-let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox', side = drawingLesson ? drawingLesson.momentSide : 'tension';
+let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox';
+let side: 'compression' | 'tension' = drawingLesson ? drawingLesson.momentSide : 'compression';
+const launch = new URLSearchParams(location.search);
+if (drawingLesson && launch.get('plot') === 'tension') side = 'tension';
 $<HTMLSelectElement>('moment-side').value = side;
 const diagramPin = createDiagramPin(modelStorageKey + '/pinned-diagram');
 $('pin-diagram').onclick = () => { diagramPin.toggle(model,layer); renderCanvas(); };
@@ -136,9 +140,14 @@ let drag: {
 const history: Model[] = [], future: Model[] = [];
 let currentMember = isPortalWorkspace ? 'BC' : (drawingLesson ? drawingLesson.member : model.members[0]?.id) || '';
 let sectionT = drawingLesson ? drawingLesson.station : 0.5;
-const requestedCut = new URLSearchParams(location.search).get('cut');
-if (requestedCut && drawingLesson && drawingLesson.week === 4 &&
-    JSON.stringify(originalLessonDrawing) === JSON.stringify(model)) {
+const requestedCut = launch.get('cut');
+const originalBeam = drawingLesson && JSON.stringify(originalLessonDrawing) === JSON.stringify(model);
+const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+// A fresh link specifies a new section. A checker reload or browser history
+// traversal must keep the student's subsequent edits to the view.
+const newLessonView = originalBeam && (!navigation || navigation.type === 'navigate') &&
+    (launch.has('fromCourse') || launch.has('cut') || launch.has('plot'));
+if (requestedCut && originalBeam && drawingLesson.week === 4) {
     const cut = lessonBeamCut(model, Number(requestedCut));
     if (cut) {
         sectionT = cut.station;
@@ -171,8 +180,14 @@ if (isCheckedWorkspace) {
             && ['tension', 'compression'].includes(state.side)
             && Number.isFinite(state.view?.scale) && state.view.scale > 0
             && Number.isFinite(state.view?.cx) && Number.isFinite(state.view?.cy)) {
-            currentMember = state.member; sectionT = state.parameter;
-            layer = state.layer; mode = state.mode; side = state.side; view = state.view;
+            if (!newLessonView) {
+                currentMember = state.member;
+                sectionT = state.parameter;
+                layer = state.layer;
+                side = state.side;
+            }
+            mode = state.mode;
+            view = state.view;
             // History contains drawings only; accepted reports are never restored.
             for (const [target, snapshots] of [[history, state.history], [future, state.future]] as const) {
                 if (Array.isArray(snapshots) && snapshots.length <= 60) {
@@ -1119,7 +1134,7 @@ function setMode(next: string) {
 }
 window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== mode)
     setMode(location.hash.slice(1)); });
-$<HTMLSelectElement>('moment-side').onchange = () => { side = $<HTMLSelectElement>('moment-side').value; renderCanvas(); };
+$<HTMLSelectElement>('moment-side').onchange = () => { side = $<HTMLSelectElement>('moment-side').value === 'tension' ? 'tension' : 'compression'; renderCanvas(); };
 $<HTMLInputElement>('show-reactions').onchange = renderCanvas;
 $<HTMLInputElement>('grid-spacing').onchange = renderCanvas;
 $('zoom-in').onclick = () => { view.scale = Math.min(500, view.scale * 1.25); renderCanvas(); };

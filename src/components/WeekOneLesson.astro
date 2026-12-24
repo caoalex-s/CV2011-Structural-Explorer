@@ -1,4 +1,6 @@
 ---
+import PracticeNav from './PracticeNav.astro';
+import ForcePair from './ForcePair.astro';
 import FigureViewer from './FigureViewer.astro';
 import BeamBalances from './BeamBalances.astro';
 import { balance, check } from '../../web/beam-equilibrium';
@@ -44,11 +46,11 @@ const motions = [
 }} chapters={[
   ['idealisation', 'Support conditions'],
   ['free-bodies', 'Rigid parts and hinges'],
-  ['equilibrium', 'Equilibrium equations'],
+  ['equilibrium', 'Equilibrium and static determinacy'],
   ['stability', 'Stability of beams and frames'],
   ['beam-equilibrium', 'Support reactions'],
   ['compound-beam', 'Compound beams'],
-  ['extensions', 'Independent practice'],
+  ['extensions', 'Practice problems'],
 ]}>
   <Fragment slot="intro">Which movements do the supports prevent? When can equilibrium determine all the reactions? <a href="#transfer">Independent problems</a></Fragment>
   <section class="lesson-section" id="idealisation">
@@ -168,7 +170,9 @@ const motions = [
         <figcaption>{motion.name}<Math tex={String.raw`\sum ${motion.sum}=0`} /></figcaption>
       </figure>)}
     </div>
-    <p>For equilibrium the net horizontal force, net vertical force and net moment about any point <Math tex="O" /> must all vanish. A pair of equal and opposite forces can still turn the body if the lines of action differ.</p>
+    <p>For equilibrium the net horizontal force, net vertical force and net moment about any point <Math tex="O" /> must all vanish.</p>
+    <ForcePair />
+    <BeamPrediction topic="week01-moments" />
     <p>Each of the <Math tex="n" /> rigid parts supplies three equilibrium equations, giving <Math tex="3n" /> equations in total. Taking moments about a second point can check the reactions obtained from these equations. It cannot supply a fourth independent equation for the same part.</p>
     <h3>Static determinacy</h3>
     <p>For a planar structure, subtracting the number of available equations from the number of unknowns gives the count <Math tex="D" />.</p>
@@ -249,7 +253,7 @@ const motions = [
   <section class="lesson-section" id="beam-equilibrium">
     <p class="eyebrow">Section 1.5</p>
     <h2>Support reactions</h2>
-    <p>For a stable and statically determinate beam, we can find the reactions from equilibrium. Taking moments about the pin eliminates its two reaction components. We take forces to the right, forces upwards, and anticlockwise moments as positive.</p>
+    <p>For a stable and statically determinate beam, we can find the reactions from equilibrium. We take forces to the right, forces upwards, and anticlockwise moments as positive.</p>
     <details class="derivation" id="load-resultants">
       <summary>Forces, moments and resultants</summary>
       <h3>Inclined roller</h3>
@@ -291,6 +295,7 @@ const motions = [
       <p>The resultant preserves the force and moment on the complete beam. For a portion of the beam, use only the load acting on that portion. Compare the <a href={base + 'learn/week-4/#distributed-load'}>two loading arrangements in Section 4.3</a>.</p>
     </details>
     <WeekOneStudy label="Load case" cases={['week01-reactions','week01-overhang']}>
+      <BeamPrediction slot="week01-reactions-before" topic="week01-reaction" />
       <BeamPrediction slot="week01-overhang-before" topic="week01-tip" />
       <figure slot="week01-reactions" class="cut-figure">
         <img src={base + 'week01/six-metre.svg'} alt="Assumed horizontal and vertical reactions at A and an upward reaction at B with a downward force of 12 kN at C, 2 m from A and 4 m from B." />
@@ -328,7 +333,7 @@ const motions = [
           <WeekOneDrawing id="compound-beam" title="Beam with an internal hinge at B" />
           <p><CourseProse text={example('compound-beam').problem} /></p>
         </div>
-        <p>Which part remains stable if we disconnect the hinge?</p>
+        <p>Which part remains stable if we disconnect the hinge? Will you start the calculation with that part?</p>
         <BeamPrediction topic="week01-first-body" />
         <details class="prediction-answer" data-answer>
           <summary>Worked solution</summary>
@@ -413,37 +418,39 @@ const motions = [
 
   <section class="lesson-section" id="extensions">
     <p class="eyebrow">Section 1.7</p>
-    <h2>Independent practice</h2>
-    <p>Identify the rigid parts and decide whether equilibrium suffices. Work through the <a href="#reaction-practice">eight questions</a> or try the <a href="#transfer">three independent problems</a> without help.</p>
+    <h2>Practice problems</h2>
+    <PracticeNav further />
     <WeekOnePractice />
     <WeekOneTransfer />
-    <h3>Further examples</h3>
-    <details class="derivation" id="overhang-practice">
-      <summary>Load on the overhang</summary>
-      <p>Start with <a href="#week01-overhang">the overhanging beam</a>. Keep the <Math tex={String.raw`8\,\mathrm{kN}`} /> load at <Math tex="D" /> and increase the downward load at <Math tex="C" /> from <Math tex={String.raw`4\,\mathrm{kN}`} /> to <Math tex={String.raw`10\,\mathrm{kN}`} />. At what load does the vertical reaction at <Math tex="A" /> vanish? Determine the two vertical reactions at <Math tex={String.raw`10\,\mathrm{kN}`} /> and explain whether each support can supply the required force.</p>
-      <WeekOneDrawing id="week01-overhang" title="Overhanging beam with the original tip load" />
-      <details class="derivation"><summary>Hint</summary>
-        <p>Take moments about <Math tex="B" />. Compare the lever arms of the two loads on opposite sides of the roller.</p>
+    <div id="further" data-practice-set>
+      <h3>Further examples</h3>
+      <details class="derivation" id="overhang-practice">
+        <summary>Load on the overhang</summary>
+        <p>Start with <a href="#week01-overhang">the overhanging beam</a>. Keep the <Math tex={String.raw`8\,\mathrm{kN}`} /> load at <Math tex="D" /> and increase the downward load at <Math tex="C" /> from <Math tex={String.raw`4\,\mathrm{kN}`} /> to <Math tex={String.raw`10\,\mathrm{kN}`} />. At what load does the vertical reaction at <Math tex="A" /> vanish? Determine the two vertical reactions at <Math tex={String.raw`10\,\mathrm{kN}`} /> and explain whether each support can supply the required force.</p>
+        <WeekOneDrawing id="week01-overhang" title="Overhanging beam with the original tip load" />
+        <details class="derivation"><summary>Hint</summary>
+          <p>Take moments about <Math tex="B" />. Compare the lever arms of the two loads on opposite sides of the roller.</p>
+        </details>
+        <details class="derivation"><summary>Check the directions</summary>
+          <p>The two loads act <Math tex={String.raw`3\,\mathrm{m}`} /> from <Math tex="B" /> on opposite sides. At <Math tex={String.raw`8\,\mathrm{kN}`} /> they balance about <Math tex="B" /> and <Math tex="A_y=0" />. With <Math tex={String.raw`10\,\mathrm{kN}`} /> at <Math tex="C" /> the loads produce a net clockwise moment of <Math tex={String.raw`6\,\mathrm{kN\,m}`} /> about <Math tex="B" />.</p>
+          <BeamBalances rows={[
+            balance('M_B','-6A_y+8(3)-10(3)',String.raw`A_y=-1\,\mathrm{kN}`),
+            balance('F_y','-1+B_y-8-10',String.raw`B_y=19\,\mathrm{kN}`),
+            check('M_A','19(6)-8(3)-10(9)'),
+          ]} />
+          <p>The pin at <Math tex="A" /> exerts <Math tex={String.raw`1\,\mathrm{kN}`} /> downwards and the roller at <Math tex="B" /> exerts <Math tex={String.raw`19\,\mathrm{kN}`} /> upwards. Both directions are possible. Compare the pin with <a href="#roller-contact">the roller at <Math tex="G" /> in the compound beam</a>.</p>
+          <a class="button" href={base + sandboxExamplePath(example('week01-overhang'))}>Change the tip load in the Sandbox</a>
+        </details>
       </details>
-      <details class="derivation"><summary>Check the directions</summary>
-        <p>The two loads act <Math tex={String.raw`3\,\mathrm{m}`} /> from <Math tex="B" /> on opposite sides. At <Math tex={String.raw`8\,\mathrm{kN}`} /> they balance about <Math tex="B" /> and <Math tex="A_y=0" />. With <Math tex={String.raw`10\,\mathrm{kN}`} /> at <Math tex="C" /> the loads produce a net clockwise moment of <Math tex={String.raw`6\,\mathrm{kN\,m}`} /> about <Math tex="B" />.</p>
-        <BeamBalances rows={[
-          balance('M_B','-6A_y+8(3)-10(3)',String.raw`A_y=-1\,\mathrm{kN}`),
-          balance('F_y','-1+B_y-8-10',String.raw`B_y=19\,\mathrm{kN}`),
-          check('M_A','19(6)-8(3)-10(9)'),
-        ]} />
-        <p>The pin at <Math tex="A" /> exerts <Math tex={String.raw`1\,\mathrm{kN}`} /> downwards and the roller at <Math tex="B" /> exerts <Math tex={String.raw`19\,\mathrm{kN}`} /> upwards. Both directions are possible. Compare the pin with <a href="#roller-contact">the roller at <Math tex="G" /> in the compound beam</a>.</p>
-        <a class="button" href={base + sandboxExamplePath(example('week01-overhang'))}>Change the tip load in the Sandbox</a>
-      </details>
-    </details>
-    <h3>Stability of compound beams and frames</h3>
-    <p>For each structure, sketch the free bodies. Identify the rigid parts and label the unknowns before calculating the count <Math tex="D" />. State which restraint or connection prevents each possible movement.</p>
-    <WeekOneStudy label="Optional problem" cases={['week01-four-hinges','week01-three-hinges','week01-side-frame','week01-corner']}>
-      <figure slot="week01-corner" class="cut-figure">
-        <img src={base + 'week01/corner.svg'} alt="Each column carries 20 kN to the right. The hinge forces at D act to the right and upwards on ACD and to the left and downwards on DB. Both bases have horizontal and vertical reactions." />
-        <figcaption>Free bodies of <Math tex="ACD" /> and <Math tex="DB" />.</figcaption>
-      </figure>
-    </WeekOneStudy>
+      <h3>Stability of compound beams and frames</h3>
+      <p>For each structure, sketch the free bodies. Identify the rigid parts and label the unknowns before calculating the count <Math tex="D" />. State which restraint or connection prevents each possible movement.</p>
+      <WeekOneStudy label="Optional problem" cases={['week01-four-hinges','week01-three-hinges','week01-side-frame','week01-corner']}>
+        <figure slot="week01-corner" class="cut-figure">
+          <img src={base + 'week01/corner.svg'} alt="Each column carries 20 kN to the right. The hinge forces at D act to the right and upwards on ACD and to the left and downwards on DB. Both bases have horizontal and vertical reactions." />
+          <figcaption>Free bodies of <Math tex="ACD" /> and <Math tex="DB" />.</figcaption>
+        </figure>
+      </WeekOneStudy>
+    </div>
     <WeekOneReading topic="extensions" />
   </section>
   <FigureViewer />

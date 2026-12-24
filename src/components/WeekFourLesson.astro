@@ -1,4 +1,5 @@
 ---
+import PracticeNav from './PracticeNav.astro';
 import FigureViewer from './FigureViewer.astro';
 import BeamBalances from './BeamBalances.astro';
 import {
@@ -47,7 +48,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
   ['simple-spans', 'Simply supported beams'],
   ['tip-and-overhang', 'Cantilevers and overhangs'],
   ['mixed-load', 'Part-span loading'],
-  ['independent-practice', 'Independent practice'],
+  ['independent-practice', 'Practice problems'],
 ]}>
   <Fragment slot="intro">How do the loads determine the shear force and bending moment along a beam? <a href="#transfer">Independent problems</a></Fragment>
   <section class="lesson-section" id="internal-actions">
@@ -96,13 +97,24 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <p>A simply supported beam of span <Math tex={String.raw`6\,\mathrm{m}`} /> carries an <Math tex={String.raw`8\,\mathrm{kN}`} /> downward force at midspan. By symmetry, the vertical reactions <Math tex={String.raw`A_y`} /> and <Math tex={String.raw`B_y`} /> are equal. Will the choice of segment affect the shear force and bending moment at a cut <Math tex={String.raw`2\,\mathrm{m}`} /> from <Math tex="A" />?</p>
     <BeamBalances rows={[balance('F_y', '2A_y-8', String.raw`A_y=B_y=4\,\mathrm{kN}`)]} />
     <WeekFourFigure name="two-segments" />
-    <div class="worked-example">
-      <p>On the left segment, the reaction <Math tex={String.raw`A_y`} /> produces a clockwise moment about the cut. The normal force <Math tex={String.raw`N`} /> and shear force <Math tex={String.raw`V`} /> pass through the cut and contribute no moment about it.</p>
-      <BeamBalances rows={[balance('F_y', '4-V'), balance('M_cut', 'M-4(2)')]} />
-      <p>On the right segment, the applied force and the reaction <Math tex={String.raw`B_y`} /> act <Math tex={String.raw`1\,\mathrm{m}`} /> and <Math tex={String.raw`4\,\mathrm{m}`} /> from the cut, respectively. The positive shear force <Math tex={String.raw`V`} /> acts upwards, and the positive bending moment <Math tex={String.raw`M`} /> acts clockwise.</p>
-      <BeamBalances rows={[balance('F_y', 'V-8+4'), balance('M_cut', '-M-8(1)+4(4)')]} />
-      <p>Both free bodies give a shear force <Math tex={String.raw`V=+4\,\mathrm{kN}`} /> and a bending moment <Math tex={String.raw`M=+8\,\mathrm{kN\,m}`} />. The arrows reverse when we change the retained segment because the exposed face changes. The section and its internal actions remain the same.</p>
-    </div>
+    <BeamPrediction topic="week04-face" />
+    <details class="derivation">
+      <summary>Section equilibrium on both faces</summary>
+      <div class="paired-cuts face-equations">
+        <div>
+          <h4>Left segment</h4>
+          <p>Positive shear acts downwards. The reaction at <Math tex="A" /> turns the segment clockwise about the cut.</p>
+          <BeamBalances rows={[balance('F_y', '4-V'), balance('M_cut', 'M-4(2)')]} />
+        </div>
+        <div>
+          <h4>Right segment</h4>
+          <p>Positive shear acts upwards. The point force and the reaction at <Math tex="B" /> turn the segment in opposite directions.</p>
+          <BeamBalances rows={[balance('F_y', 'V-8+4'), balance('M_cut', '-M-8(1)+4(4)')]} />
+        </div>
+      </div>
+      <Math display tex={String.raw`V=+4\,\mathrm{kN},\qquad M=+8\,\mathrm{kN\,m}.`} />
+      <p>The positive directions reverse on opposite faces. Both free bodies give the same signed shear force and bending moment at the cut.</p>
+    </details>
     <h3>Elastic curve</h3>
     <p class="lead">Does the largest deflection magnitude <Math tex={String.raw`|v|`} /> occur at the section with the largest bending moment magnitude <Math tex={String.raw`|M|`} />?</p>
     <WeekFourFigure name="elastic-curve" />
@@ -118,6 +130,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <h3>Compression side</h3>
     <p>By default, the Course and Sandbox show the bending moment <Math tex={String.raw`M`} /> on the side of the beam in compression. Sagging therefore appears above the beam and hogging below it. Set the cut at <Math tex={String.raw`x=2\,\mathrm{m}`} /> and switch to the tension side. Which part of the diagram changes, and what happens to the signed bending moment <Math tex={String.raw`M`} />?</p>
     <WeekFourPlot beam={workshop.midspan} description="Midspan load" />
+    <div class="actions"><a class="text-link" href={sandbox(workshop.midspan)}>Compare this cut in the Sandbox →</a></div>
     <details class="derivation">
       <summary>Moment at a roller</summary>
       <p>The <a href={base + 'learn/week-1/#compound-beam'}>internal hinge in Week 01</a> permits relative rotation and transmits no bending moment. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the beam continues across the roller at <Math tex={String.raw`B`} />. Although the roller supplies no reaction moment, the load on the overhang produces a bending moment <Math tex={String.raw`M`} /> in the beam at <Math tex={String.raw`B`} />. Try the same check on <a href="#roller-moment">the overhanging beam from Week 01</a>.</p>
@@ -254,6 +267,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <h3>Equivalent force</h3>
     <WeekFourFigure name="equivalent-cut" />
     <p>The equivalent <Math tex={String.raw`18\,\mathrm{kN}`} /> force acts at midspan. It gives the same support reactions as the uniform load. Does it also give the same internal actions at <Math tex={String.raw`x=2\,\mathrm{m}`} />?</p>
+    <BeamPrediction topic="week04-equivalent-cut" />
     <p>Compare the two readings at the wall and at <Math tex={String.raw`2\,\mathrm{m}`} />. For each loading, sketch the forces on the last metre of the cantilever.</p>
     <WeekFourPlot beam={workshop.distributed} compareWith={workshop.equivalent} description="Uniform load and equivalent force" />
     <details class="derivation">
@@ -322,6 +336,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <div class="worked-example">
       <p class="eyebrow">Element equilibrium</p>
       <WeekFourFigure name="element-load" />
+      <BeamPrediction topic="week04-slope" />
       <p>The uniform load has a resultant <Math tex="qh" /> at the midpoint. The increments <Math tex={String.raw`\Delta V`} /> and <Math tex={String.raw`\Delta M`} /> are the changes from left to right. Resolve forces vertically and take moments about the right face.</p>
       <BeamBalances rows={[
         balance('F_y', String.raw`V-(V+\Delta V)-qh`, String.raw`\Delta V=-qh`),
@@ -497,50 +512,52 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
 
   <section class="lesson-section" id="independent-practice">
     <p class="eyebrow">Section 4.9</p>
-    <h2>Independent practice</h2>
-    <p>Choose a free body and mark the actions at the cut. Work through the <a href="#cut-practice">eight questions</a> or try the <a href="#transfer">three independent problems</a> without help.</p>
+    <h2>Practice problems</h2>
+    <PracticeNav further />
     <WeekFourPractice />
     <WeekFourTransfer />
-    <h3>Further examples</h3>
-    <details class="derivation" id="roller-moment">
-      <summary>Moment at a roller</summary>
-      <p>The beam has a pin at <Math tex="A" /> and a roller at <Math tex="B" />. Downward forces of <Math tex={String.raw`8\,\mathrm{kN}`} /> and <Math tex={String.raw`4\,\mathrm{kN}`} /> act at <Math tex="D" /> and the free end <Math tex="C" />, respectively. The distances <Math tex="AD" />, <Math tex="DB" />, and <Math tex="BC" /> are each <Math tex={String.raw`3\,\mathrm{m}`} />. Determine the shear force immediately on either side of <Math tex="B" /> and the bending moment at <Math tex="B" />. Which face of the beam is in compression there?</p>
-      <WeekOneDrawing id="week01-overhang" title="Beam with a 3 m overhang and a 4 kN tip load">Pin at <Math tex="A" />, roller at <Math tex="B" />.</WeekOneDrawing>
-      <details class="derivation"><summary>Hint</summary>
-        <p>Recover the reactions from <a href={base + 'learn/week-1/#week01-overhang'}>Week 01</a>. For the bending moment, choose the segment with fewer forces. What moment does the tip load produce about <Math tex="B" />?</p>
-      </details>
-      <details class="derivation"><summary>Section equilibrium</summary>
-        <p>The tip force acts <Math tex={String.raw`9\,\mathrm{m}`} /> from <Math tex="A" /> and <Math tex={String.raw`3\,\mathrm{m}`} /> to the right of <Math tex="B" />. Its moment about either support is clockwise.</p>
-        <BeamBalances rows={[
-          balance('F_x', 'A_x'),
-          balance('M_A', '6B_y-8(3)-4(9)', String.raw`B_y=10\,\mathrm{kN}`),
-          balance('F_y', 'A_y+10-8-4', String.raw`A_y=2\,\mathrm{kN}`),
-          check('M_B', '8(3)-2(6)-4(3)'),
-        ]} />
-        <p>On the left segment, crossing the roller adds its vertical reaction.</p>
-        <BeamBalances rows={[
-          balance('F_y', '2-8-V(B^-)', String.raw`V(B^-)=-6\,\mathrm{kN}`),
-          balance('F_y', '2-8+10-V(B^+)', String.raw`V(B^+)=4\,\mathrm{kN}`),
-        ]} />
-        <p>On the overhang <Math tex="BC" />, the <Math tex={String.raw`4\,\mathrm{kN}`} /> force produces a clockwise moment of <Math tex={String.raw`12\,\mathrm{kN\,m}`} /> about <Math tex="B" />. The balancing moment on this right segment acts counterclockwise. The left segment gives the same signed bending moment.</p>
-        <BeamBalances rows={[
-          balance('M_B', '-M(B^+)-4(3)', String.raw`M(B^+)=-12\,\mathrm{kN\,m}`),
-          balance('M_B', 'M(B^-)-2(6)+8(3)', String.raw`M(B^-)=-12\,\mathrm{kN\,m}`),
-        ]} />
-        <p>The roller exerts no couple. The beam continues over it and transmits a bending moment through the section. The beam hogs at <Math tex="B" />, placing the lower fibres in compression. An <a href={base + 'learn/week-1/#compound-beam'}>internal hinge</a> would release this moment and allow the loaded overhang to rotate.</p>
-        <p>In the Sandbox, compare the end of <Math tex="DB" /> with the start of <Math tex="BC" />. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the same tip force acts on a shorter overhang. Predict how the bending moment above the roller changes.</p>
-        <a class="button" href={sandbox(originalOverhang)}>Open the Week 01 beam in Sandbox</a>
-      </details>
-    </details>
-    <div id="example-2">
-      <details class="derivation">
-        <summary>One-sided limits</summary>
-        <p>An <Math tex={String.raw`8\,\mathrm{m}`} /> simply supported beam carries a <Math tex={String.raw`20\,\mathrm{kN}`} /> downward force at midspan. Determine the shear force <Math tex={String.raw`V`} /> immediately to either side of the load. Why is the bending moment <Math tex={String.raw`M`} /> continuous there?</p>
-        <details class="derivation"><summary>Show worked solution</summary>
-          <CourseWorkedSteps steps={legacyBeamExample.steps} />
+    <div id="further" data-practice-set>
+      <h3>Further examples</h3>
+      <details class="derivation" id="roller-moment">
+        <summary>Moment at a roller</summary>
+        <p>The beam has a pin at <Math tex="A" /> and a roller at <Math tex="B" />. Downward forces of <Math tex={String.raw`8\,\mathrm{kN}`} /> and <Math tex={String.raw`4\,\mathrm{kN}`} /> act at <Math tex="D" /> and the free end <Math tex="C" />, respectively. The distances <Math tex="AD" />, <Math tex="DB" />, and <Math tex="BC" /> are each <Math tex={String.raw`3\,\mathrm{m}`} />. Determine the shear force immediately on either side of <Math tex="B" /> and the bending moment at <Math tex="B" />. Which face of the beam is in compression there?</p>
+        <WeekOneDrawing id="week01-overhang" title="Beam with a 3 m overhang and a 4 kN tip load">Pin at <Math tex="A" />, roller at <Math tex="B" />.</WeekOneDrawing>
+        <details class="derivation"><summary>Hint</summary>
+          <p>Recover the reactions from <a href={base + 'learn/week-1/#week01-overhang'}>Week 01</a>. For the bending moment, choose the segment with fewer forces. What moment does the tip load produce about <Math tex="B" />?</p>
         </details>
-        <div class="actions"><a class="button" href={sandbox(legacyBeamExample)}>Open the extra practice beam</a></div>
+        <details class="derivation"><summary>Section equilibrium</summary>
+          <p>The tip force acts <Math tex={String.raw`9\,\mathrm{m}`} /> from <Math tex="A" /> and <Math tex={String.raw`3\,\mathrm{m}`} /> to the right of <Math tex="B" />. Its moment about either support is clockwise.</p>
+          <BeamBalances rows={[
+            balance('F_x', 'A_x'),
+            balance('M_A', '6B_y-8(3)-4(9)', String.raw`B_y=10\,\mathrm{kN}`),
+            balance('F_y', 'A_y+10-8-4', String.raw`A_y=2\,\mathrm{kN}`),
+            check('M_B', '8(3)-2(6)-4(3)'),
+          ]} />
+          <p>On the left segment, crossing the roller adds its vertical reaction.</p>
+          <BeamBalances rows={[
+            balance('F_y', '2-8-V(B^-)', String.raw`V(B^-)=-6\,\mathrm{kN}`),
+            balance('F_y', '2-8+10-V(B^+)', String.raw`V(B^+)=4\,\mathrm{kN}`),
+          ]} />
+          <p>On the overhang <Math tex="BC" />, the <Math tex={String.raw`4\,\mathrm{kN}`} /> force produces a clockwise moment of <Math tex={String.raw`12\,\mathrm{kN\,m}`} /> about <Math tex="B" />. The balancing moment on this right segment acts counterclockwise. The left segment gives the same signed bending moment.</p>
+          <BeamBalances rows={[
+            balance('M_B', '-M(B^+)-4(3)', String.raw`M(B^+)=-12\,\mathrm{kN\,m}`),
+            balance('M_B', 'M(B^-)-2(6)+8(3)', String.raw`M(B^-)=-12\,\mathrm{kN\,m}`),
+          ]} />
+          <p>The roller exerts no couple. The beam continues over it and transmits a bending moment through the section. The beam hogs at <Math tex="B" />, placing the lower fibres in compression. An <a href={base + 'learn/week-1/#compound-beam'}>internal hinge</a> would release this moment and allow the loaded overhang to rotate.</p>
+          <p>In the Sandbox, compare the end of <Math tex="DB" /> with the start of <Math tex="BC" />. In <a href="#practice-k">the beam with a <Math tex={String.raw`2\,\mathrm{m}`} /> overhang</a>, the same tip force acts on a shorter overhang. Predict how the bending moment above the roller changes.</p>
+          <a class="button" href={sandbox(originalOverhang)}>Open the Week 01 beam in Sandbox</a>
+        </details>
       </details>
+      <div id="example-2">
+        <details class="derivation">
+          <summary>One-sided limits</summary>
+          <p>An <Math tex={String.raw`8\,\mathrm{m}`} /> simply supported beam carries a <Math tex={String.raw`20\,\mathrm{kN}`} /> downward force at midspan. Determine the shear force <Math tex={String.raw`V`} /> immediately to either side of the load. Why is the bending moment <Math tex={String.raw`M`} /> continuous there?</p>
+          <details class="derivation"><summary>Show worked solution</summary>
+            <CourseWorkedSteps steps={legacyBeamExample.steps} />
+          </details>
+          <div class="actions"><a class="button" href={sandbox(legacyBeamExample)}>Open the extra practice beam</a></div>
+        </details>
+      </div>
     </div>
     <WeekFourReading topic="independent-practice" />
   </section>

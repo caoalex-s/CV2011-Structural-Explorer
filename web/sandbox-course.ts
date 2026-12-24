@@ -66,8 +66,9 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         (workspace.querySelector('.workspace-intro') ?? workspace.firstElementChild)?.after(host);
     }
     let state: HTMLElement | null = null;
+    const place = active && new URLSearchParams(location.search).has('fromCourse')
+        ? readPlace(active.example.sandbox.id) : undefined;
     if (active) {
-        const place = new URLSearchParams(location.search).has('fromCourse') ? readPlace(active.example.sandbox.id) : undefined;
         const anchor = active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
         const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + active.week + '/#' + anchor;
         if (active.week <= 4 || place?.week === 1) {
@@ -92,6 +93,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
     return {
         host,
         form,
+        place,
         update(drawing: object) {
             if (!state || !snapshot) return;
             const message = JSON.stringify(drawing) === snapshot ? '' :

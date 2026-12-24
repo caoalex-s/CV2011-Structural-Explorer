@@ -168,6 +168,8 @@ const peakIntensity = Math.max(0, ...distributed.flatMap(load => [intensityAt(lo
     const readings = JSON.parse(figure.dataset.readings!);
     const cut = figure.querySelector<HTMLInputElement>('input[type=range]')!;
     const side = figure.querySelector('fieldset')!;
+    const sumCut = figure.closest('.case-content')?.querySelector<HTMLInputElement>('.addition input[type=range]');
+    if (sumCut) cut.value = sumCut.value;
     const signed = (value: number) => value > 0 ? '+' + value : String(value);
     const areas = figure.querySelectorAll<SVGRectElement>('[data-shear-area]');
     type Actions = { before: number; shear: number; momentBefore: number; moment: number };

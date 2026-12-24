@@ -97,7 +97,7 @@ export const weekOneCases = [
         'The fixed support at $F$ holds $EF$ in place. Hence $E$ cannot move, although $CE$ can rotate relative to $EF$ at the hinge. The roller at $D$ prevents this rotation of $CE$ about $E$. This fixes the position of $C$, and the roller at $B$ prevents rotation of $AC$ about $C$. The beam is stable and, since $D=0$, statically determinate.',
         String.raw`Separate the beam at $C$ and $E$ to obtain $AC$, $CE$ and $EF$. The supports supply $B_y,D_y,F_x,F_y$ and $M_F$. The hinges add $C_x,C_y,E_x$ and $E_y$. Include the $20\,\mathrm{kN}$ force at $C$ on $AC$ only. On $CE$, reverse the arrows for $C_x$ and $C_y$. When we put the two parts together, the hinge forces cancel and the applied $20\,\mathrm{kN}$ force remains.`),
     study('week01-reactions', 'Simply supported beam',
-        String.raw`A $12\,\mathrm{kN}$ force acts downwards at $C$, $2\,\mathrm{m}$ from $A$ on a $6\,\mathrm{m}$ span. Which support carries the larger vertical reaction? Draw the free body and take moments about $A$.`,
+        String.raw`A $12\,\mathrm{kN}$ force acts downwards at $C$, $2\,\mathrm{m}$ from $A$ on a $6\,\mathrm{m}$ span. Which support carries the larger vertical reaction? Draw the free body and choose a moment centre.`,
         'Taking moments about $A$ eliminates both components of the pin reaction.',
         'The pin fixes the position of $A$ and the roller prevents rotation about $A$. The beam is stable and statically determinate.',
         [{ title: 'Support reactions', text: 'The pin supplies $A_x,A_y$ and the roller supplies $B_y$. Moments about $A$ eliminate the pin reactions. Check the result about $B$.',

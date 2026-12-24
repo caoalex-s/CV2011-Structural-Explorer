@@ -97,13 +97,13 @@ const problems = [
     hint:'Work from the free end. Which joints can you finish before the load at $G$ enters an equation?',
     check:raw`The vertical component of the force in $GC$ at $G$ is $3\,\mathrm{kN}$ upwards.`,
     steps:[
-      {title:'Joint A',text:raw`Use $P_A=2\,\mathrm{kN}$. The diagonal pulls upwards and the horizontal member pushes to the left.`,
+      {title:'Joint A',text:raw`Use $P_A=2\,\mathrm{kN}$. Draw both forces in tension. The diagonal pulls upwards. The negative result for the horizontal member means that it pushes to the left.`,
         freeBody:body('joint-a','Two bars and the downward load at A.','Joint $A$'),
         balances:[balance('F_y',raw`F_{AB}/\sqrt2-2`,tension(raw`F_{AB}=2\sqrt2`)),balance('F_x','F_{AG}+2',compression('F_{AG}=-2'))]},
       {title:'Joint B',text:'Both components of the known force point towards $A$. Member $BC$ carries tension and $BG$ carries compression.',
         freeBody:body('joint-b','Three bars at the unloaded upper joint B.','Joint $B$'),
         balances:[balance('F_x','F_{BC}-2',tension('F_{BC}=2')),balance('F_y','-2-F_{BG}',compression('F_{BG}=-2'))]},
-      {title:'Joint G',text:'At $G$ the two compressed bars push to the right and downwards. The load adds to the downward force.',
+      {title:'Joint G',text:'The arrows show the tensile directions. The negative forces in $AG$ and $BG$ reverse those arrows at $G$. The members push to the right and downwards respectively.',
         freeBody:body('joint-g-loaded','Four bars meet at G with 1 kN downwards.','Joint $G$'),
         balances:[balance('F_y',raw`F_{GC}/\sqrt2-2-1`,tension(raw`F_{GC}=3\sqrt2`)),balance('F_x','F_{GF}+2+3',compression('F_{GF}=-5'))]},
       {title:'Section through the second panel',text:'Take moments about $C$ on the left part. Both applied loads contribute.',
@@ -161,6 +161,9 @@ const problems = [
   },
 ];
 ---
-<h3>Guided questions</h3>
-<PracticeQuestions anchor="section-questions" label="Sections" questions={questions} />
+<div id="guided" data-practice-set>
+  <h3>Guided questions</h3>
+  <p>Mark your cut and label the retained part. Which forces does your first equation eliminate? Give each force in kilonewtons and state whether it is tensile or compressive.</p>
+  <PracticeQuestions anchor="section-questions" label="Sections" questions={questions} />
+</div>
 <TrussProblems problems={problems} />

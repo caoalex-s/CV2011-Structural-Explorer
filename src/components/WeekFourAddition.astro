@@ -190,7 +190,19 @@ function profile(loads: Load[]) {
         row.cuts.forEach(cut => cut.setAttribute('transform', `translate(${24 + 192 * index / Number(slider.max)} 0)`));
       }
     }
-    slider.addEventListener('input', readCut);
+    // The separated loads and the combined diagram describe one cut.
+    const plot = solution.querySelector<HTMLInputElement>('.lesson-plot input[type=range]');
+    slider.addEventListener('input', () => {
+      readCut();
+      if (plot && plot.value !== slider.value) {
+        plot.value = slider.value;
+        plot.dispatchEvent(new Event('input'));
+      }
+    });
+    plot?.addEventListener('input', () => {
+      slider.value = plot.value;
+      readCut();
+    });
     readCut();
   }
 </script>

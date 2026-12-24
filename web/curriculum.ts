@@ -1,5 +1,6 @@
 /** The AY 2026–27 course outline sets the teaching order. Examples use the
  * lecture and tutorial methods and the Explorer's internal-force convention. */
+import { sectionSteps } from './truss-section-steps.js';
 import { jointCantilever } from './week02-joints.js';
 import { tension, compression } from './truss-notation.js';
 import { balance, check, type Balance } from './beam-equilibrium.js';
@@ -144,16 +145,9 @@ export const curriculum: CourseWeek[] = [
         methods: 'Choose a cut and a moment centre. Combine sections with joint equilibrium in K-trusses and compound trusses.',
         examples: [jointCantilever, {
             title: 'Method of sections',
-            sandbox: { id: 'truss-section', anchor: 'truss-sections', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
+            sandbox: { id: 'truss-section', anchor: 'moment-centres', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
             problem: String.raw`The lower chord has joints $A$, $G$, $F$ and $E$ from left to right at 2 m intervals. Joints $B$, $C$ and $D$ are 2 m above $G$, $F$ and $E$, respectively. Retain $A$, $B$ and $G$ to the left of a cut through $BC$, $GC$ and $GF$. The only external force on this part is a downward load at $A$ of $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
-            steps: [
-                { title: 'Keep the section with the fewest unknowns', text: String.raw`Cut through $BC$, $GC$, and $GF$ and retain joints $A$, $B$, and $G$. Neither support is on this free body. Assume the three cut members are in tension. The lines of action of $GC$ and $GF$ pass through $G$. The direction triangle of $GC$ has equal legs, so both components are $F_{GC}/\sqrt2$.` },
-                { title: 'Solve one cut force at a time', text: String.raw`Take counterclockwise moments about $G$. Use vertical equilibrium for $GC$, followed by horizontal equilibrium for $GF$. Forces are in kilonewtons and lever arms are in metres.`,
-                    balances: [balance('M_G','2-2F_{BC}',tension('F_{BC}=1')),
-                        balance('F_y',String.raw`-1+F_{GC}/\sqrt2`,tension(String.raw`F_{GC}=\sqrt2`)),
-                        balance('F_x',String.raw`F_{BC}+F_{GC}/\sqrt2+F_{GF}`,compression('F_{GF}=-2'))] },
-                { title: 'Use joint equilibrium for the next member', text: String.raw`Isolate joint $G$. Forces in $AG$ and $GF$ are horizontal. The upward component of the known force in $GC$ is $1\,\mathrm{kN}$. Vertical equilibrium gives $F_{BG}=-1\,\mathrm{kN}$, indicating compression. When a proposed section exposes too many unknowns, joint equilibrium can also be used before cutting to determine one of the forces.` },
-            ],
+            steps: sectionSteps('G'),
         }, {
             title:'K-truss',
             sandbox:{id:'k-truss',anchor:'joint-and-section',exercise:'ideal-planar-truss',

@@ -135,7 +135,7 @@ export function courseDrawingContext(search: string) {
     const drawing = examples.get(lesson);
     if (!drawing) return null;
     return { week: drawing.week, member: drawing.member, layer: drawing.layer, station: drawing.station ?? 0.5,
-        model: drawing.create(), storageKey, momentSide: drawing.week === 4 || drawing.week === 1 ? 'compression' : 'tension' };
+        model: drawing.create(), storageKey, momentSide: 'compression' as const };
 }
 
 /** Week 04 uses one global coordinate even on the three-member overhang.

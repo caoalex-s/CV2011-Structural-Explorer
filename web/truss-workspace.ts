@@ -61,7 +61,8 @@ if (courseLesson && starter) {
 const methodPanel = document.createElement('section');
 el('response').before(methodPanel);
 const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virtual-work', lessonName === 'k-truss',
-    method => record('reveal', 'Generated solution · ' + method));
+    method => record('reveal', 'Generated solution · ' + method),
+    lessonName === 'week02-cantilever' && new URLSearchParams(location.search).get('method') === 'sections');
 const session = createLearningSession({ exercise: 'ideal_planar_truss', notify: message => { el('hint').textContent = message; }, onConnectionChange: () => session.updateStatus() });
 session.updateStatus();
 el('instructor').onclick = async () => { await pendingRecord; el('insights-panel').hidden = false; await session.renderInsights(); el('insights-panel').scrollIntoView(); };

@@ -1,0 +1,152 @@
+---
+import CourseProse from './CourseProse.astro';
+import Formula from './Math.astro';
+import { compressionSymbol, tensionSymbol } from '../../web/truss-notation';
+
+interface Props { problem: string; }
+interface Check {
+  label: string;
+  unit?: string;
+  value: number;
+  correct: string;
+  retry: string;
+  alternative: [number, string];
+}
+const { problem } = Astro.props;
+const raw = String.raw;
+const force = raw`\mathrm{kN}`;
+const checks: Record<string, Check> = {
+  'independent-beam': {
+    label: 'Upward reaction $B_y$', unit: force, value: 12,
+    correct: raw`On $ABH$, $\sum M_A=0$ gives $12(4)-12(2)-4(6)=0$. The hinge force acts downwards on this part.`,
+    retry: 'Isolate $HC$ first. Reverse the hinge force when you transfer it to $ABH$.',
+    alternative: [6, 'The first load alone gives this value. What moment does the force at the hinge produce about $A$?'],
+  },
+  'independent-loading': {
+    label: 'Upward reaction $B_y$', unit: force, value: 9,
+    correct: raw`Taking moments about $A$ gives $9(6)-9(2)-8(4.5)=0$. The horizontal component acts through $A$.`,
+    retry: 'Measure the lever arm of the triangular load from $A$. Only the vertical component of the inclined force has a moment about $A$.',
+    alternative: [7.5, 'The centroid is one third of the loaded length from the larger end. Which end has the larger intensity?'],
+  },
+  'independent-wall': {
+    label: raw`Wall roller, $\sum M_A$ (anticlockwise positive)`, unit: raw`\mathrm{kN\,m}`, value: -24,
+    correct: raw`The sum is $-8(3)=-24\,\mathrm{kN\,m}$. The wall reaction cannot prevent clockwise rotation about $A$.`,
+    retry: 'Draw the normal to the wall. Measure its perpendicular distance from $A$, then take moments of all the forces.',
+    alternative: [0, 'A zero sum would require a balancing moment. Which reaction has a nonzero lever arm about $A$?'],
+  },
+  'independent-lateral': {
+    label: 'Member force $F_{BC}$ (tension positive)', unit: force, value: -7.5,
+    correct: raw`At $B$, $\sum F_y=0$ gives $6+\tfrac45(-7.5)=0$. Member $BC$ pushes down on $B$ $${compressionSymbol}$.`,
+    retry: 'Include the moment of the horizontal load about $A$. At $B$, use the vertical projection of $BC$.',
+    alternative: [7.5, 'A tensile force would pull $B$ upwards. Which direction balances the upward roller reaction?'],
+  },
+  'independent-panel': {
+    label: 'Member force $F_{AC}$ (tension positive)', unit: force, value: 5,
+    correct: raw`At $C$, $\sum F_x=0$ gives $4-\tfrac45(5)=0$. The diagonal pulls $C$ to the left $${tensionSymbol}$.`,
+    retry: 'At $C$, resolve the diagonal along the horizontal leg of the direction triangle. What did you find for the horizontal member at the unloaded joint $D$?',
+    alternative: [4, 'This is the horizontal component. Use the hypotenuse of the direction triangle to recover the axial force.'],
+  },
+  'independent-bracing': {
+    label: 'Total unknowns $m+r$ before the change', value: 16,
+    correct: raw`There are $13+3=16$ unknowns and $2(8)=16$ equations. Which panel can still change shape?`,
+    retry: 'Count each bar between joints once. The two crossing diagonals have no common pin. Include the external reactions.',
+    alternative: [13, 'Include the two reaction components at the pin and one at the roller.'],
+  },
+  'independent-capacity': {
+    label: 'Maximum load $P$', unit: force, value: 8,
+    correct: raw`Each diagonal carries $5P/8=5\,\mathrm{kN}$ in compression. The vertical member carries $8\,\mathrm{kN}$ in tension.`,
+    retry: 'Express each axial force in terms of $P$. Compare each member with the limit for its own force direction.',
+    alternative: [10, 'The vertical member reaches its tensile limit here. Check the compressive force in either diagonal at this load.'],
+  },
+  'independent-cantilever': {
+    label: 'Member force $F_{GF}$ with both loads (tension positive)', unit: force, value: -5,
+    correct: raw`On the left part, $\sum M_C=0$ gives $2(4)+1(2)+2(-5)=0$. Member $GF$ is in compression $${compressionSymbol}$.`,
+    retry: 'Take moments about $C$ on the left part. Which way must the force in $GF$ act to balance the two applied loads?',
+    alternative: [-4, 'This balances the load at $A$ alone. Include the moment of the load at $G$.'],
+  },
+  'independent-roof': {
+    label: 'Initial force $F_{UC}$ (tension positive)', unit: force, value: 1.875,
+    correct: raw`On $ABU$, $\sum F_y=0$ gives $7.5-6-\tfrac45(1.875)=0$. Member $UC$ is in tension $${tensionSymbol}$.`,
+    retry: 'Keep the left part. Compare the reaction at $A$ with the load at $U$ before resolving the diagonal.',
+    alternative: [1.5, 'This is the vertical component. What fraction of the axial force acts vertically?'],
+  },
+  'independent-warren': {
+    label: 'Member force $F_{BF}$ (tension positive)', unit: force, value: 2 * Math.sqrt(13) / 3,
+    correct: raw`Vertical equilibrium gives $16-18+3F_{BF}/\sqrt{13}=0$. The diagonal pulls upwards on $B$ $${tensionSymbol}$.`,
+    retry: 'Resolve vertically on $AEB$. The diagonal rises three units for a horizontal distance of two.',
+    alternative: [2, 'The diagonal must supply this vertical component. Use its direction triangle to find the axial force.'],
+  },
+  'independent-range': {
+    label: 'Upper limit of $P$', unit: force, value: 24,
+    correct: raw`At this load $F_{BC}=(24+12)/3=12\,\mathrm{kN}$. Check the lower limit separately using $F_{BF}\geq0$.`,
+    retry: 'Take moments about $F$ to find the lower chord force in terms of $P$. Which value of $P$ brings it to the tensile limit?',
+    alternative: [12, 'The diagonal carries zero force here. How much more load can the lower chord carry?'],
+  },
+  'transfer-point': {
+    label: 'Shear just to the right of $C$, $V(C^+)$', unit: force, value: -6,
+    correct: raw`The jump is $V(C^+)-V(C^-)=-6-10=-16\,\mathrm{kN}$. The force has zero lever arm at $C$.`,
+    retry: 'Retain the right segment. Positive shear acts upwards on the left face. Which direction balances the roller reaction?',
+    alternative: [10, 'This is the shear just to the left. Include the downward force as the cut crosses $C$.'],
+  },
+  'transfer-cantilever': {
+    label: 'Distance from the wall to the change of curvature', unit: raw`\mathrm{m}`, value: 1,
+    correct: raw`At $s=4-1=3\,\mathrm m$, $M=2s(3-s)=0$. The moment changes sign across this section.`,
+    retry: 'Locate the interior zero of the moment. A distance measured from the tip must be subtracted from the span.',
+    alternative: [2.5, 'Here the shear vanishes. That locates a stationary value of the moment. What must vanish for the curvature to change sign?'],
+  },
+  'transfer-mixed': {
+    label: 'Distance from $A$ to the maximum moment', unit: raw`\mathrm{m}`, value: 3.5,
+    correct: raw`The shear $V=14-4x$ changes from positive to negative here. The moment reaches $24.5\,\mathrm{kN\,m}$.`,
+    retry: 'Find where the signed shear area stops increasing. Check the first interval before comparing the later sections.',
+    alternative: [4, 'The distributed load ends here. Evaluate the shear at this section. Has it already changed sign?'],
+  },
+};
+const check = checks[problem];
+if (!check) throw new Error('Missing calculation check for ' + problem);
+---
+<form hidden class="calculation" data-calculation={problem} data-value={check.value} data-alternative={check.alternative[0]} autocomplete="off">
+  <label for={'value-'+problem}><CourseProse text={check.label} /></label>
+  <div class="entry">
+    <input id={'value-'+problem} type="text" inputmode={check.unit === force || check.value < 0 ? 'text' : 'decimal'}
+      aria-describedby={'feedback-'+problem} required />
+    {check.unit && <Formula tex={check.unit} />}
+    <button type="submit">Check value</button>
+  </div>
+  <div id={'feedback-'+problem} role="status">
+    {[check.correct,check.alternative[1],check.retry,'Enter a number without units. Round to two decimal places if needed.'].map((message,index) =>
+      <p hidden><strong>{['Correct.','Try again.','Try again.',''][index]}</strong> <CourseProse text={message} /></p>)}
+  </div>
+</form>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-calculation]')) {
+    form.hidden = false;
+    const input = form.querySelector('input')!;
+    const messages = form.querySelectorAll('p');
+    function show(index: number) {
+      messages.forEach((message, i) => message.hidden = index !== i);
+      input.setAttribute('aria-invalid', String(index > 0));
+    }
+    input.addEventListener('input', () => show(-1));
+    form.addEventListener('reset', () => show(-1));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const text = input.value.trim().replace('−', '-').replace(',', '.');
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text)) return show(3);
+      // Accept rounding to two decimal places, including an exact half step.
+      const matches = (target: string) => Math.abs(Number(text) - Number(target)) <= 0.005 + 1e-12;
+      if (matches(form.dataset.value!)) show(0);
+      else if (matches(form.dataset.alternative!)) show(1);
+      else show(2);
+    });
+  }
+</script>
+<style>
+  .calculation { padding-block:.85rem; border-top:1px solid var(--line); margin-top:1rem; }
+  .calculation label { font:600 1rem/1.5 var(--font-ui); }
+  .entry { display:flex; gap:.55rem; align-items:center; margin-top:.5rem; flex-wrap:wrap; }
+  input, button { font:600 1rem var(--font-ui); border-radius:.25rem; padding:.55rem .7rem; min-height:2.65rem; }
+  input { background:var(--surface); color:var(--ink); border:1px solid var(--muted); width:6rem; }
+  button { background:var(--accent); color:var(--surface); border:1px solid var(--accent); }
+  .calculation p { margin:.7rem 0 0; }
+  @media print { .calculation { display:none; } }
+</style>

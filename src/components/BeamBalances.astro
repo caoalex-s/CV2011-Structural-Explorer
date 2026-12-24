@@ -21,7 +21,7 @@ const { rows } = Astro.props;
   .verification strong { font:600 .9rem var(--font-ui); color:var(--accent); }
   .verification + .verification { border-top:0; margin-top:0; padding-top:.24rem; }
   @container balances (min-width:40rem) {
-    .balance-row:not(.verification) { display:grid; grid-template-columns:6.2em 14em 1fr; }
+    .balance-row:not(.verification) { display:grid; grid-template-columns:minmax(6.2em,max-content) minmax(14em,max-content) minmax(0,1fr); }
   }
   @container balances (max-width:27rem) {
     .balance-row { font-size:.95rem; column-gap:.55rem; }

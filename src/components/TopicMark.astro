@@ -1,0 +1,125 @@
+---
+import { courseColors, forceSymbol, openJoint, supportShape } from '../../web/symbols';
+
+interface Props { week: number; }
+const { week } = Astro.props;
+const { member, muted, force, reaction: ochre } = courseColors;
+
+// Use the worked spans and support locations for the two portals and the
+// unit-load truss. Other beam icons share the same support stations.
+const supports: Record<number, [number, number, number]> = {
+  4: [37, 136, 36], // Leave space below the supports for the moment diagram.
+  6: [54, 114, 75],  // 4 m span, 3 m columns
+  7: [38, 122, 75],  // 6 m span, 3 m columns
+  12: [47, 113, 75], // 6 m span, 4 m rise
+};
+const [left, right, base] = supports[week] ?? [24, 136, 70];
+const supported = [1, 2, 3, 4, 6, 7, 9, 12].includes(week);
+const apex = week === 12 ? 31 : 39;
+const triangle = [[left, base], [80, apex], [right, base]];
+const panels = [[24, 70], [52, 26], [80, 70], [108, 26], [136, 70]];
+const joints = week === 3 ? panels : [2, 12].includes(week) ? triangle : [];
+// Week 04 uses the 12 kN load at one third of the 6 m span.
+const loadX = left + (right - left) / 3;
+const load = (x: number, y: number, length: number) =>
+  forceSymbol(x, y, 0, -1, force, '', length, 4);
+---
+<svg class="topic-mark" viewBox="0 0 160 100" aria-hidden="true" fill="none"
+  stroke-linejoin="round" stroke-linecap="round" style={`--member:${member};--muted:${muted};--force:${force};--ochre:${ochre}`}>
+  {supported && <g stroke={member} stroke-width="2.6">
+    <g transform={`translate(${left} ${base}) scale(.86)`} set:html={supportShape('pin')} />
+    <g transform={`translate(${right} ${base}) scale(.86)`} set:html={supportShape(week === 7 ? 'pin' : 'roller')} />
+  </g>}
+
+  {week === 1 && <>
+    <path class="structure" d="M24 70H136" />
+    <g transform="translate(80 70) scale(1.8)" set:html={load(0,0,28)} />
+  </>}
+  {joints.length > 0 && <>
+    <path class="structure" d={week === 3 ? 'M24 70L52 26L80 70L108 26L136 70ZM52 26H108'
+      : `M${left} ${base}L80 ${apex}L${right} ${base}Z`} />
+    {joints.map(([x,y]) => <g set:html={openJoint(x, y, 5.5)} />)}
+    {week === 2 && <g transform="translate(80 39) scale(1.6)" set:html={load(0,0,19)} />}
+    {week === 3 && <path class="cut" d="M82 8L49 92" />}
+    {week === 12 && <>
+      <g transform="translate(80 31) scale(1.6)" set:html={load(0,0,14)} />
+      <text class="unit" x="92" y="25" fill={force}>1</text>
+    </>}
+  </>}
+  {week === 4 && <>
+    <path class="structure" d={`M${left} ${base}H${right}`} />
+    <g transform={`translate(${loadX} ${base}) scale(1.6)`} set:html={load(0,0,16)} />
+    {/* Plot sagging above a separate zero line, with the peak under the load. */}
+    <path class="reference" d="M33 94H148" />
+    <path class="positive" d={`M${left} 94 L${loadX} 59 L${right} 94 Z`} />
+    <text class="svg-variable" x="1" y="95" fill={member}>M</text>
+  </>}
+  {week === 5 && <>
+    <path class="reference" d="M16 50H144" />
+    <path class="positive" d="M24 50V14L80 50Z" />
+    <path class="negative" d="M80 50H136V86Z" />
+  </>}
+  {week === 6 && <>
+    <path class="structure" d="M54 75V30H114V75" />
+    <g transform="translate(54 30) scale(1.5)" set:html={forceSymbol(0,0,1,0,force,'',15,4)} />
+    <g transform="translate(84 30) scale(1.5)" set:html={load(0,0,15)} />
+  </>}
+  {week === 7 && <>
+    <path class="structure" d="M38 75V33H122V75" />
+    <g set:html={openJoint(80, 33, 6)} />
+    <g transform="translate(59 33) scale(1.6)" set:html={load(0,0,15)} />
+  </>}
+  {week === 8 && <>
+    <g transform="translate(24 34)" stroke={member} stroke-width="3" set:html={supportShape('fixed')} />
+    <path class="original" d="M24 34H136" />
+    <path class="deflected" d="M24 34C61.33 34 98.67 56 136 78" />
+    <g transform="translate(136 34) scale(1.5)" set:html={load(0,0,16)} />
+  </>}
+  {week === 9 && <>
+    <path class="original" d="M24 70H136" />
+    <path class="deflected" d="M24 70C42.67 80 61.33 90 80 90S117.33 80 136 70" />
+    <g transform="translate(80 70) scale(1.75)" set:html={load(0,0,29)} />
+  </>}
+  {week === 10 && <>
+    {/* Left support to midspan. The centroid lies one third of this
+        interval from the tall end and one third of the height above the axis. */}
+    <defs>
+      <pattern id="moment-area-hatch" width="13" height="13" patternUnits="userSpaceOnUse">
+        <path d="M0 0L13 13" stroke={force} stroke-width="2.5" />
+      </pattern>
+    </defs>
+    <path class="reference" d="M8 86H151" />
+    <path class="positive" d="M16 86L142 14V86Z" />
+    <path fill="url(#moment-area-hatch)" d="M16 86L142 14V86Z" />
+    <circle cx="100" cy="62" r="6.5" fill={member} stroke="white" stroke-width="2" />
+    <text class="unit" x="6" y="33" fill={member}><tspan class="svg-variable">M</tspan>/<tspan class="svg-variable">EI</tspan></text>
+  </>}
+  {week === 11 && <>
+    <path class="positive" d="M33 74L122 16V74Z" />
+    <path class="reference" d="M33 8V74H132" />
+    <text class="svg-variable" x="4" y="30" fill={member}>P</text>
+    <text class="unit" x="133" y="88" fill={member}>Δ</text>
+  </>}
+  {week === 13 && <>
+    {/* Week 13 at 21 units/m, displacements magnified 150 times. The column
+        has constant curvature. The arm starts with the corner rotation plus
+        shear strain. Its last two Bézier increments are equal for zero tip moment. */}
+    <g transform="translate(51 89) rotate(-90) scale(.8)" stroke={member} stroke-width="3" set:html={supportShape('fixed')} />
+    <path class="original" d="M51 89V26H93" />
+    <path class="deflected" d="M51 89q0 -31.3425 14.175 -62.685c14 6.51 28 15.12 42 23.73" />
+    <g transform="translate(93 26) scale(1.4)" set:html={load(0,0,14)} />
+  </>}
+</svg>
+
+<style>
+  text { font-size:30px; }
+  .unit { font-family:var(--font-math-roman); }
+  .structure { stroke:var(--member); stroke-width:4.5; }
+  .reference, .original { stroke:var(--muted); stroke-width:2; }
+  .original, .cut { stroke-dasharray:7 6; }
+  .cut { stroke:var(--muted); stroke-width:3; }
+  .deflected { stroke:var(--ochre); stroke-width:5; }
+  .positive, .negative { fill-opacity:.18; stroke-width:3.5; }
+  .positive { fill:var(--force); stroke:var(--force); }
+  .negative { fill:var(--ochre); stroke:var(--ochre); }
+</style>

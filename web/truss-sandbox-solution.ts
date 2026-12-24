@@ -4,7 +4,7 @@ import { renderTrussJoints, renderTrussSection, renderRetainedSection } from './
 import { mountTrussVirtualWork } from './truss-virtual-work.js';
 
 export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, curvedExample = false,
-    onReveal: (method: string) => void = () => {}) {
+    onReveal: (method: string) => void = () => {}, cantileverCut = false) {
     host.className = 'panel sandbox-course-method';
     host.innerHTML = '<h2>Generate a worked solution</h2><form class="sandbox-course-picker">' +
         '<label>CV2011 method <select name="method"><option value="joints">Method of joints</option>' +
@@ -39,7 +39,7 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, cu
         }
     }
     virtualPanel.addEventListener('input', checkVirtual);
-    method.value = virtualLesson ? 'virtual' : curvedExample ? 'sections' : 'joints';
+    method.value = virtualLesson ? 'virtual' : curvedExample || cantileverCut ? 'sections' : 'joints';
     if (curvedExample) {
         axis.value = 'joints';
         retained.value = 'A, B, L';
@@ -118,7 +118,14 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, cu
             pending = false;
             virtualSeen = false;
             current = drawing;
-            const previous = curvedExample && (reset || !centre.value) ? 'L' : centre.value;
+            const initial = reset || !centre.value;
+            const previous = initial && curvedExample ? 'L' : initial && cantileverCut ? 'C' : centre.value;
+            if (initial && cantileverCut) {
+                method.value = 'sections';
+                axis.value = 'x';
+                side.value = 'left';
+                cut.value = '3';
+            }
             if (curvedExample && reset) {
                 method.value = 'sections';
                 axis.value = 'joints';
@@ -127,7 +134,7 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, cu
             }
             centre.innerHTML = drawing.joints.map(point => '<option>' + point.id + '</option>').join('');
             if (drawing.joints.some(point => point.id === previous)) centre.value = previous;
-            if (reset || !cut.value) setDefaultCut();
+            if ((reset && !cantileverCut) || !cut.value) setDefaultCut();
             clear();
             virtual.update(drawing, reset);
             options();

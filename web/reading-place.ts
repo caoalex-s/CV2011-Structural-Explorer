@@ -7,6 +7,7 @@ export interface ReadingPlace {
     scroll: number;
     panels: number[];
     controls: string[];
+    predictions?: number[];
 }
 
 const key = (lesson: string) => 'cv2011-reading-v1:' + lesson;

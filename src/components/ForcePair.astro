@@ -1,0 +1,37 @@
+---
+import { courseColors, courseStroke, forceSymbol, horizontalDimension } from '../../web/symbols';
+import Formula from './Math.astro';
+---
+<div class="force-pair">
+  {[false, true].map(separated => (
+    <figure class="cut-figure">
+      <svg viewBox="0 0 248 190" role="img" aria-label={separated
+        ? 'Upward force at O and equal downward force a distance d to its right.'
+        : 'Equal upward and downward forces on the same vertical line at O.'}>
+        <path d="M18 83H230" stroke={courseColors.member} stroke-width={courseStroke.member} />
+        <g set:html={forceSymbol(60, 83, 0, 1, courseColors.force, '', 52, 3)} />
+        <g set:html={forceSymbol(separated ? 188 : 60, 83, 0, -1, courseColors.force, '', 52, 3)} />
+        <g class="svg-variable" fill={courseColors.ink}>
+          <text x="39" y="76">O</text>
+          <text x="70" y="128">F</text>
+          <text x={separated ? 198 : 70} y="47">F</text>
+        </g>
+        {separated && <g fill={courseColors.muted} class="svg-variable">
+          <path d="M60 145V173 M188 92V173" stroke={courseColors.muted} stroke-width={courseStroke.dimension} />
+          <g set:html={horizontalDimension(60,188,168,'d')} />
+        </g>}
+      </svg>
+      <figcaption>{separated ? 'Parallel lines' : 'Common line'} · <Formula tex={separated ? 'd>0' : 'd=0'} /></figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .force-pair { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+  .force-pair figure { margin:0; padding:.45rem; }
+  .force-pair svg { max-width:16rem; font-size:18px; }
+  .svg-variable { font-family:var(--font-math); font-style:italic; }
+  @container chapter (max-width:24rem) {
+    .force-pair { gap:.4rem; }
+    .force-pair svg { font-size:22px; }
+  }
+</style>

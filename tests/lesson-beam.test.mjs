@@ -91,7 +91,7 @@ test('lesson equations render and diagram-side changes preserve vector origins',
         for (const section of [0.1, 0.5, 0.9]) {
             assert.doesNotMatch(reactionEquations(inputs) + sectionEquations(inputs, section), /math-error/);
             const origins = svg => [...svg.matchAll(/data-origin-x="([^"]+)" data-origin-y="([^"]+)"/g)].map(match => match.slice(1));
-            assert.deepEqual(origins(beamDrawing(inputs, section)), origins(beamDrawing(inputs, section, true)));
+            assert.deepEqual(origins(beamDrawing(inputs, section)), origins(beamDrawing(inputs, section, false)));
         }
     }
 });
