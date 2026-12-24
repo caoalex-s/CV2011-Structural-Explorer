@@ -59,8 +59,13 @@ try {
                 assert.equal(await page.locator(key).first().inputValue(),value,anchor);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,anchor);
             if (item.fields?.['[name=method]'] || item.fields?.['[name=retained]'] || item.fields?.['[name=side]']) {
+                await page.locator('[data-activity=solve]').click();
                 const action = page.locator('.sandbox-course-method form>button').first();
-                if (width === 390) assert.ok((await action.boundingBox()).y < 1000,anchor);
+                if (width === 390) {
+                    const attempt = page.locator('.truss-attempt');
+                    assert.ok((await attempt.boundingBox()).y < 1000,anchor);
+                    assert.ok((await action.boundingBox()).y < 1350,anchor);
+                }
                 await action.click();
                 const output = page.locator('[data-truss-method-output]');
                 await output.locator(item.fields?.['[name=method]'] === 'joints' ? '.truss-direction' : 'figure').first().waitFor({state:'attached'});

@@ -59,3 +59,35 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     grid.after(prediction);
     prediction.classList.add('truss-prediction');
 }
+
+export type TrussActivity = 'model' | 'analyse' | 'solve';
+
+export function trussActivities(before: Element, change: (key:TrussActivity)=>void) {
+    const group = document.createElement('div');
+    group.className = 'beam-activities truss-activities';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Sandbox activity');
+    const labels = {model:'Model',analyse:'Analyse',solve:'Solve'};
+    function select(key:TrussActivity) {
+        document.body.dataset.trussActivity = key;
+        for (const button of group.querySelectorAll('button'))
+            button.setAttribute('aria-pressed',String(button.dataset.activity===key));
+    }
+    for (const key of ['model','analyse','solve'] as const) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.activity = key;
+        button.textContent = labels[key];
+        button.onclick = ()=>{
+            if (document.body.dataset.trussActivity===key) return;
+            select(key);
+            change(key);
+        };
+        group.append(button);
+    }
+    before.before(group);
+    select('model');
+    return {select, pending(value:boolean) {
+        for (const button of group.querySelectorAll('button')) button.disabled = value && button.dataset.activity!=='model';
+    }};
+}

@@ -94,7 +94,7 @@ function check(solution: Solution) {
     }
     const horizontal = actions.map(a => a.fx), vertical = actions.map(a => a.fy);
     const moments = actions.flatMap(a => [a.fx, a.fy, a.couple, a.point.x - pivot.point.x, a.point.y - pivot.point.y]);
-    return `<h3>Whole-structure check</h3>
+    return `<h3 data-study-step="Check">Whole-structure check</h3>
         ${reactions(solution)}
         <p>The hinge forces cancel in pairs. Check the applied loads and support reactions using the unrounded values.</p>` +
         verify('F_x', signedTerms(horizontal), horizontal) +
@@ -109,7 +109,7 @@ export function renderRigidEquilibrium(model: Model, partition: Partition) {
     const drawn = new Set<Body>();
     const solved = new Set<string>();
     let previous: Body | undefined;
-    let html = `<h3>Free bodies</h3>
+    let html = `<h3 data-study-step="Equilibrium">Free bodies</h3>
         <p>Take forces to the right and upwards and anticlockwise moments as positive. The gold arrows show the assumed directions of the unknowns. A negative value reverses the corresponding arrow. At each hinge the two parts exert equal and opposite forces on each other.</p>`;
     if (bodies.some(body => body.loads.some(a => a.distribution))) {
         html += `<p>Replace each distributed load by its resultant ${math('W')}. Measure the centroid distance ${math('\\bar s')} from the start of each loaded region along the member.</p>`;

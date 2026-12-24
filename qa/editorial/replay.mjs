@@ -120,6 +120,7 @@ async function keyboardAndTouch(page, mobile) {
 }
 
 async function revealSection(page, side) {
+    await page.locator('[data-activity=solve]').click();
     if (side === 'right') await page.locator('#section-side').selectOption('right');
     for (const [member, force] of Object.entries({BC:'T',GC:'T',GF:'C'})) {
         await page.locator('#predict-' + member).selectOption(force);

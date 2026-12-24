@@ -11,6 +11,8 @@ registerHooks({ resolve(specifier, context, next) {
 
 const { courseStatics, renderCourseStatics, renderForceSuperposition } = await import('../web/course-statics.ts');
 const { rigidParts, renderStability, freeMotion } = await import('../web/week01-stability.ts');
+const { criticalSections, interiorRoots, sectionAt } = await import('../web/beam-critical.ts');
+const { beamIntervals, beamExpressions } = await import('../web/beam-intervals.ts');
 const { workshopStations } = await import('../web/week04-workshop.ts');
 const { distributedLoad, loadEnvelopes } = await import('../web/distributed-load.ts');
 const { fitDrawing, zoomDrawing, drawingKey, compactDrawing } = await import('../web/drawing-view.ts');
@@ -1575,4 +1577,147 @@ test('independent trusses open with the stated loading and separate edits from t
         assert.equal(trussLesson('k-truss', query).practice, undefined);
     }
     assert.equal(practiceTrussPath('independent-warren'), undefined);
+});
+
+test('Week 04 interval equations agree with a separate mesh cut inside each interval', async () => {
+    const { week04WorkshopCases } = await import('../web/week04-workshop.ts');
+    for (const entry of week04WorkshopCases) {
+        const id = entry.sandbox.id;
+        const { model, member } = courseDrawingContext('?lesson=' + id);
+        const beam = beamIntervals(model, member);
+        assert.ok(beam, id);
+        for (const interval of beam.intervals) {
+            const distance = (interval.to - interval.from) / 2;
+            const cut = lessonBeamCut(model, interval.from + distance);
+            const sample = meshSample(model, cut.member, cut.station);
+            const value = coefficients => coefficients.reduceRight((v,c) => v * distance + c, 0);
+            close(value(interval.shear), sample.V);
+            close(value(interval.moment), sample.M);
+        }
+    }
+});
+
+test('one-sided shears follow the edited load and the moment remains continuous', () => {
+    const { model, member } = courseDrawingContext('?lesson=week04-mixed');
+    for (const [force, left, right, description] of [
+        [90, 15, -75, /changes sign/],
+        [60, 0, -60, /limiting shear is zero/],
+        [1, -29.5, -30.5, /keeps the same sign/],
+    ]) {
+        model.loads[1].fy = -force;
+        const [first, second] = beamIntervals(model,member).intervals;
+        close(first.endV,left);
+        close(second.shear[0],right);
+        close(first.endM,second.moment[0]);
+        assert.match(beamExpressions(model,member,0.5,'right'),description);
+    }
+    model.nodes[1].y = 2;
+    assert.equal(beamExpressions(model,member,0.5,'right'),'');
+});
+
+test('the selected joint carries the known forces and retains the complete calculation', () => {
+    const model = courseTrussDrawing('week02-cantilever');
+    const html = renderTrussJoints(model,'G');
+    const [focus, sequence] = html.split('<details class="joint-sequence">');
+    assert.match(focus,/aria-label="Forces at joint G"/);
+    assert.match(focus,/F_\{AG\}=-1/);
+    assert.match(focus,/F_\{GF\}=-2/);
+    assert.match(focus,/truss-direction/);
+    assert.match(sequence,/Forces at joint A/);
+    model.joints.find(j=>j.id==='A').fy = -2;
+    assert.match(renderTrussJoints(model,'G'),/F_\{GF\}=-4/);
+    assert.match(renderTrussJoints(courseTrussDrawing('zero-force-truss'),'D'),/Resolve perpendicular/);
+});
+
+test('a point load can move the peak away from the load station', () => {
+    const {model,member} = courseDrawingContext('?lesson=week04-mixed');
+    const original = beamIntervals(model,member);
+    close(sectionAt(original,4,'left').V,15);
+    close(sectionAt(original,4,'right').V,-75);
+    close(criticalSections(original).maximum,300);
+    model.loads[1].fy = -1;
+    const revised = beamIntervals(model,member);
+    const {maximum,candidates} = criticalSections(revised);
+    const peak = candidates.find(p=>p.stationary);
+    close(peak.x,90.5/30);
+    close(maximum,90.5**2/60);
+    const atPeak = sectionAt(revised,peak.x,'right');
+    close(atPeak.V,0);
+    close(atPeak.M,maximum);
+    close(meshSample(model,member,atPeak.station).M,maximum);
+});
+
+test('overhang uses the common coordinate across members and distinguishes signed extrema', () => {
+    const {model,member} = courseDrawingContext('?lesson=week04-overhang');
+    const beam = beamIntervals(model,member);
+    const result = criticalSections(beam);
+    close(result.maximum,6.25);
+    close(result.minimum,-8);
+    close(result.magnitude,8);
+    assert.equal(result.reversals.length,1);
+    close(result.reversals[0],8/3);
+    close(sectionAt(beam,8/3,'right').M,0);
+    assert.notEqual(sectionAt(beam,2,'left').member,sectionAt(beam,2,'right').member);
+});
+
+test('moment zeros, touches, couple jumps and constant intervals are distinct', () => {
+    // Local polynomials M = (x-1)^2 followed by a negative constant.
+    const beam = {length:3,offset:0,intervals:[
+        {from:0,to:2,moment:[1,-2,1,0],shear:[-2,2,0],endM:1,endV:2},
+        {from:2,to:3,moment:[-2,0,0,0],shear:[0,0,0],endM:-2,endV:0},
+    ]};
+    const result = criticalSections(beam);
+    assert.deepEqual(result.touches,[1]);
+    assert.deepEqual(result.reversals,[]);
+    assert.deepEqual(result.jumps,[2]);
+    assert.equal(result.plateaux.length,1);
+    assert.deepEqual(result.candidates.filter(p=>p.x===2).map(p=>[p.side,p.value]),[['left',1],['right',-2]]);
+    const roots = interiorRoots([-6,11,-6,1],4);
+    assert.equal(roots.length,3);
+    roots.forEach((value,i)=>close(value,i+1));
+});
+
+test('truss trial arrows stay tensile while actual member actions reverse with the load', async () => {
+    const {jointDiagram, checkForce} = await import('../web/truss-study.ts');
+    const drawing = courseTrussDrawing('week02-triangle');
+    function radialChanges(trial) {
+        const body = jointDiagram(drawing,solve(drawing),'C',trial);
+        const shafts = [...body.matchAll(/class="hit" d="M ([-.\d]+) ([-.\d]+) L ([-.\d]+) ([-.\d]+)"/g)];
+        return shafts.slice(0,2).map(([,x,y,u,v])=>Math.sign(Math.hypot(u,v)-Math.hypot(x,y)));
+    }
+    assert.deepEqual(radialChanges(true),[1,1]);
+    assert.deepEqual(radialChanges(false),[-1,-1]);
+    drawing.joints.find(j=>j.id==='C').fy *= -1;
+    assert.deepEqual(radialChanges(true),[1,1]);
+    assert.deepEqual(radialChanges(false),[1,1]);
+    assert.match(checkForce(-10,10),/sign/);
+    assert.match(checkForce(0,0),/Correct/);
+    assert.doesNotMatch(checkForce(NaN,0),/Correct/);
+});
+
+test('the collinear chord hint accounts for a load added at the lower joint', async () => {
+    const {jointHint} = await import('../web/truss-study.ts');
+    const drawing = courseTrussDrawing('zero-force-truss');
+    assert.match(jointHint(drawing,'D'),/on its own/);
+    drawing.joints.find(j=>j.id==='D').fy = -2;
+    const hint = jointHint(drawing,'D');
+    assert.match(hint,/applied load/);
+    assert.match(hint,/F_\{DC\}/);
+    assert.doesNotMatch(hint,/math-error/);
+});
+
+test('the force isolated in the K-truss follows the moment centre', async () => {
+    const {sectionStudy,momentHint} = await import('../web/truss-study.ts');
+    const drawing = courseTrussDrawing('k-truss');
+    const keep = new Set('ABL');
+    for (const [centre,member] of [['L','BC'],['B','LK']]) {
+        const outcome = sectionStudy(drawing,{keep,centre});
+        assert.deepEqual(outcome.section.unknowns.map(f=>f.display),['F_{'+member+'}']);
+        assert.match(momentHint(outcome),/Only/);
+    }
+    keep.add('M');
+    const outcome = sectionStudy(drawing,{keep,centre:'L'});
+    assert.equal(outcome.unresolved,true);
+    assert.equal(outcome.section.unknowns.length,0);
+    assert.doesNotMatch(momentHint(outcome),/Only/);
 });

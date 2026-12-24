@@ -42,7 +42,7 @@ export function hingedBeamView(model: Model, result: StaticsResult): string {
     const location = load.point.x === hinge.point.x ? `at ${b}` : load.point.x === roller.point.x ?
         `at ${c}` : `${round(load.point.x - hinge.point.x)} m from ${b} towards ${c}`;
     const description = `${round(-load.fy)} kN downwards, ${location}.`;
-    return `<figure style="margin:1em 0">
+    return `<figure data-study-figure style="margin:1em 0">
         <svg role="img" viewBox="0 0 360 262" aria-label="Free bodies of ${b}${c} and ${a}${b}. ${description}"
              style="display:block;width:100%;max-width:26rem;margin:auto;background:white;fill:${member};text-anchor:middle;font-size:15px">
           ${line(68,endBC)}

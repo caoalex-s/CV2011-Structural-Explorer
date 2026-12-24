@@ -22,7 +22,8 @@ try {
         }
         const layers = page.locator('#layers');
         assert.ok((await layers.boundingBox()).y < beam.y);
-        assert.equal(await layers.locator('button:visible').count(), 5);
+        assert.equal(await layers.locator('button[data-layer]:visible').count(), 5);
+        assert.ok(await layers.locator('#pair-diagrams').isVisible());
         const picker = page.locator('#drawing-object');
         await picker.focus();
         // Type ahead to the first point force. ArrowDown alone opens the

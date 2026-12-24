@@ -27,7 +27,7 @@ try {
             input.dispatchEvent(new Event('input'));
         }, String(tenths));
         await example.locator('a[href*="lesson=week04-' + name + '"]').click();
-        await solution.locator('summary').first().click();
+        await page.locator('#sandbox-solution-action').click();
         await solution.locator('form > button').click();
         const equations = await solution.locator('annotation').allTextContents();
         assert.ok(equations.some(tex => tex.startsWith('M=' + moment + '\\,')), name + ' at ' + tenths / 10);
@@ -45,9 +45,14 @@ try {
     await example.locator('a[href*="lesson=week04-superposition"]').click();
     const grip = page.locator('#sandbox-cut-grip');
     await grip.waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#moment-side').isVisible(), false);
+    await page.locator('#lesson-results').click();
+    assert.equal(await page.locator('#moment-side').inputValue(), 'compression');
     await page.locator('#moment-side').selectOption('tension');
     await page.reload();
     await grip.waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#moment-side').isVisible(), false);
+    await page.locator('#lesson-results').click();
     assert.equal(await page.locator('#moment-side').inputValue(), 'tension');
     console.log('Verified fresh cuts, individual and combined moments, lesson return and reload.');
 } finally {

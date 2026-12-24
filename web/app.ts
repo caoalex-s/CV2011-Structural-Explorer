@@ -3,6 +3,9 @@
  * and worked.ts. learning-session.ts owns connection settings and submitted records.
  * New lesson pages can supply models through this boundary without changing engine.ts.
  */
+import { beamIntervals, type Beam } from './beam-intervals.js';
+import { sectionAt } from './beam-critical.js';
+import { beamDiagrams, criticalLinks } from './beam-diagrams.js';
 import { setWorkspaceBusy } from './workspace-readiness.js';
 import { analyse, example, lineLoadAxis, position, splitMember, nodeLabels, referenceMember } from './engine.js';
 import type { Model, Analysis, Point, Member, Support, Load, Sample } from './engine.js';
@@ -66,6 +69,10 @@ if (lesson) {
     const lessonLink = drawingLesson ? '' : '<a href="learn/beam-basics/">← Back to the beam lesson</a> · ';
     $('workspace').insertAdjacentHTML('afterbegin', `<p class="lesson-banner">${lessonLink}<a href="./#sandbox">Return to your saved sandbox</a> · <button id="restart-lesson" class="quiet">Restart lesson example</button></p>`);
     $('restart-lesson').onclick = () => {
+        courseSolution?.reset();
+        activity = guidedDrawing ? 'model' : 'analyse';
+        paired = lessonWeek === 4;
+        if (courseMethodPanel) courseMethodPanel.open = false;
         commit(() => {
             model = clone(lesson.model);
             if (drawingLesson) {
@@ -119,14 +126,79 @@ if (drawingLesson && courseGuide) {
     const lessonBanner = document.querySelector('.lesson-banner');
     if (notes && lessonBanner) notes.append(lessonBanner);
 }
+const lessonWeek = courseGuide?.place?.week ?? courseEntry?.week;
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
-    activeExample?.sandbox.id ?? '', courseGuide?.place?.week, () => renderFreeBody(sectionSample()));
+    activeExample?.sandbox.id ?? '', lessonWeek, () => render());
 const solutionAction = $('sandbox-solution-action');
+const guidedDrawing = !!(sandboxMethods && drawingLesson && lessonWeek && lessonWeek <= 4);
+const beamWorkspace = sandboxMethods && (!lesson || guidedDrawing);
+type Activity = 'model' | 'analyse' | 'solve';
+let activity: Activity = guidedDrawing ? 'model' : 'analyse';
+let inspecting = !guidedDrawing;
+let paired = lessonWeek === 4;
+const activities = document.createElement('div');
+activities.className = 'beam-activities';
+activities.setAttribute('role','group');
+activities.setAttribute('aria-label','Sandbox activity');
+const pairAction = document.createElement('button');
+pairAction.type = 'button';
+pairAction.id = 'pair-diagrams';
+pairAction.innerHTML = '<b aria-hidden="true">V, M</b><span>Diagrams</span>';
+pairAction.title = 'Align the shear force and bending moment diagrams';
+if (beamWorkspace) {
+    const heading = document.querySelector('.workspace-intro + .sandbox-course-task') ?? document.querySelector('.workspace-intro')!;
+    heading.after(activities);
+    solutionAction.classList.remove('primary');
+    for (const key of ['model','analyse','solve'] as const) {
+        const action = key==='solve' ? solutionAction : document.createElement('button');
+        if (key!=='solve') action.id = guidedDrawing && key==='analyse' ? 'lesson-results' : 'beam-'+key;
+        action.setAttribute('type','button');
+        action.dataset.activity = key;
+        action.textContent = {model:'Model',analyse:'Analyse',solve:'Solve'}[key];
+        activities.append(action);
+        action.onclick = () => {
+            if (key!=='solve' && activity==='solve') courseSolution?.reset();
+            if (key==='solve' && tool!=='select') {
+                tool = 'select';
+                start = hover = null;
+                controls.showTool(tool);
+                $('tool-hint').textContent = 'Select an object to edit. Drag to move.';
+            }
+            activity = key;
+            if (courseMethodPanel) courseMethodPanel.open = key==='solve';
+            if (key!=='analyse') $('section-free-body').removeAttribute('open');
+            if (lessonWeek===1) {
+                const reactions = document.querySelector<HTMLDetailsElement>('.support-reactions');
+                if (reactions) reactions.open = key==='analyse';
+            }
+            render();
+            if (key==='solve') courseSolution!.focus();
+        };
+    }
+    $('layers').prepend(pairAction);
+    pairAction.onclick = () => {
+        paired = !paired;
+        layer = 'M';
+        render();
+    };
+}
+function updateLessonView() {
+    inspecting = activity==='analyse';
+    document.body.classList.toggle('lesson-attempt', mode==='sandbox' && !inspecting);
+    document.body.classList.toggle('lesson-reactions', guidedDrawing && lessonWeek===1 && mode==='sandbox' && !(activity==='solve' && courseSolution?.usesSection()));
+    document.body.classList.toggle('beam-solving', activity==='solve' && mode==='sandbox');
+    activities.hidden = mode!=='sandbox';
+    for (const action of activities.querySelectorAll('button'))
+        action.setAttribute('aria-pressed',String(action.dataset.activity===activity));
+    if (beamWorkspace && courseMethodPanel) courseMethodPanel.hidden = mode!=='sandbox' || activity!=='solve';
+}
 if (courseMethodPanel) {
     (courseGuide?.host ?? workedPanel).before(courseMethodPanel);
-    solutionAction.onclick = courseSolution!.focus;
-    courseMethodPanel.ontoggle = () => solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
+    if (!beamWorkspace) solutionAction.onclick = () => courseSolution!.focus();
+    courseMethodPanel.ontoggle = () => {
+        solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
+    };
 }
 let analysis: Analysis = analyse(model);
 let tool = 'select', layer = drawingLesson ? drawingLesson.layer : 'M', mode = 'sandbox';
@@ -602,8 +674,65 @@ function jointDrawing(node: Point) {
     return `<g class="clickable" data-object="node" data-id="${escape(node.id)}" data-joint-symbol="${pinned ? 'pinned' : semiRigid ? 'semi-rigid' : title === 'Rigid joint' ? 'rigid' : 'custom'}"><title>${title} ${nodeLabels(model).get(node.id)}</title><circle cx="${p.x}" cy="${p.y}" r="13" class="node-hit"/>${shape}${selected?.id === node.id ? `<circle cx="${p.x}" cy="${p.y}" r="15" stroke="${courseColors.force}" fill="none" stroke-dasharray="3 3"/>` : ''}<text x="${p.x + offset.x}" y="${p.y + offset.y}" text-anchor="middle" class="node-label">${nodeLabels(model).get(node.id)}</text></g>`;
 }
 function responsesVisible() {
-    return (mode !== 'practice' || practiceResultsVisible) && (!portalExercise || momentExercise?.visible === true);
+    return (mode !== 'sandbox' || inspecting) && (mode !== 'practice' || practiceResultsVisible) && (!portalExercise || momentExercise?.visible === true);
 }
+const charts = document.createElement('div');
+charts.className = 'beam-charts';
+charts.innerHTML = '<div class="plot-cut" role="slider" tabindex="0" aria-label="Cut from left end in metres" aria-valuemin="0"></div><div class="plot-links"></div>';
+const plotCut = charts.firstElementChild as HTMLElement;
+const plotLinks = charts.lastElementChild as HTMLElement;
+let diagramCache: { analysis: Analysis; member: string; beam?: Beam } | undefined;
+
+function alignDiagrams() {
+    const eligible = beamWorkspace && isDrawingSandbox() && responsesVisible() && analysis.status==='stable';
+    if (eligible && (diagramCache?.analysis!==analysis || diagramCache.member!==currentMember)) {
+        diagramCache = {analysis,member:currentMember,beam:beamIntervals(model,currentMember)};
+        plotLinks.innerHTML = diagramCache.beam ? criticalLinks(diagramCache.beam) : '';
+    }
+    const beam = eligible ? diagramCache?.beam : undefined;
+    pairAction.hidden = !beam;
+    charts.hidden = !paired || !beam;
+    pairAction.setAttribute('aria-pressed',String(!charts.hidden));
+    pairAction.classList.toggle('active',!charts.hidden);
+    controls.showLayer(charts.hidden ? layer : '');
+    $('moment-options').hidden = charts.hidden && layer!=='M';
+    if (!beam || charts.hidden) return false;
+    const matrix = svg.getScreenCTM(), rect = svg.getBoundingClientRect();
+    if (!matrix || !rect.width) return false;
+    const start = position(model,currentMember,0);
+    const distance = beam.offset+sectionT*(position(model,currentMember,1).x-start.x);
+    // Include the SVG's aspect-ratio padding as well as zoom and pan.
+    const left = matrix.e-rect.left + matrix.a*screen({x:start.x-beam.offset,y:start.y}).x;
+    const right = left+matrix.a*view.scale*beam.length;
+    plotCut.innerHTML = beamDiagrams(beam,{width:rect.width,left,right,tension:side==='tension',cut:{x:distance,face:cutSide()}});
+    plotCut.setAttribute('aria-valuemax',String(beam.length));
+    plotCut.setAttribute('aria-valuenow',String(distance));
+    function moveCut(x:number,face:'left'|'right') {
+        const point = sectionAt(beam!,Math.max(0,Math.min(x,beam!.length)),face);
+        currentMember = point.member;
+        sectionT = point.station;
+        $<HTMLSelectElement>('frame-side').value = sectionT===1 ? 'left' : sectionT===0 ? 'right' : face;
+        render();
+    }
+    plotCut.onclick = event => {
+        const s = (event.clientX-plotCut.getBoundingClientRect().left-left)/(right-left)*beam.length;
+        const snap = beam.intervals.find(p=>Math.abs(p.to-s)*(right-left)/beam.length<5);
+        moveCut(snap?.to ?? s,snap && s<snap.to ? 'left':'right');
+    };
+    plotCut.onkeydown = event => {
+        const step = beam.length/100;
+        const target = {ArrowLeft:distance-step,ArrowRight:distance+step,Home:0,End:beam.length}[event.key];
+        if (target===undefined) return;
+        event.preventDefault();
+        moveCut(target,target<distance?'left':'right');
+    };
+    plotLinks.onclick = event => {
+        const action = (event.target as Element).closest<HTMLButtonElement>('[data-distance]');
+        if (action) moveCut(Number(action.dataset.distance),action.dataset.limit==='left'?'left':'right');
+    };
+    return true;
+}
+
 function renderCanvas() {
     sizeDrawing();
     const sandbox = isDrawingSandbox();
@@ -636,14 +765,16 @@ function renderCanvas() {
     const spacing = sandbox ? step * Math.max(1, Math.ceil(14 / step)) : step;
     const origin = screen({ x: 0, y: 0 });
     let drawing = `<defs><pattern id="grid" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" x="${origin.x % spacing}" y="${origin.y % spacing}"><circle cx="0" cy="0" r="1" fill="#dce5df"/></pattern></defs><rect width="${canvasWidth}" height="${canvasHeight}" fill="url(#grid)"/>`;
-    const pinned = diagramPin.update(isDrawingSandbox(),model,analysis,layer,currentMember,sectionT,cutSide());
+    const aligned = alignDiagrams();
+    const pinned = diagramPin.update(isDrawingSandbox() && !aligned,model,analysis,layer,currentMember,sectionT,cutSide());
     const comparison = $('diagram-comparison');
     const aboveComparison = compactLabels ? drawingValues : diagramNote;
     if (!comparison.hidden && aboveComparison.nextElementSibling !== comparison) aboveComparison.after(comparison);
+    if (beamWorkspace && aboveComparison.nextElementSibling!==charts && comparison.hidden) aboveComparison.after(charts);
     const plots = pinned ? [{solution:analysis, reference:false},{solution:pinned.analysis, reference:true}] :
         [{solution:analysis,reference:false}];
     const all = analysis.elements.flatMap(e => e.samples);
-    if (analysis.status === 'stable' && layer !== 'none' && responsesVisible()) {
+    if (!aligned && analysis.status === 'stable' && layer !== 'none' && responsesVisible()) {
         if (layer === 'displacement') {
             const maximum = Math.max(...all.map(p => Math.hypot(p.ux, p.uy)), pinned?.peak ?? 0, 1e-12), magnification = 55 / (view.scale * maximum);
             for (const plot of plots) for (const element of plot.solution.elements) {
@@ -714,12 +845,13 @@ function renderCanvas() {
             if (Math.abs(reaction.mz) > 1e-7)
                 drawing += `<g pointer-events="none" data-moment-reaction>${momentSymbol(p.x, p.y, reaction.mz, courseColors.reaction, compactLabels && node ? '' : `M_${label} = ${number(Math.abs(reaction.mz))} kN m`, compactLabels ? 30 : 37)}</g>`;
         }
-    if (analysis.mechanism)
+    if (analysis.mechanism && (!sandbox || inspecting))
         for (const motion of analysis.mechanism) {
             const p = screen(motion);
             drawing += `<path class="mechanism" d="M ${p.x} ${p.y} l ${motion.ux * 60} ${-motion.uy * 60}" stroke-width="3"/>`;
         }
-    if (currentMember && model.members.some(m => m.id === currentMember) && analysis.status === 'stable') {
+    const showCut = !sandbox || inspecting || lessonWeek !== 1 || (activity==='solve' && courseSolution?.usesSection());
+    if (showCut && currentMember && model.members.some(m => m.id === currentMember) && analysis.status === 'stable') {
         const a = position(model, currentMember, 0), b = position(model, currentMember, 1), p = screen(position(model, currentMember, sectionT));
         const length = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / length, ny = -(b.x - a.x) / length;
         drawing += `<path class="cut-marker" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" stroke="#bf7650" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#bf7650"/>`;
@@ -775,7 +907,7 @@ function renderCanvas() {
     const member = model.members.find(m => m.id === currentMember);
     const inspect = isDrawingSandbox() && tool === 'select' && analysis.status === 'stable' && member;
     svg.setAttribute('role',inspect ? 'group' : 'img');
-    updateCutGrip(inspect ? {
+    updateCutGrip(inspect && showCut ? {
         member:member.id, start:screen(position(model,member.id,0)), end:screen(position(model,member.id,1)),
         parameter:sectionT, face:cutSide(), stations:[0,1,
             ...model.supports.filter(s=>s.member===member.id).map(s=>s.t),
@@ -878,12 +1010,13 @@ function sectionSample(): Sample | undefined {
 }
 function renderFreeBody(sample: Sample | undefined) {
     const panel = $('section-free-body');
-    panel.hidden = mode !== 'sandbox' || !sample;
+    panel.hidden = mode !== 'sandbox' || !sample || activity==='model';
     $('section-free-body-content').innerHTML = !panel.hidden && sample
         ? sectionFreeBody(model, analysis, currentMember, sectionT, cutSide(), sample, courseSolution?.retainedPortion())
         : '';
 }
 function render(keepInspector = false, previewCut = false) {
+    updateLessonView();
     courseGuide?.update(model);
     const member = model.members.find(m => m.id === currentMember) ?? model.members[0];
     currentMember = member?.id ?? '';
@@ -1477,7 +1610,7 @@ const controls = createWorkspaceControls({
         if (next !== 'select' && selected) { selected = null; render(); }
         else renderCanvas();
     },
-    selectLayer: next => { layer = next; render(); },
+    selectLayer: next => { paired = false; layer = next; render(); },
     selectMode: setMode,
 });
 const session = createLearningSession({ notify: toast, onConnectionChange: render });

@@ -160,6 +160,7 @@ async function collect(name, settings, { wrongFirst = false } = {}) {
 try {
     await page.goto(new URL('?lesson=truss-section&exercise=week04-truss-sections#sandbox', base).href);
     await cut.waitFor();
+    await page.locator('[data-activity=solve]').click();
     assert.equal(new URL(page.url()).searchParams.get('exercise'), 'week04-truss-sections');
     if (mode === 'pilot') {
         await control('Session').click();

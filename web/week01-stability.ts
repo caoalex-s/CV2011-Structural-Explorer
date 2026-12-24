@@ -116,7 +116,7 @@ export function renderStability(model: Model, analysis: Analysis): string {
     const eq = (tex: string) => '<div class="worked-equation">' + math(tex, true) + '</div>';
     const unknowns = hinges.length ? `Each hinge connection at ${hinges.map(id => math(id)).join(', ')} contributes two force components. Count each equal and opposite pair once.` :
         'There are no internal hinges.';
-    const result = `<h3>Rigid parts and reactions</h3>
+    const result = `<h3 data-study-step="Restraints">Rigid parts and reactions</h3>
         <ol>${parts.map(group => '<li>' + group.map(id => math(id)).join(', ') + '</li>').join('')}</ol>
         ${reactions.length ? `<div class="worked-table"><table class="data-table">
             <caption>External reactions at each support</caption>
@@ -126,7 +126,7 @@ export function renderStability(model: Model, analysis: Analysis): string {
         ${eq(`n=${n},\\qquad r=${external}+2(${hinges.length})=${r}.`)}
         <p>Each rigid part has three planar equilibrium equations.</p>
         ${eq(`D=r-3n=${r}-3(${n})=${D}.`)}`;
-    if (analysis.status === 'unstable') return result + '<h3>Unstable structure</h3><p>' +
+    if (analysis.status === 'unstable') return result + '<h3 data-study-step="Motion">Unstable structure</h3><p>' +
         (D < 0 ? 'There are too few restraints to prevent all possible motions.' :
             'The count alone would miss a free motion. The reaction directions and hinge positions leave at least one motion unrestrained.') +
         '</p>' + motionDiagram(model, analysis);

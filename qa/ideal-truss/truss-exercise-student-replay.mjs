@@ -48,6 +48,7 @@ async function chooseJoint(joint) {
 }
 
 async function editJoint(joint, changes) {
+    await page.locator('[data-activity=model]').click();
     await chooseJoint(joint);
     for (const [field, value] of Object.entries(changes)) {
         const input = jointEdit.locator(`[name="${field}"]`);
@@ -69,7 +70,9 @@ async function locked() {
 }
 
 async function predict(expected, motion, { correction = false, alreadyRevealed = false } = {}) {
+    await page.locator('[data-activity=solve]').click();
     const form = page.locator('#prediction');
+    if (!await form.isVisible()) await page.locator('.truss-classification > summary').click();
     const state = expected.mechanismCount ? 'Mechanism' :
         expected.selfStressCount ? 'Stable and indeterminate' : 'Stable and determinate';
     await form.locator('[name="ideal"]').selectOption({ label: 'Two-force member' });
@@ -240,6 +243,7 @@ try {
     const unbraced = rectangleTrussReference({ brace: false });
     await predict(unbraced, 'The upper edge can move horizontally while A and B remain fixed.');
     await collect('unbraced', unbraced);
+    await page.locator('[data-activity=model]').click();
     await control('Add AC').click();
     await control('Rotate roller B').click();
     await locked();
@@ -265,6 +269,7 @@ try {
     const compatible = rectangleTrussReference({ roller: 'horizontal', load: 0 });
     await predict(compatible, 'Rigid rotation about A is still permitted.');
     await collect('compatible-mechanism', compatible);
+    await page.locator('[data-activity=model]').click();
     await control('Rotate roller B').click();
     await editJoint('C', { fx: 12 });
     await connect('B', 'D');

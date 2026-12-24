@@ -293,18 +293,18 @@ function fixedHingeEquilibrium(model: Model, result: StaticsResult) {
         ? `<p>Include the applied force at ${math(hinge.label)} on ${part} only. Its moment about the hinge is zero, but it enters force equilibrium.</p>` : '').join('');
     return `<p>The fixed support at ${math(primaryLabel)} restrains ${first}. Start the calculation with ${second}. It has three unknowns, the two hinge forces and the roller reaction. Starting with ${first} would leave five unknowns in three equations.</p>
         ${hingedBeamView(model, result)}${notes}
-        <h3>Equilibrium of ${second}</h3>
+        <h3 data-study-step="Roller" data-use-cut>Equilibrium of ${second}</h3>
         <p>Take anticlockwise moments about ${math(hinge.label)} as positive. Both hinge forces pass through this point.
         Assume that the roller reaction ${math(rollerLabel)} at ${math(rollerPoint!)} acts
         ${vertical ? 'upwards' : 'along the support normal'}.</p>
         ${balance(`M_{${hinge.label}}`, rollerLabel, momentTerms(hinge.secondLoads, hinge.point), rollerForce, force, arm)}
         ${hingeTransfer(result)}
-        <h3>Equilibrium of ${first}</h3>
+        <h3 data-study-step="Fixed end" data-use-cut>Equilibrium of ${first}</h3>
         <p>Use the reversed hinge forces and the loads on ${first} to find the reactions at ${math(primaryLabel)}.</p>
         ${balance('F_x', `{${primaryLabel}}_x`, signedTerms(firstActions.map(a => a.fx)), primaryReaction.fx, force)}
         ${balance('F_y', `{${primaryLabel}}_y`, signedTerms(firstActions.map(a => a.fy)), primaryReaction.fy, force)}
         ${balance(`M_{${primaryLabel}}`, `M_{${primaryLabel}}`, momentTerms(firstActions, origin), primaryReaction.couple, moment)}
-        <h3>Whole-structure check</h3>
+        <h3 data-study-step="Check">Whole-structure check</h3>
         <p>The hinge forces cancel when the two parts are combined. Check the moments of the external forces and couples about ${math(primaryLabel)}.</p>
         <div class="worked-equation">${math(`\\sum M_{${primaryLabel}}=${momentTerms([...result.reactions, ...result.external], origin)}=0.`, true)}</div>`;
 }
@@ -333,7 +333,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         <td>${value(action.axial, force)}</td><td>${value(action.transverse, force)}</td>
         <td>${value(action.aboutCut, moment)}</td></tr>`).join('');
     const sign = retainEnd ? -1 : 1;
-    let equilibrium = `<h3>1. Support reactions</h3>
+    let equilibrium = `<h3 data-study-step="Reactions">1. Support reactions</h3>
         <p>For equilibrium of the whole ${model.members.length === 1 || model.nodes.every(node => node.y === model.nodes[0].y) ? 'beam' : 'frame'}, we take forces to the right, forces upwards, and counterclockwise moments as positive. The reaction forces at ${math(primaryLabel)} pass through that point. Taking moments about ${math(primaryLabel)} therefore eliminates both force components.</p>
         ${model.loads.some(load => load.kind === 'distributed') ? '<p>The signed area of each load diagram gives the resultant, which acts through the centroid of that area. A change in sign divides the diagram into regions with separate resultants. For the section equations, only the area over the retained segment contributes.</p>' : ''}
         ${roller ? `<p>Take the roller reaction ${math(rollerLabel!)} as positive along the support normal.</p>` : ''}
@@ -342,7 +342,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         ${balance('F_x', `{${primaryLabel}}_x`, signedTerms(result.horizontal), primaryReaction.fx, force)}
         ${balance('F_y', `{${primaryLabel}}_y`, signedTerms(result.vertical), primaryReaction.fy, force)}`;
     if (hinge && roller) {
-        equilibrium = `<h3>1. Split the frame at the internal hinge</h3>
+        equilibrium = `<h3 data-study-step="Reactions">1. Split the frame at the internal hinge</h3>
           <p>Retain ${escapeHtml(hinge.secondSide.join(', '))}. Take moments about the hinge ${math(hinge.label)}
           to eliminate its forces and solve for the roller reaction. Then take moments about the fixed support
           on the whole structure and apply the two force balances.</p>
@@ -363,7 +363,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         const reaction = (label: string, action: Action) => math(
             `{${label}}_x=${quantity(numberLatex(action.fx), force)},\\quad
               {${label}}_y=${quantity(numberLatex(action.fy), force)}`, true);
-        equilibrium = `<h3>1. Split the frame at the internal hinge</h3>
+        equilibrium = `<h3 data-study-step="Reactions">1. Split the frame at the internal hinge</h3>
           <p>Isolate ${escapeHtml(hinge.primarySide.join(', '))} and ${escapeHtml(hinge.secondSide.join(', '))}.
           Take moments about the hinge ${math(hinge.label)} on each free body to eliminate the two hinge forces.
           Use horizontal and vertical force balance of the whole frame to complete the four support equations.</p>
@@ -377,7 +377,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         if (hinge) return equilibrium + hingeTransfer(result);
         if (roller) {
             const check = momentTerms([...result.external, primaryReaction], roller.point);
-            equilibrium += `<p>Taking moments about the roller eliminates its reaction and checks the other reactions.</p>
+            equilibrium += `<p data-study-step="Check">Taking moments about the roller eliminates its reaction and checks the other reactions.</p>
                 <div class="worked-equation">${math(`\\sum M_{${result.rollerPoint}}=${check}=0.`, true)}</div>`;
         }
         return equilibrium + contact;
@@ -386,10 +386,10 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         position(model, member, 1).x > position(model, member, 0).x;
     const segment = horizontalBeam ? (retainEnd ? 'right' : 'left') : (retainEnd ? 'end' : 'start');
     const limit = station === 0 ? 'right' : station === 1 ? 'left' : side;
-    return equilibrium + contact + `<h3>2. Free body at the cut</h3>
+    return equilibrium + contact + `<h3 data-free-body-step data-study-step="Free body">2. Free body at the cut</h3>
         <p>Keep the ${segment} portion of member ${escapeHtml(memberLabel(model, result.selected))} at ${math('x=' + quantity(numberLatex(result.station), length))} (just ${limit})${retained ? ' and the attached members ' + retained : ''}. Each force contributes its signed moment about the cut. An applied couple contributes directly, independently of its position on the retained segment.</p>
         ${rows ? `<div class="worked-table"><table class="data-table"><caption>External actions on the retained free body in local axes</caption><thead><tr><th>Action</th><th>Axial force</th><th>Transverse force</th><th>Moment about cut</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No external actions act on this free body.</p>'}
-        <h3>3. Section equilibrium</h3>
+        <h3 data-study-step="Equilibrium" data-use-cut>3. Section equilibrium</h3>
         <p>Local ${math('x')} follows the member, and local ${math('y')} points 90 degrees counterclockwise from it. On this face, positive normal force ${math('N')} acts along ${math(retainEnd ? '-x' : '+x')}, positive shear force ${math('V')} acts along ${math(retainEnd ? '+y' : '-y')}, and positive bending moment ${math('M')} acts ${retainEnd ? 'clockwise' : 'counterclockwise'}. The normal force ${math('N')} and shear force ${math('V')} pass through the cut. Taking moments about the cut therefore gives the bending moment ${math('M')} directly.</p>
         ${balance('M_{\\mathrm{cut}}', 'M', momentTerms(cutActions, result.cut), result.M, moment, sign)}
         ${balance('F_x', 'N', signedTerms(cutActions.map(action => action.axial)), result.N, force, sign)}
@@ -423,7 +423,7 @@ export function renderForceSuperposition(model: Model, member: string, station: 
         const symbol = math(loadLabelLatex(label));
         rows.push(`<tr><th scope="row">${symbol}</th><td>${math(numberLatex(sectionValue(response.V)))}</td>
             <td>${math(numberLatex(sectionValue(response.M)))}</td></tr>`);
-        steps.push(`<details><summary>Equilibrium for ${symbol} alone</summary>
+        steps.push(`<details data-contribution="${steps.length}"><summary>Equilibrium for ${symbol} alone</summary>
             ${renderCourseStatics(isolated, member, station, side, portion, false, false)}</details>`);
     }
     const limit = station === 0 ? 'right' : station === 1 ? 'left' : side;
@@ -439,6 +439,6 @@ export function renderForceSuperposition(model: Model, member: string, station: 
         <div class="worked-equation">${addition('V', shear, measureUnits.force)}
         ${addition('M', moments, measureUnits.moment)}</div>
         ${steps.join('')}
-        <details><summary>Check by equilibrium under all loads</summary>
+        <details data-study-step="Check" data-use-cut><summary>Check by equilibrium under all loads</summary>
         ${renderCourseStatics(model, member, station, side, portion, false, false)}</details>`;
 }

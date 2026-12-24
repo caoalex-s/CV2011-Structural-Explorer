@@ -243,7 +243,7 @@ function equilibrium(parts: Part[]) {
             (second < 0 ? `<p>${math(symbol)} acts ${sense} on ${math(part.name)}.</p>` : ''));
         pending.delete(part);
     }
-    return `${rollerContact(parts,values)}<h3>Which part can you solve first?</h3>
+    return `${rollerContact(parts,values)}<h3 data-study-step="Equilibrium">Which part can you solve first?</h3>
         <p>There are no applied horizontal forces. Horizontal equilibrium of the whole beam gives zero horizontal reaction. Each end part has only one hinge. Horizontal equilibrium of these two parts gives zero horizontal force at both hinges.</p>
         <p>Count the remaining unknowns. There are ${counts[0]}, ${counts[1]} and ${counts[2]}. Start with ${start}, where the vertical force and moment equations suffice.</p>
         <p>We use the same scale for the three free bodies. Take upward forces and anticlockwise moments as positive in the equations. Each unknown is positive in the direction of its arrow. A negative value reverses that direction.</p>${steps.join('')}`;

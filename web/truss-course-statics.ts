@@ -1,4 +1,5 @@
 /** Hand-solution sequences for editable ideal trusses. */
+import { jointFreeBody } from './joint-free-body.js';
 import { directionTriangle } from './truss-directions.js';
 import { sectionSketch, sectionFreeBody } from './truss-section-sketch.js';
 import { balanceLine, signedMember } from './truss-notation.js';
@@ -341,14 +342,15 @@ export function retainedSection(drawing: Drawing, ids: string[], centreId: strin
         retained: drawing.joints.filter(retained).map(point => point.id) };
 }
 
-export function renderTrussJoints(drawing: Drawing): string {
+export function renderTrussJoints(drawing: Drawing, focus = ''): string {
     const outcome = trussByJoints(drawing);
     if (!outcome) return '';
     const work = workedSteps(drawing);
     if (!work) return '';
-    const zeros = outcome.zeroSteps.map(({point,zero,chord}) => {
+    const zeroSteps = outcome.zeroSteps.map(({point,zero,chord}) => {
         const body = {centre:point, unknowns:zero, values:zero.map(() => 0), known:[]};
-        const heading = '<h4>Joint ' + math(point.id) + '</h4>';
+        const heading = '<h4>Joint ' + math(point.id) + '</h4>' +
+            jointFreeBody(point.id,[...zero,...chord],[]);
         if (!chord.length) return heading + '<p>Only two non-collinear member forces remain at this unloaded joint. Neither can balance the other.</p>' +
             work.complete(body,false);
         const [dx,dy] = chord[0].projections!;
@@ -360,17 +362,55 @@ export function renderTrussJoints(drawing: Drawing): string {
             (axis ? '' : ' Here ' + math('\\theta') + ' is the angle from the chord to the third member, so ' +
                 math('\\sin\\theta\\ne0') + '.') + '</p>' + line + work.answer(zero[0]) +
             '<p>The two collinear forces balance each other. Their magnitudes need not be zero.</p>';
-    }).join('');
-    const joints = outcome.steps.map(step => '<h4>Joint ' + math(step.centre.id) + '</h4>' + work.complete(step,false));
+    });
+    const steps = outcome.steps.map(step => {
+        const id = step.centre.id;
+        const known = step.known.filter(force=>force.projections && Math.hypot(force.x,force.y)>1e-9);
+        const reactions = step.known.filter(force=>!force.projections && !force.label.startsWith('P_'));
+        const given = step.known.filter(force=>force.label.startsWith('P_') && (force.x || force.y))
+            .map(force=>equations(force.label+'='+quantity('('+force.x+','+force.y+')',measureUnits.force))).join('');
+        const transferred = known.length ? '<p>Carry '+math(known.map(f=>f.display??f.label).join(', '))+
+            ' across to '+math(id)+'. Each member acts in opposite directions at its two ends.</p>'+known.map(work.answer).join('') : '';
+        return '<h4>Joint '+math(id)+'</h4><div class="joint-step">'+jointFreeBody(id,step.unknowns,step.known)+
+            '<div>'+given+reactions.map(work.answer).join('')+transferred+work.complete(step,false)+'</div></div>';
+    });
     const first = outcome.reactionsAt;
     const reactions = '<h3>Support reactions</h3>' + work.complete(outcome.support,true);
-    return (zeros ? '<h3>Zero-force members</h3>' + zeros : '') +
-        (first ? '<h3>Joint equilibrium</h3><p>Start at a joint with no unknown reaction. Assume tension in each unknown member.</p>' +
-        joints.slice(0,first).join('') : '') + reactions +
-        (joints.length > first ? '<h3>Joint equilibrium</h3><p>Assume tension and carry the signed result to the adjoining joint.</p>' +
-            joints.slice(first).join('') : '') +
-        (outcome.complete ? '<p>Positive forces indicate tension. Negative forces indicate compression.</p>' :
-            '<p>The remaining joints need another known force. Choose a section that isolates a member force.</p>');
+    const section = (heading: string, body: string) => body ? '<h3>'+heading+'</h3>'+body : '';
+    const prior = section('Zero-force members',zeroSteps.join('')) +
+        section('Joint equilibrium',steps.slice(0, first).join(''));
+    const sequence = prior + reactions + section('Joint equilibrium',steps.slice(first).join(''));
+    const conclusion = outcome.complete ? '<p>Positive forces indicate tension. Negative forces indicate compression.</p>' :
+        '<p>The remaining joints need another known force. Choose a section that isolates a member force.</p>';
+    if (!focus) return sequence + conclusion;
+
+    const index = outcome.steps.findIndex(step=>step.centre.id===focus);
+    const zero = outcome.zeroSteps.findIndex(step=>step.point.id===focus);
+    let selected = zero >= 0 ? zeroSteps[zero] : steps[index];
+    if (!selected) {
+        // The final joint often has no unknowns. Use it as a check rather
+        // than silently redirecting the student to the start of the truss.
+        const joint = drawing.joints.find(p=>p.id===focus);
+        if (!joint) return sequence+conclusion;
+        const incident = drawing.bars.filter(pair=>pair.includes(focus));
+        if (incident.some(bar=>!outcome.solved.has(memberName(bar))))
+            return '<p>Joint '+math(focus)+' needs another known force. Use a section first.</p>'+sequence+conclusion;
+        const known = [...scaled(outcome.support.unknowns,outcome.support.values),...outcome.support.known]
+            .filter(f=>f.point===joint);
+        for (const bar of incident) {
+            const other = drawing.joints.find(p=>p.id===bar.find(id=>id!==focus))!;
+            known.push(...scaled([member(joint,other,bar)],[outcome.solved.get(memberName(bar))!]));
+        }
+        selected = '<h4>Check at joint '+math(focus)+'</h4>'+jointFreeBody(focus,[],known)+
+            work.complete({centre:joint,known,unknowns:[],values:[]},false);
+    }
+    // Separate a compound truss at the pin before using the support reactions.
+    const prerequisite = outcome.support.part ? reactions : '';
+    const remainder = outcome.support.part ? prior + section('Joint equilibrium',steps.slice(first).join('')) : sequence;
+    return prerequisite + '<section class="selected-joint" data-joint="'+focus+'">'+selected+'</section>'+
+        '<details class="joint-sequence"><summary>'+
+        (prerequisite ? 'All joints' : 'Full sequence and support reactions')+'</summary>'+remainder+conclusion+'</details>';
+
 }
 
 function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSection>) {
@@ -379,7 +419,7 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
     if (!work) return '';
     const { support, section, retained, cutForces, partial } = outcome;
     const reactions = section.known.some(f => f.point.support !== 'free') ?
-        '<h3>Support reactions</h3>' + work.complete(support,true) : '';
+        '<h3 data-study-step="Reactions">Support reactions</h3>' + work.complete(support,true) : '';
     const activeAt = (point: Joint) => cutForces.filter(f => Math.abs(moment(f,point)) > 1e-9);
     const active = activeAt(section.centre);
     const through = cutForces.filter(f => !active.includes(f));
@@ -390,8 +430,9 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
         '. ' + (active.length === 1 ? 'Taking moments here isolates ' + names(active) + '.' : '') + '</p>' : '';
     const body = sectionSketch(drawing,retained,section.centre.id) +
         sectionFreeBody(drawing,retained,section.centre,cutForces,section.known);
-    const start = '<h3>Section equilibrium</h3>' + body + '<p>Keep ' + math(retained.join(',')) +
+    const start = '<h3 data-study-step="Free body">Section equilibrium</h3>' + body + '<p>Keep ' + math(retained.join(',')) +
         '. Assume tension in ' + names(cutForces) + '. Take moments about ' + centre + '.</p>' + choice;
+    const equilibrium = '<h3 data-study-step="Equilibrium" data-use-cut>Member forces</h3>';
     const attempt = {...section, unknowns:cutForces};
     if (outcome.unresolved) {
         const alternative = drawing.joints.find(point => activeAt(point).length === 1);
@@ -405,7 +446,7 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
         const check = drawing.joints.find(p => p.support === 'roller' && p !== support.centre);
         const whole = {...support, unknowns:[], known:[...support.known,...scaled(support.unknowns,support.values)]};
         const reactionCheck = check && reactions ? work.line(whole,check) : '';
-        return reactions + start + work.show(attempt,true,true) + section.unknowns.map(work.answer).join('') +
+        return reactions + start + equilibrium + work.show(attempt,true,true) + section.unknowns.map(work.answer).join('') +
             '<p>Use a joint or another cut for the remaining forces.</p>' +
             (reactionCheck ? '<h4>Reaction check</h4>' + reactionCheck : '');
     }
@@ -435,8 +476,8 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
     const other = drawing.joints.filter(p => p !== section.centre)
         .sort((a,b) => activeAt(a).length-activeAt(b).length)
         .find(p => activeAt(p).length && work.line(result,p));
-    return reactions + start + geometry + sequence + (other ?
-        '<h4>Moment check</h4><p>Substitute the signed forces and take moments about ' + math(other.id) +
+    return reactions + start + equilibrium + geometry + sequence + (other ?
+        '<h4 data-study-step="Check" data-use-cut>Moment check</h4><p>Substitute the signed forces and take moments about ' + math(other.id) +
         '.</p>' + work.line(result,other) : '');
 }
 

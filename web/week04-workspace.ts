@@ -1,4 +1,5 @@
-import { showTrussNavigation, arrangeTrussWorkspace } from './truss-navigation.js';
+import { sectionStudy, sectionDiagram, momentHint } from './truss-study.js';
+import { showTrussNavigation, arrangeTrussWorkspace, trussActivities } from './truss-navigation.js';
 import type { Drawing } from './ideal-truss.js';
 import { createLearningSession } from './learning-session.js';
 import { isolateForCheck } from './truss-check.js';
@@ -44,6 +45,26 @@ const prediction = () => Object.fromEntries(members.map(m => [m, field('predict-
 const query = (): Query => ({ cut: Number(field('section-cut').value), side: field('section-side').value as Query['side'], centre: field('section-centre').value });
 const clock = () => performance.timeOrigin + performance.now();
 arrangeTrussWorkspace(courseGuide);
+// This exercise has a checked reveal. Analyse shows the retained body
+// and lines of action without disclosing the signed forces beforehand.
+const task = document.querySelector<HTMLElement>('.section-task')!;
+const inspection = document.createElement('aside');
+inspection.className = 'section-inspection';
+task.append(inspection);
+const hint = document.createElement('details');
+hint.className = 'section-hint';
+button('record-section').before(hint);
+const activities = trussActivities(task,()=>{});
+function inspectSection(valid: boolean, q: Query) {
+    const keep = new Set(drawing.joints.filter(j=>(j.x<q.cut)===(q.side==='left')).map(j=>j.id));
+    const outcome = valid && sectionStudy(drawing,{keep,centre:q.centre});
+    hint.open = false;
+    hint.hidden = !outcome;
+    inspection.innerHTML = outcome ? '<h2>Retained part</h2>'+sectionDiagram(drawing,outcome)+
+        '<p>'+momentHint(outcome)+'</p>' : '<p>Check the load and the cut position.</p>';
+    hint.innerHTML = outcome ? '<summary>Hint</summary><p>'+momentHint(outcome)+'</p>'+sectionDiagram(drawing,outcome) : '';
+}
+
 const session = createLearningSession({ exercise: 'week04_sections', notify: msg => { el('section-check').textContent = msg; }, onConnectionChange: () => session.updateStatus() });
 session.updateStatus();
 let drawing = structuredClone(fixture), revision = 0, started = clock(), pending: Promise<unknown> = Promise.resolve();
@@ -73,6 +94,7 @@ function refresh() {
     courseGuide.update(drawing);
     const q = query(), crossings = crossed(drawing, q.cut);
     updateReference(q.centre);
+    inspectSection(valid,q);
     el('section-figure').innerHTML = valid ? diagram(drawing, q) : '';
     const target = valid && crossings.join(',') === members.join(',');
     el('section-selection').textContent = valid ? 'The cut passes through ' + crossings.join(', ') + '.' + (target ? '' : ' Select the cut through BC, GC and GF.') : 'Enter an integer load from −1000 to 1000 kN.';
@@ -182,6 +204,7 @@ function takePendingReveal(): PendingReveal | undefined {
 }
 const state = takePendingReveal();
 if (state) {
+    activities.select('solve');
     field('section-cut').value = String(state.q.cut);
     field('section-centre').value = state.q.centre;
     field('section-side').value = state.q.side;

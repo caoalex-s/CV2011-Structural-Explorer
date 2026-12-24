@@ -13,7 +13,8 @@ export function trussLesson(lesson: string | null, query: URLSearchParams) {
         return { model, key: practice.id, joint: practice.joint, cut, side: 'left' as const, retained: '', practice };
     }
     const requested = query.get('joint');
-    const joint = model?.joints.find(j => j.id === requested)?.id ?? 'A';
+    const initial = lesson === 'zero-force-truss' ? 'D' : lesson === 'week02-triangle' ? 'C' : 'A';
+    const joint = model?.joints.find(j => j.id === requested)?.id ?? initial;
     let key = lesson === 'week02-triangle' ? 'week01-triangle' : lesson;
     if (lesson === 'k-truss') key += ':original-scale';
     const panel = query.get('panel');

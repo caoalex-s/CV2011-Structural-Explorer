@@ -14,7 +14,8 @@ type Side = 'left' | 'right';
 // At the original ends the resultant includes all connections, supports and
 // applied end loads. Interior actions are shown individually.
 export function sectionFreeBody(model: Model, analysis: Analysis, memberId: string,
-    t: number, side: Side, cut: Sample, portion: Portion = 'start') {
+    t: number, side: Side, cut: Sample, portion: Portion = 'start', caseIndex?: number, trial = false) {
+    const suffix = trial ? '-trial' : caseIndex === undefined ? '' : '-load-' + caseIndex;
     const member = model.members.find(m => m.id === memberId)!;
     const start = model.nodes.find(n => n.id === member.a)!;
     const end = model.nodes.find(n => n.id === member.b)!;
@@ -74,7 +75,10 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
     const endFx = freeTip ? 0 : sectionValue(sign * endValues.N);
     const endFy = freeTip ? 0 : sectionValue(-sign * endValues.V);
     const endMoment = freeTip ? 0 : sectionValue(sign * endValues.M);
-    const cutFx = sectionValue(-sign * cut.N), cutFy = sectionValue(sign * cut.V), cutMoment = sectionValue(-sign * cut.M);
+    // In an attempt, assume all three cut actions positive, including zeros.
+    const cutFx = trial ? -sign : sectionValue(-sign * cut.N);
+    const cutFy = trial ? sign : sectionValue(sign * cut.V);
+    const cutMoment = trial ? -sign : sectionValue(-sign * cut.M);
     label(endX - outward * 49, y - 12, node, 'end');
     const dimension = t === 0 || t === 1 ? 'L' : retainEnd ? 'L-x' : 'x';
     label((left + right) / 2, dimensionY - 14, dimension, 'dimension');
@@ -164,8 +168,11 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
         math('V = ' + quantity(formatSectionResult(cut.V), measureUnits.force)),
         math('M = ' + quantity(formatSectionResult(cut.M), measureUnits.moment)),
     ].join(' ');
-    return `<figure><figcaption>${body} at ${math('x = ' + quantity(station, measureUnits.length))} (just ${side})</figcaption><div class="section-fbd-plot"><svg id="section-fbd" viewBox="0 0 ${width} ${height}" role="img"
-        data-member="${escapeHtml(memberId)}" data-parameter="${t}" data-side="${side}" data-portion="${retainEnd ? 'end' : 'start'}" aria-label="${caption}. Retained ${retainEnd ? 'end' : 'start'} portion. Applied actions: ${escapeHtml(appliedNames.join(', ') || 'none')}." aria-describedby="fbd-description">
+    const reversed = (['N','V','M'] as const).filter(name=>Number(formatSectionResult(cut[name]))<0);
+    const directions = reversed.length ? ' For '+math(reversed.join(', '))+
+        ', the negative sign reverses the assumed direction.' : '';
+    const figure = `<figure><figcaption>${body} at ${math('x = ' + quantity(station, measureUnits.length))} (just ${side})</figcaption><div class="section-fbd-plot"><svg id="section-fbd${suffix}" viewBox="0 0 ${width} ${height}" role="img"
+        data-member="${escapeHtml(memberId)}" data-parameter="${t}" data-side="${side}" data-portion="${retainEnd ? 'end' : 'start'}" aria-label="${caption}. Retained ${retainEnd ? 'end' : 'start'} portion. Applied actions: ${escapeHtml(appliedNames.join(', ') || 'none')}." aria-describedby="fbd-description${suffix}">
         <title>${caption}. Retained ${retainEnd ? 'end' : 'start'} portion in member axes.</title>
         <path class="section-fbd-guide" d="M${left} ${dimensionY}H${right}M${left} ${dimensionY-9}v18M${right} ${dimensionY-9}v18
             M${left-5} ${dimensionY+5}l10-10M${right-5} ${dimensionY+5}l10-10"/>
@@ -174,7 +181,9 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
             d="M${cutX} ${y-23}v15l7 4-14 8 7 4v15"/>
         ${arrows}</svg><div class="section-fbd-labels" aria-label="Diagram notation">${annotations.join('')}</div></div>
         ${crowdedLabels.length ? `<p>Additional actions on this portion include ${crowdedLabels.join(', ')}.</p>` : ''}
-        <p class="fbd-values">${cutActions}</p>
-        <p class="small" id="fbd-description">The zigzag marks the cut. The ${portionName} segment is retained. The arrows show the actual directions of the forces and couples.</p>
+        `;
+    if (trial) return figure+`<p class="small" id="fbd-description${suffix}">The cut actions are assumed positive. A negative answer reverses the corresponding arrow.</p></figure>`;
+    return figure+`<p class="fbd-values">${cutActions}</p>
+        <p class="small" id="fbd-description${suffix}">The zigzag marks the cut. The ${portionName} segment is retained. The arrows show the actual directions of the forces and couples.${directions}</p>
         <details><summary>Forces and couples on the free body</summary><p>The local coordinate ${math('x')} runs from the member start to its end. Force components are in member axes. Couples in this list are positive counterclockwise. ${freeTip ? '' : `The net action at ${math(node)} includes the forces and couples transferred or applied at that end.`}</p><ul>${rows.join('')}</ul></details></figure>`;
 }

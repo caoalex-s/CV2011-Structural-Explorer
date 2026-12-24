@@ -43,6 +43,11 @@ export function referenceSolution(example: WorkedExample): string {
 // still uses the textbook loading, even after a student edits the drawing.
 function exampleTask(example: WorkedExample, query: URLSearchParams) {
     const { id, task } = example.sandbox;
+    if (id === 'week04-mixed')
+        return 'Compare the shear immediately to the left and right of $C$. Does it change sign? What does the bending moment tell you about the curvature there?';
+    const joint = query.get('joint');
+    if (id === 'week02-cantilever' && joint && /^[A-Z]$/.test(joint) && query.get('method') !== 'sections')
+        return 'Isolate joint $' + joint + '$. Which forces are already known? Draw the remaining forces in tension and check both components of equilibrium.';
     if (id === 'tributary-load') {
         const slab = slabCase(query.toString());
         return String.raw`At $${slab.spacing}\,\mathrm m$ centres the initial beam load is $w=4(${slab.spacing})+1=${slab.line}\,\mathrm{kN/m}$. What is the reaction at each support?`;
@@ -119,19 +124,60 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
             ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);
         state = host.querySelector('.sandbox-course-state');
     }
-    const task = placement && host.querySelector('.sandbox-course-task');
+    const task = host.querySelector<HTMLElement>('.sandbox-course-task');
+    const originalTask = task?.innerHTML;
+    const id = active?.example.sandbox.id;
+    const params = new URLSearchParams(location.search);
+    const practice = id && practiceTruss(id,params);
+    // Preserve the comparison after the student makes the requested load edit.
+    const geometry = (model: object) => JSON.stringify(model,(key,value)=>
+        ['fx','fy','mz','qEnd'].includes(key) ? undefined : value);
+    const initialGeometry = original && geometry(original);
+    let question = originalTask;
+    // An edit may remove the joint, support or load named in the textbook.
+    // Keep the original text with the reference, never as a claim about a new model.
+    function editedQuestion(drawing: object) {
+        if (geometry(drawing) === initialGeometry) {
+            if (id === 'week04-mixed') return exampleTask(active!.example,params);
+            if (practice) {
+                switch (practice.id) {
+                    case 'independent-cantilever': return 'Compare the force in $GF$ for both loadings. Which other member forces changed?';
+                    case 'independent-roof': return 'Compare the sign of the force in $UC$ and check the three cut forces.';
+                    case 'independent-panel': return 'Which members still carry zero force? Check the direction of the force in $AC$.';
+                    case 'independent-lateral': return 'Compare the reactions and diagonal forces. Check equilibrium at $A$ and $B$.';
+                }
+            }
+            if (id === 'zero-force-truss') return 'Resolve vertically at $D$. How does the load affect $F_{DC}$?';
+        }
+        if (id === 'braced-truss') return 'Count the restraints. Can the joints move without changing any member length?';
+        if (active?.example.sandbox.exercise === 'ideal-planar-truss')
+            return 'Which member forces changed? Choose a free body and check equilibrium for the edited truss.';
+        if (active?.week === 1 && place?.week !== 4)
+            return 'Do the restraints prevent rigid motion? If equilibrium suffices, determine the reactions for the edited structure.';
+        return 'Compare the shear and moment on either side of the selected section. Which actions account for any jump?';
+    }
     const snapshot = original && JSON.stringify(original);
     return {
         host,
         form,
         place,
+        selectJoint(joint: string) {
+            if (!task || !active || practice || id !== 'week02-cantilever' || !params.has('joint') ||
+                params.get('method') === 'sections' || !joint) return;
+            const selection = new URLSearchParams(params);
+            selection.set('joint',joint);
+            const next = courseProse(exampleTask(active.example, selection));
+            if (next !== question) task.innerHTML = question = next;
+        },
         update(drawing: object) {
             if (!state || !snapshot) return;
             const message = JSON.stringify(drawing) === snapshot ? '' : changedMessage;
             if (state.textContent !== message) state.textContent = message;
             state.hidden = !message;
-            // Keep the question in place during drags and identify its scope.
-            task?.classList.toggle('original-task', !!message);
+            if (task && originalTask && active && active.week <= 4) {
+                const next = message ? courseProse(editedQuestion(drawing)) : originalTask;
+                if (next !== question) task.innerHTML = question = next;
+            }
         },
     };
 }

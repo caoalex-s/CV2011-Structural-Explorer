@@ -1,4 +1,4 @@
-import { nodeLabels, type Model, type Sample } from './engine.js';
+import { nodeLabels, position, type Model, type Sample } from './engine.js';
 import { memberLabel, type Selection } from './model-view.js';
 import { loadLabels } from './load-labels.js';
 import { math, measureUnits, quantity } from './math.js';
@@ -20,6 +20,9 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
     editor.className = 'selection-editor';
     editor.setAttribute('aria-label', 'Object editor');
     editor.innerHTML = '<label class="object-choice">Edit object<select id="drawing-object"><option value="">Select an object</option></select></label>';
+    const dimensions = document.createElement('div');
+    dimensions.className = 'lesson-lengths';
+    editor.append(dimensions);
     const cutLink = document.createElement('button');
     cutLink.type = 'button';
     cutLink.className = 'inspect-object-cut';
@@ -138,7 +141,7 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         move(element('load-preset'), presets);
         move(modelbar, find('.workspace-actions'), directory);
         const actions = find('.header-actions');
-        element('sandbox-solution-action').before(utilities);
+        find('.workspace-actions').append(utilities);
         move(actions, utilities);
         panel.prepend(title, emptyActions);
         move(element('layers'), title);
@@ -162,13 +165,31 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         move(find('.support-reactions'), rail);
         arrangeInspector();
         directory.open = files.open = false;
-        toolbox.open = !matchMedia('(max-width:750px)').matches;
+        toolbox.open = !document.getElementById('lesson-results') && !compact.matches;
         for (const button of toolbox.querySelectorAll('button[data-tool]'))
             button.setAttribute('title', button.textContent!.trim());
     }
     function update(model: Model, selected: Selection | null, sample: Sample | undefined, stationMath: string[], face: string) {
         if (!active) return;
-        cutLink.hidden = !selected || selected.type === 'node';
+        const reactions = document.body.matches('.lesson-attempt.lesson-reactions');
+        dimensions.hidden = !reactions || !!selected || !model.members.length;
+        if (!dimensions.hidden) {
+            const length = (value: number) => quantity(formatNumber(value),measureUnits.length);
+            const labels = loadLabels(model);
+            dimensions.innerHTML = '<h2>Dimensions</h2>' + model.members.map(member => {
+                const a = position(model,member.id,0), b = position(model,member.id,1);
+                const span = Math.hypot(b.x-a.x,b.y-a.y);
+                const name = memberLabel(model,member);
+                const distances = model.loads.filter(load=>load.member===member.id).map(load=>{
+                    const range = load.kind==='distributed' ? [load.t,load.end] : [load.t];
+                    if (range.every(t=>t===0 || t===1)) return '';
+                    return '<p>'+math(labels.get(load.id)!)+ ' at '+range.map(t=>math(length(t*span))).join(' to ')+
+                        ' from '+math(nodeLabels(model).get(member.a)!)+'</p>';
+                }).join('');
+                return '<p>'+math(name+'='+length(span))+'</p>'+distances;
+            }).join('');
+        }
+        cutLink.hidden = reactions || !selected || selected.type === 'node';
         cutLink.textContent = selected?.type === 'member' ? 'Inspect member cut' :
             model.loads.some(load => selected?.type === 'load' && load.id === selected.id && load.kind === 'distributed')
                 ? 'Inspect cut at load start' : 'Inspect cut here';

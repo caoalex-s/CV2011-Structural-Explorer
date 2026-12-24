@@ -36,8 +36,7 @@ body:is(.drawing-workspace,.truss-workspace) {
 .drawing-workspace .workspace-intro + .sandbox-course-task {
     font:600 1.14rem/1.45 var(--font-ui); margin:0 0 1.15rem; max-width:90ch; text-wrap:pretty;
 }
-.drawing-workspace .original-task { color:var(--muted); }
-.drawing-workspace #workspace:has(.original-task) #active-sandbox-example::after {
+.drawing-workspace #workspace:has(.sandbox-course-state:not([hidden])) #active-sandbox-example::after {
     content:" · Drawing edited"; color:var(--muted); font-weight:400;
 }
 .drawing-workspace .workspace-actions,.drawing-workspace .modelbar { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .35rem; }
@@ -75,7 +74,7 @@ body:is(.drawing-workspace,.truss-workspace) {
 .drawing-workspace .sandbox-course-notes { border-block:0; }
 .drawing-workspace .sandbox-course-notes .lesson-banner { margin:.75rem 0 0; }
 .drawing-workspace #frame-overview-convention { margin:0 0 .65rem; }
-/* Keep all five response choices visible beside the drawing. */
+/* Keep the available response choices beside the drawing. */
 .drawing-title {
     display:flex; align-items:center; gap:.5rem; padding:0 .65rem;
     border-bottom:1px solid var(--line); background:white;
@@ -169,7 +168,7 @@ body:is(.drawing-workspace,.truss-workspace) {
     .drawing-workspace .model-files .file-actions { left:0; right:auto; }
     .drawing-workspace .exercise-directory { position:static; }
     .drawing-workspace .exercise-directory .exercise-links { left:0; right:auto; max-width:100%; }
-    .drawing-workspace #sandbox-solution-action { margin-left:auto; }
+    .drawing-workspace .workspace-actions #sandbox-solution-action { margin-left:auto; }
     .drawing-workspace .work-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.85rem; }
     .drawing-workspace .drawing-rail { grid-column:1; grid-row:2; }
 
@@ -238,7 +237,7 @@ body:is(.drawing-workspace,.truss-workspace) {
 #section-free-body figure { margin:.45rem 0; }
 #section-free-body figcaption { font:normal 1rem var(--font-heading); }
 .section-fbd-plot { container-type:inline-size; position:relative; margin:.4rem 0; background:white; border:1px solid var(--line); border-radius:var(--radius-control); }
-#section-free-body .section-fbd-plot #section-fbd { display:block; float:none; width:100%; max-width:none; margin:0; border:0; }
+:is(#section-free-body,.individual-body) .section-fbd-plot svg { display:block; float:none; width:100%; max-width:none; margin:0; border:0; }
 .section-fbd-member,.section-fbd-face { fill:none; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .section-fbd-member { stroke-width:3; }
 .section-fbd-face { stroke-width:1.5; }
@@ -255,11 +254,11 @@ body:is(.drawing-workspace,.truss-workspace) {
 .drawing-workspace .inspector-heading { float:right; }
 .drawing-workspace .inspector h3 { margin-top:0; }
 .cut-ordinate { fill:var(--accent); stroke:white; stroke-width:2; pointer-events:none; }
-#section-free-body .fbd-values {
+:is(#section-free-body,.individual-body) .fbd-values {
     display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem 1rem;
     font:normal 1rem var(--font-math-roman);
 }
-#section-free-body .fbd-values > .katex { white-space:nowrap; }
+:is(#section-free-body,.individual-body) .fbd-values > .katex { white-space:nowrap; }
 .drawing-workspace .left-panel { background:var(--paper-deep); color:var(--ink); }
 .drawing-workspace .tools button { color:var(--ink); }
 .drawing-workspace .tools button:not(.active) .load-tool-icon { color:#376365; }
@@ -440,7 +439,7 @@ body:is(.drawing-workspace,.truss-workspace) {
     .drawing-workspace .drawing-title .zoom-controls button { min-width:28px; padding-inline:.4rem; }
     .drawing-workspace .drawing-history button { padding-inline:.2rem; min-width:26px; }
     .drawing-workspace #drawing-toolbox>summary { font-size:.74rem; }
-    .drawing-workspace #sandbox-solution-action { padding-inline:.42rem; font-size:.83rem; }
+    .drawing-workspace .workspace-actions #sandbox-solution-action { padding-inline:.42rem; font-size:.83rem; }
 }
 .drawing-workspace #fit[aria-pressed="true"] { background: var(--teal-light); color: var(--teal); }
 .drawing-key { font-size: .85rem; padding: .3rem .85rem; border-top: 1px solid var(--line); }
@@ -527,3 +526,221 @@ body:is(.drawing-workspace,.truss-workspace) {
     }
     .truss-workspace .section-model .section-controls { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; }
 }
+
+/* Leave the drawing and cut controls available during an independent attempt. */
+.drawing-workspace.lesson-attempt :is(#layers,.response-toolbar,.cut-readout,#diagram-comparison,#worked-panel,#status:not(:has(.invalid,.empty)),.canvas-panel #section-free-body),
+.drawing-workspace.lesson-attempt.lesson-reactions .section-response,
+.drawing-workspace.lesson-attempt #section-results { display:none !important; }
+.drawing-workspace.lesson-attempt .drawing-title::before {
+    content:"Structure and loads"; font-weight:600; color:var(--figure-force); padding:.55rem 0;
+}
+.drawing-workspace .beam-expressions { margin:1.4rem 0 .5rem; border-top:1px solid var(--line); }
+.beam-intervals { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.7rem; }
+.beam-interval { min-width:0; border-left:2px solid var(--line); padding:.55rem .8rem; }
+.beam-interval[aria-current] { border-color:var(--figure-force); background:#eef5f3; }
+.beam-interval .worked-equation { margin:.55rem 0; }
+.beam-interval .katex-display { text-align:left; margin:.2rem 0; }
+.beam-expressions .worked-equation { overflow-x:auto; }
+.drawing-workspace [data-method-output] #section-free-body { margin:.8rem 0; padding:.4rem 0; }
+@media(max-width:750px) {
+    .drawing-workspace.lesson-attempt .drawing-title::before { grid-column:1/-1; grid-row:1; text-align:center; }
+    .drawing-workspace .lesson-lengths { padding-inline:.65rem; }
+    .drawing-workspace .lesson-lengths h2 { font-size:1.05rem; }
+    .drawing-workspace .lesson-lengths p { margin:.2rem 0; }
+    .drawing-workspace [data-method-output] .worked-equation { overflow-x:auto; font-size:.94rem; }
+}
+
+.truss-workspace #truss-canvas [data-region=cut] { stroke:var(--figure-force); stroke-dasharray:6 3; }
+.truss-workspace #truss-canvas [data-region=other] { opacity:.3; }
+.truss-workspace .canvas-column .cut-preview { color:var(--figure-force); font-weight:600; }
+.truss-workspace .selected-joint > h4:first-child { margin-top:1rem; }
+.joint-step { display:grid; grid-template-columns:minmax(0,14rem) minmax(0,1fr); gap:1rem; align-items:start; }
+.joint-body { width:min(100%,15rem); margin:.6rem auto; text-align:center; }
+.joint-body svg { display:block; width:100%; max-height:210px; }
+.joint-body text { font-size:14px; }
+.joint-body figcaption { font-size:.94rem; margin:.5rem auto; }
+.joint-step > div { min-width:0; }
+.joint-sequence { margin:1rem 0; border-top:1px solid var(--line); padding:.7rem 0; }
+.joint-sequence summary { font-weight:600; cursor:pointer; }
+@media (max-width:850px) {
+    .joint-step { grid-template-columns:minmax(0,1fr); gap:0; }
+}
+
+/* Let a generated solution use the space below both drawing and editor. */
+.drawing-workspace .work-grid:has(.study-reader) .drawing-rail { grid-row:1; }
+.truss-workspace .work-grid:has(.study-reader) #truss-tools { grid-row:1; }
+:is(.drawing-workspace,.truss-workspace) .sandbox-course-method:has(.study-reader) { grid-column:1/-1; }
+.truss-workspace [data-truss-method-status]:empty { display:none; }
+.truss-workspace .sandbox-course-method:has(.study-reader) [data-truss-method-output] { overflow:visible; }
+.study-reader {
+    display:grid; grid-template-columns:minmax(0, 4fr) minmax(0, 6fr); gap:1.3rem 2rem;
+    margin:1rem 0; align-items:start;
+}
+.study-reader [hidden] { display:none !important; }
+.study-reader .study-nav {
+    grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.2rem 1.1rem;
+    border-bottom:1px solid var(--line); scroll-margin-top:1.5rem;
+}
+.study-reader .study-nav button, .study-reader .study-next {
+    display:inline-flex; align-items:center; gap:.38rem; background:none; color:var(--muted);
+    border:0; border-bottom:2px solid transparent; border-radius:0; padding:.5rem .08rem;
+    font:600 1rem/1.35 var(--font-ui); min-height:2.6rem;
+}
+.study-reader .study-nav button span { font-variant-numeric:tabular-nums; font-weight:400; }
+.study-reader .study-nav button:last-child { margin-left:auto; }
+.study-reader .study-nav button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
+.study-reader .study-nav button:hover, .study-reader .study-next:hover { color:var(--accent); text-decoration:underline; }
+.study-reader .study-next { margin-top:1rem; color:var(--accent); }
+.study-figures { min-width:0; position:sticky; top:1rem; }
+.study-figures figure { margin:0 auto; }
+.study-figures .study-model { border-block:1px solid var(--line); padding:.85rem 0; }
+.study-model svg { display:block; width:100%; max-height:20rem; pointer-events:none; overflow:visible; }
+.study-model .svg-label, .study-model .node-label { paint-order:stroke; stroke:var(--paper); stroke-width:3px; stroke-linejoin:round; }
+.study-model figcaption, .study-model .key-loads>div { display:flex; flex-wrap:wrap; gap:.4rem 1rem; }
+.study-model figcaption { margin:.45rem 0; }
+.study-model .key-loads>strong { display:none; }
+.study-model .key-loads { color:var(--figure-force); font-size:.94rem; overflow:auto; }
+.study-calculation, .study-step { min-width:0; }
+.study-step > :first-child, .study-step .beam-expressions > h3 { margin-top:0; }
+.study-step h3, .study-step h4, .truss-workspace .selected-joint h4 {
+    font:400 1.48rem/1.25 var(--font-heading); margin:1.1rem 0 .7rem; letter-spacing:-.02em;
+}
+.study-step > p { line-height:1.5; margin:.65rem 0; }
+.study-step .worked-equation { overflow-x:auto; padding:0; margin:.8rem 0; }
+.study-step .worked-equation .katex-display { margin:.35rem 0; }
+.study-step .worked-table { overflow:auto; }
+.study-step .worked-table table { font-size:.95rem; }
+.study-step .worked-table + p { margin-top:1rem; }
+.study-step > details > summary { font:400 1.23rem/1.25 var(--font-heading); }
+.study-step > details + details { margin-top:.9rem; }
+.study-model .key-loads .katex { white-space:nowrap; }
+.study-step > ol:has(li:only-child) { padding:0; list-style:none; }
+.study-step .worked-table caption { text-align:left; font-size:.97rem; padding:.4rem 0; }
+.study-step .worked-table :is(th,td) { padding:.48rem .6rem; }
+.study-step .beam-expressions { border:0; margin:0; padding:0; }
+.study-step + .study-step { border-top:1px solid var(--line); padding-top:.9rem; margin-top:1rem; }
+.study-reader:not(.study-all) .study-step { border:0; margin:0; padding:0; }
+.study-reader .study-figures #section-free-body { margin:0; }
+.study-reader .study-figures #section-free-body > summary { display:none; }
+.study-reader .study-figures #section-free-body figure { margin-top:0; }
+.study-reader .load-balances h3 { font:600 1.08rem var(--font-ui); }
+.study-reader .individual-body figure { margin:0; }
+.study-reader .study-figures :is(#section-free-body,.individual-body) figcaption { font-size:1.16rem; }
+@media(max-width:900px) {
+    .study-reader { grid-template-columns:minmax(0,1fr); gap:1rem; }
+    .truss-workspace .work-grid:has(.study-reader) #truss-tools { grid-row:auto; }
+    .study-figures { position:static; }
+    .study-model svg { max-height:14rem; }
+    .study-reader .study-step .worked-equation .katex-html { white-space:normal; line-height:1.7; }
+    .study-reader .study-step .worked-equation .katex-display > .katex { white-space:normal; }
+    .study-reader .study-step .worked-equation .base { margin-block:.15rem; }
+    .study-reader .study-nav { gap:0 .85rem; }
+    .study-reader .study-nav button { font-size:.92rem; }
+    .study-reader .study-nav button:last-child { margin-left:0; }
+    .study-step .worked-table :is(th,td) { padding:.45rem .3rem; }
+    .study-step .worked-table table { font-size:.87rem; }
+}
+@media(max-width:750px) {
+    .drawing-workspace .work-grid:has(.study-reader) .drawing-rail { grid-row:2; }
+}
+
+.beam-activities:not([hidden]) {
+    display:flex; align-items:center; gap:1.4rem; border-bottom:1px solid var(--line); margin:0 0 .8rem;
+}
+:is(.drawing-workspace,.truss-workspace) .beam-activities button {
+    font:600 1.05rem var(--font-heading); background:transparent; color:inherit;
+    border:0; border-bottom:3px solid transparent; border-radius:0; margin:0; padding:.38rem .2rem;
+}
+.beam-activities button:hover { color:var(--accent); }
+.drawing-workspace.beam-solving .sandbox-course-method > summary { display:none; }
+.beam-solving .sandbox-course-method > form.sandbox-course-picker { margin-top:0; }
+.beam-attempt { grid-column:1/-1; border-block:1px solid var(--line); padding:.5rem 0; width:100%; min-width:0; }
+.beam-attempt p { margin:.3rem 0 .6rem; }
+.beam-attempt details { margin:.45rem 0; }
+.beam-attempt figure { max-width:36rem; margin:.5rem auto; }
+.beam-attempt [role=status] { color:var(--figure-force); }
+.attempt-fields { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; }
+.attempt-fields label:has(input) { flex:0 1 8rem; }
+.attempt-fields button { min-height:40px; }
+.drawing-workspace .beam-plots { display:block; width:100%; height:auto; max-width:none; margin:0; font-size:14px; }
+.drawing-workspace .beam-plots text { paint-order:stroke; stroke:#fffefa; stroke-width:4; }
+.plot-cut { background:#fffefa; cursor:crosshair; border-top:1px solid var(--line); }
+.plot-links { display:flex; flex-wrap:wrap; gap:.35rem; justify-content:center; padding:.35rem .5rem; }
+.plot-links:empty { display:none; }
+.plot-links button { white-space:normal; font-size:.9rem; }
+#pair-diagrams b { white-space:nowrap; }
+#layers:has(#pair-diagrams:not([hidden])) { gap:.25rem; }
+:is(.drawing-workspace,.truss-workspace) .beam-activities button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
+.drawing-workspace.beam-solving :is(.left-panel,.canvas-header,.canvas-footer) { display:none; }
+.drawing-workspace.beam-solving .canvas-panel:not(:has(.frame-drawing)) #canvas { max-height:32vh; }
+@media(min-width:761px) {
+    .beam-solving #sandbox-worked-methods > form:has(.beam-attempt:not([hidden])) {
+        grid-template-columns:minmax(0,1fr) minmax(0,12rem);
+    }
+    .beam-solving #sandbox-worked-methods > form:has([data-portion][hidden]) > label:first-child { grid-column:1/-1; }
+}
+@container (max-width:690px) {
+    .drawing-workspace #layers:has(#pair-diagrams:not([hidden])) button { flex-direction:column; flex:1; min-width:0; padding-inline:0; font-size:.76rem; }
+    .drawing-workspace #layers:has(#pair-diagrams:not([hidden])) b { font-size:1rem; }
+}
+@container (max-width:365px) {
+    .drawing-workspace #layers:has(#pair-diagrams:not([hidden])) span { font-size:clamp(.56rem,3cqw,.7rem); }
+}
+.critical-figure { margin:0; }
+.critical-figure figcaption { font-size:.92rem; color:var(--muted); margin-top:.6rem; }
+.critical-sections .worked-equation { overflow-x:auto; }
+@media (max-width:750px) {
+    .beam-activities:not([hidden]) { justify-content:center; margin-bottom:.55rem; }
+    .attempt-fields label:has(input) { flex:1 1 5.5rem; }
+    .beam-solving .sandbox-course-method { grid-row:2; }
+}
+
+/* The drawing stays in the first column as students change activities. */
+.truss-workspace[data-truss-activity] :is(#truss-tools,.sandbox-course-method,.truss-classification,.inspect-joint,.truss-analysis)[hidden],
+.truss-workspace[data-truss-activity]:not([data-truss-activity=model]) .truss-jump,
+.truss-workspace[data-truss-activity]:not([data-truss-activity=solve]) :is(.section-prediction,#section-response,.sandbox-course-reference),
+.truss-workspace[data-truss-activity]:not([data-truss-activity=analyse]) .section-inspection,
+.truss-workspace .sandbox-course-method:has([data-truss-method-output]:not(:empty)) .truss-attempt { display:none; }
+.truss-workspace .inspect-joint { display:flex; align-items:center; gap:.6rem; margin-bottom:.45rem; }
+.truss-workspace .inspect-joint select { width:6rem; }
+.truss-workspace [data-state=tension] { stroke:var(--figure-force); }
+.truss-workspace [data-state=compression] { stroke:var(--accent); }
+.truss-workspace [data-state=zero] { stroke:var(--muted); stroke-dasharray:5 4; }
+.truss-analysis,.section-inspection { min-width:0; overflow-wrap:anywhere; }
+.truss-analysis svg,.section-inspection svg { width:100%; height:auto; }
+.truss-analysis ul { list-style:none; padding:0; margin:0; }
+.truss-analysis li { padding:.22rem 0; }
+.truss-analysis h3 { margin:.8rem 0 .25rem; }
+.truss-key { display:flex; gap:.4rem .8rem; flex-wrap:wrap; font-size:.93rem; }
+.truss-key > span { border-bottom:3px solid var(--figure-force); padding-bottom:.25rem; }
+.truss-key > span:nth-child(2) { border-color:var(--accent); }
+.truss-key > span:last-child { border-bottom:2px dashed var(--muted); }
+.truss-workspace .truss-classification { margin-top:1rem; border-block:1px solid var(--line); padding:.65rem 0; }
+.truss-workspace :is(.truss-classification,.section-hint) summary { font-weight:600; cursor:pointer; }
+.truss-workspace .section-hint { margin:.65rem 0; }
+.truss-workspace .truss-attempt { margin-top:.7rem; }
+.truss-workspace .truss-attempt input { width:100%; min-width:0; }
+.truss-workspace .truss-attempt label { display:grid; gap:.2rem; flex:1 1 6rem; max-width:9rem; }
+.truss-workspace .truss-attempt figure { margin-inline:auto; }
+.truss-workspace .truss-attempt .joint-body { max-width:15rem; }
+.truss-workspace[data-truss-activity=solve] .work-grid { grid-template-columns:minmax(0,1.4fr) minmax(21rem,1fr); }
+.truss-workspace[data-truss-activity=solve] .sandbox-course-method:not(:has([data-truss-method-output]:not(:empty),[data-truss-virtual]:not([hidden]))) { grid-column:2; grid-row:1; }
+.truss-workspace[data-truss-activity=solve] .sandbox-course-method > form { grid-template-columns:minmax(0,1fr); }
+.truss-workspace[data-truss-activity=solve] .sandbox-course-method > form > button { grid-column:1; grid-row:auto; }
+.truss-workspace[data-truss-activity=solve] [data-truss-cut]:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.truss-workspace[data-truss-activity=solve] .work-grid:has([data-truss-method-output]:not(:empty),[data-truss-virtual]:not([hidden])) { grid-template-columns:minmax(0,1fr); }
+.truss-workspace[data-truss-activity=solve] .sandbox-course-method:has([data-truss-method-output]:not(:empty)) { grid-column:1/-1; }
+.truss-workspace[data-truss-activity=model] .section-task { grid-template-columns:minmax(0,1fr); max-width:55rem; margin-inline:auto; }
+@media(max-width:900px) {
+    .truss-workspace[data-truss-activity=solve] .work-grid { grid-template-columns:minmax(0,1fr); }
+    .truss-workspace[data-truss-activity=solve] .work-grid .sandbox-course-method:not([hidden]) { grid-column:1; grid-row:auto; }
+    .truss-workspace .truss-joint-results { display:flex; flex-wrap:wrap; gap:1rem; }
+    .truss-workspace .truss-joint-results > * { flex:1 1 14rem; min-width:0; }
+}
+
+.truss-workspace .truss-attempt .truss-direction { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem; }
+.truss-workspace .truss-attempt .truss-direction svg { flex:0 0 135px; }
+.truss-workspace .truss-attempt .truss-direction .katex { overflow-x:auto; max-width:100%; padding:.4rem 0; }
+.truss-workspace .truss-attempt summary { padding:.35rem 0; }
+.truss-workspace .truss-classification .truss-prediction { margin:0; padding:.65rem 0; border:0; }
+.truss-classification .truss-prediction h2 { display:none; }

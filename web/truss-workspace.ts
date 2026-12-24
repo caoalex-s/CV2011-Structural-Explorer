@@ -1,14 +1,14 @@
 import { math } from './math.js';
 import { signedMember, tensionSymbol, compressionSymbol } from './truss-notation.js';
 import { courseColors, courseStroke, forceSymbol, openJoint, supportSymbol, symbolLabel } from './symbols.js';
-import { showTrussNavigation, arrangeTrussWorkspace } from './truss-navigation.js';
+import { analyseJoint, classifyTruss, forceAttempt } from './truss-study.js';
+import { showTrussNavigation, arrangeTrussWorkspace, trussActivities, type TrussActivity } from './truss-navigation.js';
 import { createLearningSession } from './learning-session.js';
 import { checkDrawing, invalidateCheck, isolateForCheck } from './truss-check.js';
 import { rectangle, rectangleCase, joint, solve, validate, hasHalfUnits, overlappingBars, exact, number } from './ideal-truss.js';
 import type { Drawing, Joint } from './ideal-truss.js';
 import { element as el, escapeHtml as esc, downloadJson } from './ui.js';
 import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
-import { courseTrussDrawing } from './truss-virtual-work.js';
 import { trussLesson } from './truss-lesson.js';
 import { mountTrussSolution } from './truss-sandbox-solution.js';
 const courseLesson = sandboxExample(location.search);
@@ -46,12 +46,12 @@ el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-r
 <form id="truss-connect" hidden><label>First joint<select id="bar-start" required></select></label><label>Second joint<select id="bar-end" required></select></label><button>Connect joints</button></form><div id="inspector"></div></aside>
 <section class="canvas-column panel"><svg id="truss-canvas" viewBox="0 0 600 360" aria-label="Ideal truss drawing" style="width:100%;touch-action:manipulation"></svg><p>${math('x,y')} (m) · ${math('F_x,F_y')} (kN) · Positive right and up</p></section>
 <section class="panel"><h2>Predict the response</h2><form id="prediction"><label>Member idealisation <select name="ideal" required><option value="">Choose</option><option>Two-force member</option><option>Member carrying bending moment</option></select></label>
-<label>Count m + r − 2j <input name="count" type="number" required></label>
+<label>Count ${math("m+r-2j")} <input name="count" type="number" required></label>
 <label>Stability <select name="state" required><option value="">Choose</option><option>Stable and determinate</option><option>Stable and indeterminate</option><option>Mechanism</option></select></label>
 <label>Permitted joint motion <input name="motion" required></label><button>Record prediction</button></form><p id="feedback" role="status"></p><button id="reveal" disabled>Reveal equilibrium</button></section></div>
 <section id="response" class="panel" hidden></section><section id="history" class="panel" hidden></section><section id="insights-panel" class="panel" hidden></section>`;
 // Compare edits with the loading in the problem the student opened.
-const referenceDrawing = preset.practice ? starter : courseTrussDrawing(lessonName);
+const referenceDrawing = starter;
 const courseGuide = mountSandboxCourse(referenceDrawing);
 if (courseLesson && starter) {
     el('workspace').querySelector('h1')!.textContent = preset.practice?.title ?? courseLesson.example.title;
@@ -62,9 +62,92 @@ if (courseLesson && starter) {
 }
 const methodPanel = document.createElement('section');
 el('response').before(methodPanel);
-const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virtual-work', preset,
-    method => record('reveal', 'Generated solution · ' + method));
+const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virtual-work',
+    { ...preset, guided: !!courseLesson && courseLesson.week <= 4, checkStability: lessonName === 'braced-truss' && !preset.practice },
+    method => record('reveal', 'Generated solution · ' + method), motionFigure);
 arrangeTrussWorkspace(courseGuide);
+const useActivities = !courseLesson || courseLesson.week<=4;
+let activity: TrussActivity = 'model';
+const grid = document.querySelector<HTMLElement>('.work-grid')!;
+const analysisView = document.createElement('aside');
+analysisView.className = 'truss-analysis';
+const jointControl = document.createElement('label');
+jointControl.className = 'inspect-joint';
+jointControl.innerHTML = 'Joint <select id="inspect-joint"></select>';
+const attempt = document.createElement('div');
+attempt.className = 'beam-attempt truss-attempt';
+const predictionDetails = document.createElement('details');
+const activities = useActivities ? trussActivities(grid,showActivity) : undefined;
+if (useActivities) {
+    grid.append(analysisView);
+    el('truss-canvas').before(jointControl);
+    methodPanel.querySelector('form > button')!.before(attempt);
+    predictionDetails.className = 'truss-classification';
+    predictionDetails.innerHTML = '<summary>Stability prediction</summary>';
+    const prediction = document.querySelector<HTMLElement>('.truss-prediction')!;
+    prediction.before(predictionDetails);
+    predictionDetails.append(prediction,el('response'));
+    el('inspect-joint').onchange = ()=>{
+        chosen = el<HTMLSelectElement>('inspect-joint').value;
+        paint();
+        el('inspect-joint').focus();
+    };
+}
+function showActivity(next:TrussActivity) {
+    activity = next;
+    // Selecting a joint in a calculation must never add or delete a bar.
+    tool = mode.value = 'edit';
+    start = '';
+    if (next!=='solve') {
+        predictionDetails.open = false;
+        trussSolution.clear();
+    }
+    // Analysing exposes the answer. A later prediction for this exact
+    // drawing must be recorded as assisted, even without a worked solution.
+    if (next==='analyse' && drawing.joints.length) record('reveal','Truss analysis');
+    paint();
+}
+function updateActivity() {
+    if (!useActivities) return;
+    const modelling = activity==='model', solving = activity==='solve';
+    const method = methodPanel.querySelector<HTMLSelectElement>('[name=method]')!.value;
+    el('truss-tools').hidden = !modelling;
+    methodPanel.hidden = predictionDetails.hidden = !solving;
+    analysisView.hidden = activity!=='analyse';
+    jointControl.hidden = modelling || solving && method!=='joints' || !drawing.joints.length;
+    const select = el<HTMLSelectElement>('inspect-joint');
+    select.replaceChildren(...drawing.joints.map(j=>new Option(j.id,j.id,false,j.id===chosen)));
+    for (const line of svg.querySelectorAll<SVGLineElement>('[data-member]')) delete line.dataset.state;
+    if (method==='stability' && solving) {
+        el('truss-model').append(predictionDetails);
+        predictionDetails.open = true;
+    } else if (el('truss-model').contains(predictionDetails)) {
+        grid.after(predictionDetails);
+        predictionDetails.open = false;
+    }
+    if (solving) forceAttempt(attempt,drawing,method,chosen,trussSolution.section());
+    else attempt.replaceChildren();
+    if (analysisView.hidden) return;
+    if (!drawing.joints.length) {
+        analysisView.textContent = 'Add joints and members in Model.';
+        return;
+    }
+    const result = solve(drawing);
+    analysisView.innerHTML = classifyTruss(drawing,result);
+    if (!result.forces) {
+        analysisView.innerHTML += result.motions.length ?
+            motionFigure(result.motions[0])+'<p>The indicated motion preserves member lengths to first order.</p>' :
+            '<p>Equilibrium alone cannot determine the member forces.</p>';
+        return;
+    }
+    for (const [index,line] of svg.querySelectorAll<SVGLineElement>('[data-member]').entries()) {
+        const sign = result.forces[index].coefficient.n;
+        line.dataset.state = sign>0n ? 'tension' : sign<0n ? 'compression' : 'zero';
+    }
+    analysisView.innerHTML += '<div class="truss-key"><span>Tension '+math(tensionSymbol)+'</span><span>Compression '+
+        math(compressionSymbol)+'</span><span>Zero</span></div>'+analyseJoint(drawing,result,chosen);
+}
+
 const session = createLearningSession({ exercise: 'ideal_planar_truss', notify: message => { el('hint').textContent = message; }, onConnectionChange: () => session.updateStatus() });
 session.updateStatus();
 el('instructor').onclick = async () => { await pendingRecord; el('insights-panel').hidden = false; await session.renderInsights(); el('insights-panel').scrollIntoView(); };
@@ -97,6 +180,7 @@ function change(edit: (copy: Drawing) => void, selectAfter?: string, reset = fal
         drawing = copy;
         courseGuide.update(drawing);
         trussSolution.update(drawing,reset);
+        activities?.pending(false);
         if (selectAfter) chosen = selectAfter;
         predicted = false;
         revealed = false;
@@ -167,12 +251,53 @@ function outward(point: Joint, dx: number, dy: number) {
     });
     return Math.max(0,...projections) <= -Math.min(0,...projections);
 }
+const cutCaption = document.createElement('p');
+cutCaption.className = 'cut-preview';
+svg.after(cutCaption);
+methodPanel.addEventListener('input',event=>{
+    if (attempt.contains(event.target as Node) || predictionDetails.contains(event.target as Node)) return;
+    previewCut();
+    updateActivity();
+});
+function previewCut() {
+    svg.querySelector('[data-cut-preview]')?.remove();
+    const section = useActivities && activity!=='solve' ? undefined : trussSolution.section();
+    const marker = svg.querySelector<SVGElement>('[data-joint-selection]');
+    if (marker) marker.style.display = section ? 'none' : '';
+    const crossing: string[] = [];
+    for (const line of svg.querySelectorAll<SVGLineElement>('[data-member]')) {
+        delete line.dataset.region;
+        if (!section) continue;
+        const [a,b] = line.dataset.member!;
+        const first = section.keep.has(a), second = section.keep.has(b);
+        line.dataset.region = first !== second ? 'cut' : first ? 'kept' : 'other';
+        if (first !== second) crossing.push(a+b);
+    }
+    cutCaption.hidden = !section;
+    if (!section) return;
+    const {direction,station,keep,centre} = section;
+    const c = coordinates(), point = drawing.joints.find(j=>j.id===centre)!;
+    const xs = drawing.joints.map(j=>c.x(j.x)), ys = drawing.joints.map(j=>c.y(j.y));
+    const ends = direction === 'x' ?
+        `x1="${c.x(station)}" x2="${c.x(station)}" y1="${Math.min(...ys)-12}" y2="${Math.max(...ys)+12}"` :
+        `y1="${c.y(station)}" y2="${c.y(station)}" x1="${Math.min(...xs)-12}" x2="${Math.max(...xs)+12}"`;
+    const cutLine = direction === 'joints' ? '' : `<line ${ends} stroke-dasharray="5 4"/>`;
+    svg.insertAdjacentHTML('beforeend', `<g data-cut-preview pointer-events="none" fill="none" stroke="var(--accent)" stroke-width="1.7">
+        ${cutLine}<circle cx="${c.x(point.x)}" cy="${c.y(point.y)}" r="10"/></g>`);
+    cutCaption.innerHTML = 'Retain '+math([...keep].join(', '))+' · '+
+        (crossing.length ? 'Cut '+math(crossing.join(', ')) : 'No members cut')+' · Moments about '+math(centre);
+}
 function paint() {
     // Rebuilding the inspector discards any unapplied fields.
-    if (trussSolution.discardDraft()) el('feedback').textContent = '';
+    if (trussSolution.discardDraft()) {
+        activities?.pending(false);
+        el('feedback').textContent = '';
+    }
     el('prediction').querySelector('button')!.disabled = false;
     if (!drawing.joints.some(j => j.id === chosen))
         chosen = drawing.joints[0]?.id || '';
+    if (useActivities || courseLesson && lessonName !== 'truss-virtual-work') trussSolution.focusJoint(chosen);
+    courseGuide.selectJoint(chosen);
     const c = coordinates(), find = (id: string) => drawing.joints.find(j => j.id === id)!;
     const largestLoad = Math.max(1,...drawing.joints.map(j => Math.hypot(j.fx,j.fy)));
     const compact = drawing.joints.length > 9;
@@ -182,7 +307,7 @@ function paint() {
     svg.innerHTML = drawing.bars.map(([a, b]) => {
         const p = find(a), q = find(b);
         const ends = `x1="${c.x(p.x)}" y1="${c.y(p.y)}" x2="${c.x(q.x)}" y2="${c.y(q.y)}"`;
-        return `<line ${ends} stroke="${courseColors.member}" stroke-width="${courseStroke.member}"/>
+        return `<line data-member="${a}${b}" ${ends} stroke="${courseColors.member}" stroke-width="${courseStroke.member}"/>
             <line data-edge="${a}${b}" ${ends} stroke="transparent" stroke-width="10" pointer-events="stroke"/>`;
     }).join('') + drawing.joints.map(j => {
         const x = c.x(j.x), y = c.y(j.y);
@@ -192,7 +317,7 @@ function paint() {
         const rotation = wall ? -90 : j.support === 'roller' ? Math.atan2(j.rx,j.ry)*180/Math.PI : 0;
         const support = j.support === 'free' ? '' : supportSymbol(j.support,x,y,rotation);
         // Keep the full interaction target even when the joint is drawn to scale.
-        const selected = j.id === chosen ? `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke-dasharray="13 3" stroke="${courseColors.reaction}" stroke-width="2"/>` : '';
+        const selected = j.id === chosen ? `<circle data-joint-selection cx="${x}" cy="${y}" r="10" fill="none" stroke-dasharray="13 3" stroke="${courseColors.reaction}" stroke-width="2"/>` : '';
         const right = x > 300 && j.fx <= 0;
         const below = j.y === lowerChord && (wall || (j.support === 'free' && !j.fy));
         const label = `<text x="${below ? x : x + (right ? 12 : -12)}" y="${below ? y+38 : y-(wall ? 28 : 13)}" text-anchor="${below ? 'middle' : right ? 'start' : 'end'}" font-size="17">${symbolLabel(j.id)} <tspan font-size="12">(${j.x}, ${j.y})</tspan></text>`;
@@ -210,6 +335,8 @@ function paint() {
         return support + selected + arrow(x,y,j.fx,j.fy,loadLabel,courseColors.force,outward(j,j.fx,j.fy),shaft) +
             openJoint(x,y) + (compact ? compactLabel : label) + `<circle data-node="${j.id}" cx="${x}" cy="${y}" r="10" fill="transparent"/>`;
     }).join('');
+    previewCut();
+    updateActivity();
     // Fit the drawing including the actual load labels. Keep the complete
     // grid available while placing joints so new points can extend the span.
     const bounds = svg.getBBox();
@@ -264,6 +391,8 @@ function paint() {
         el<HTMLButtonElement>('reveal').disabled = true;
         el('prediction').querySelector('button')!.disabled = true;
         trussSolution.beginDraft();
+        activities?.pending(true);
+        el('hint').textContent = 'Apply the joint edits before continuing.';
         el('history').hidden = true;
         el('feedback').textContent = 'Apply the joint edits before predicting.';
     };
@@ -299,6 +428,12 @@ svg.onclick = e => {
     else if (tool === 'remove' && edge)
         change(copy => { copy.bars = copy.bars.filter(pair => pair.join('') !== edge); });
     else if (node) {
+        if (activity==='solve' && methodPanel.querySelector<HTMLSelectElement>('[name=method]')!.value==='sections') {
+            const centre = methodPanel.querySelector<HTMLSelectElement>('[name=centre]')!;
+            centre.value = node;
+            centre.dispatchEvent(new Event('input',{bubbles:true}));
+            return;
+        }
         chosen = node;
         paint();
     }
@@ -399,8 +534,7 @@ function showResponse() {
         response.querySelector('h3')?.before(whole);
     }
     if (motions.length) {
-        const vectors = drawing.joints.map((v, i) => ({ x: v.x, y: v.y, dx: number(motions[0].u[2 * i]), dy: number(motions[0].u[2 * i + 1]), label: '', color: courseColors.reaction }));
-        response.insertAdjacentHTML('beforeend', responseFigure('Permitted motion 1 · arrows show direction', vectors, true));
+        response.insertAdjacentHTML('beforeend', motionFigure(motions[0]));
     }
     if (forces) {
         const answer = document.createElement('p');
@@ -468,6 +602,11 @@ if (sessionStorage.getItem('cv2011-truss-resume-check') === JSON.stringify(drawi
                 if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement) input.value = value;
             }
         }
+        if (activities) {
+            activities.select('solve');
+            showActivity('solve');
+            predictionDetails.open = true;
+        }
         predicted = revealed = true;
         el<HTMLButtonElement>('reveal').disabled = false;
         showResponse();
@@ -492,6 +631,14 @@ function jointEquations(d: Drawing, result: ReturnType<typeof solve>) {
         };
         return '<tr><th>' + j.id + '</th><td>' + equation(0) + '</td><td>' + equation(1) + '</td></tr>';
     }).join('');
+}
+function motionFigure(motion: ReturnType<typeof solve>['motions'][number]) {
+    const vectors = drawing.joints.map((point, i) => ({
+        x: point.x, y: point.y,
+        dx: number(motion.u[2*i]), dy: number(motion.u[2*i+1]),
+        label: '', color: courseColors.reaction,
+    }));
+    return responseFigure('Permitted motion 1 · arrows show direction', vectors, true);
 }
 function responseFigure(title: string, vectors: {
     x: number;
