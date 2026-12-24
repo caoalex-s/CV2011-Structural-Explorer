@@ -61,7 +61,7 @@ export const curriculum: CourseWeek[] = [
         source: 'Week 01 idealisation, stability and equilibrium of beams and frames.',
         activities: [beamActivity],
         examples: [...weekOneCases, {
-            title: 'Supplement · From slab load to beam load',
+            title: 'Slab loading',
             sandbox: { id: 'tributary-load', anchor: 'example-1', task: 'Change the converted line load and inspect how the reactions change.' },
             problem: String.raw`A one-way slab transfers a uniform surface load of $4\,\mathrm{kN/m^2}$ to parallel beams at $2\,\mathrm m$ centres. An internal beam spans $6\,\mathrm m$ and weighs $1\,\mathrm{kN/m}$. Idealise the beam and determine its line load and total load.`,
             steps: [
@@ -94,7 +94,7 @@ export const curriculum: CourseWeek[] = [
         methods: 'Idealise and classify a truss, check stability and static determinacy, then use joint equilibrium to identify zero-force members and determine axial forces.',
         // Course source: Simple, compound and complex trusses, joint equilibrium and member forces.
         activities: [joints],
-        examples: [firstTriangle, {
+        examples: [firstTriangle, jointCantilever, {
             title: 'Stability of a rectangular panel',
             sandbox: { id: 'braced-truss', anchor: 'truss-stability', exercise: 'ideal-planar-truss', task: 'Remove AC, then restore it and rotate the roller reaction at B. Identify the motion in each case.' },
             problem: String.raw`A rectangular panel $ABCD$ is $4\,\mathrm m$ wide and $3\,\mathrm m$ high. Label the corners anticlockwise from the bottom left. A diagonal joins $A$ to $C$. There is a pin at $A$, a vertical roller reaction at $B$ and a horizontal force of $4\,\mathrm{kN}$ to the right at $C$. Classify the truss and check its stability and static determinacy.`,
@@ -143,7 +143,7 @@ export const curriculum: CourseWeek[] = [
     {
         week: 3, title: 'Method of sections',
         methods: 'Choose a cut and a moment centre. Combine sections with joint equilibrium in K-trusses and compound trusses.',
-        examples: [jointCantilever, {
+        examples: [{
             title: 'Method of sections',
             sandbox: { id: 'truss-section', anchor: 'moment-centres', exercise: 'week04-truss-sections', task: 'Cut through BC, GC, and GF. Compare moment centres to find which force can be solved first.' },
             problem: String.raw`The lower chord has joints $A$, $G$, $F$ and $E$ from left to right at 2 m intervals. Joints $B$, $C$ and $D$ are 2 m above $G$, $F$ and $E$, respectively. Retain $A$, $B$ and $G$ to the left of a cut through $BC$, $GC$ and $GF$. The only external force on this part is a downward load at $A$ of $1\,\mathrm{kN}$. Find the forces in $BC$, $GC$, and $GF$ by a cut, then use those results to find the force in $BG$.`,
@@ -152,12 +152,25 @@ export const curriculum: CourseWeek[] = [
             title:'K-truss',
             sandbox:{id:'k-truss',anchor:'joint-and-section',exercise:'ideal-planar-truss',
                 task:'Keep $A,B,L$ and take moments about $L$. Then add $M$ to the retained joints. Can the same equation still isolate $BC$?'},
-            problem:String.raw`Each panel spans $9\,\mathrm m$ and the depth is $12\,\mathrm m$. Loads of $12$, $15$ and $18\,\mathrm{kN}$ act downwards at $B,C,D$. Find $F_{BC}$.`,
+            problem:String.raw`Each panel spans $4.5\,\mathrm m$ and the depth is $6\,\mathrm m$. Loads of $6$, $7.5$, and $9\,\mathrm{kN}$ act downwards at $B,C,D$. Find $F_{BC}$.`,
             steps:[
                 {title:'Support reactions',text:'Take moments about $A$. Use metres and kilonewtons.',
-                    balances:[balance('M_A',String.raw`54G_y-12(9)-15(18)\\-18(27)`,'G_y=16'),balance('F_y','A_y+16-45','A_y=29'),balance('F_x','A_x','A_x=0')]},
+                    balances:[balance('M_A',String.raw`27G_y-6(4.5)-7.5(9)\\-9(13.5)`,'G_y=8'),balance('F_y','A_y+8-22.5','A_y=14.5'),balance('F_x','A_x','A_x=0')]},
                 {title:'Section equilibrium',text:'The lines of $LK$, $ML$ and $MB$ pass through $L$. Including $M$ brings $MC$ into the cut. Its line misses $L$.',
-                    balances:[balance('M_L','12F_{BC}-29(9)',tension('F_{BC}=21.75'))]},
+                    balances:[balance('M_L','6F_{BC}-14.5(4.5)',tension('F_{BC}=10.875'))]},
+            ],
+        }, {
+            title:'Roof truss',
+            sandbox:{id:'roof-truss',anchor:'applications',exercise:'ideal-planar-truss',
+                task:'Compare a cut through $UV$, $UC$ and $BC$ with equilibrium at joint $E$.'},
+            problem:String.raw`A central load of $12\,\mathrm{kN}$ acts at $V$. Each panel is $3\,\mathrm m$ wide and $4\,\mathrm m$ deep. Find the forces in $UV$, $UC$, $BC$ and $WE$.`,
+            steps:[
+                {title:'Support reactions',text:'Take moments about the pin and check about the roller.',
+                    balances:[balance('M_A','12E_y-12(6)','E_y=6'),balance('F_y','A_y+6-12','A_y=6'),balance('F_x','A_x','A_x=0'),check('M_E','12(6)-6(12)')]},
+                {title:'Section',text:String.raw`Retain $ABU$. The direction of $UC$ is $(3,-4)/5$.`,
+                    balances:[balance('F_y',String.raw`6-\tfrac45 F_{UC}`,tension('F_{UC}=7.5')),balance('M_C','-6(6)-4F_{UV}',compression('F_{UV}=-9')),balance('M_U','-6(3)+4F_{BC}',tension('F_{BC}=4.5')),check('F_x','-9+4.5+4.5')]},
+                {title:'End joint',text:'Only $WE$ has a vertical component at $E$.',
+                    balances:[balance('F_y',String.raw`6+\tfrac45 F_{WE}`,compression('F_{WE}=-7.5'))]},
             ],
         }],
     },

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const [playwright, base, output] = process.argv.slice(2);
 assert.ok(playwright && base && output);
 const { chromium } = await import(playwright);
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.CHROME_PATH});
 const cases = [];
 const hash = value => createHash('sha256').update(value).digest('hex');
 await mkdir(output, { recursive:true });
@@ -67,7 +67,8 @@ async function review(size, viewport) {
         assert.equal(await fbd.getAttribute('data-side'),expected.cutSide);
         const notation = page.locator('#section-free-body .section-fbd-labels');
         const formulas = await notation.locator('annotation[encoding="application/x-tex"]').allTextContents();
-        assert.ok(formulas.includes(expected.parameter === 0 ? 'L' : 'x'), 'The retained length must be typeset');
+        const fullMember = expected.parameter === 0 || expected.parameter === 1;
+        assert.ok(formulas.includes(fullMember ? 'L' : 'x'), 'The retained length must be typeset');
         assert.equal(await notation.locator('.math-error').count(), 0);
         const results = page.locator('#section-free-body .fbd-values');
         assert.doesNotMatch(await results.innerText(), /[·⋅]/);
@@ -186,7 +187,7 @@ async function review(size, viewport) {
         await page.goto(new URL('#sandbox',base).href);
         await ready();
         await page.getByRole('link',{name:'Course',exact:true}).first().click();
-        await page.locator('#beams').getByRole('link',{name:'Simple beams',exact:true}).click();
+        await page.getByRole('link',{name:'Simple beams',exact:true}).click();
         await page.locator('#beam-cut').waitFor();
         assert.equal(new URL(page.url()).searchParams.get('exercise'),'simple-beams');
         await page.getByRole('link',{name:'Sandbox',exact:true}).click();

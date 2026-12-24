@@ -1,5 +1,5 @@
 /** Section readouts, support reactions, stability, and response explanations. */
-import { nodeLabels, position } from './engine.js';
+import { evaluateSection, nodeLabels, position } from './engine.js';
 import type { Analysis, Model, Sample } from './engine.js';
 import { courseColors } from './symbols.js';
 import { memberLabel, reactionSymbols } from './model-view.js';
@@ -27,7 +27,7 @@ const descriptions: Record<string, [
     none: ['Structural model', 'Click a joint, support, load, or member to inspect it. Snap to a member interior while drawing to create a rigid connection. Crossing members remain separate.'],
 };
 
-/** Select the adjoining segment first, then interpolate its numerical response. */
+/** Choose the correct one-sided limit before evaluating the local field. */
 export function sampleSection(analysis: Analysis, currentMember: string, sectionT: number, side: 'left' | 'right' = 'right', model?: Model): Sample | undefined {
     const elements = analysis.elements.filter(e => e.member === currentMember);
     // Several distinct source stations can fall on one rounded mesh node.
@@ -46,20 +46,16 @@ export function sampleSection(analysis: Analysis, currentMember: string, section
         include(action.t);
         if ('end' in action && action.kind === 'distributed') include(action.end);
     }
-    const start = (t: number) => bounds.get(t)?.last ?? t;
-    const end = (t: number) => bounds.get(t)?.first ?? t;
+    const start = (t: number) => bounds.get(Number(t.toFixed(8)))?.last ?? t;
+    const end = (t: number) => bounds.get(Number(t.toFixed(8)))?.first ?? t;
     const useLeft = sectionT === 1 || (sectionT !== 0 && side === 'left');
     const element = elements.find(e => useLeft
         ? start(e.t0) < sectionT && sectionT <= end(e.t1)
         : start(e.t0) <= sectionT && sectionT < end(e.t1));
     if (!element) return;
     const a = start(element.t0), b = end(element.t1);
-    const u = Math.max(0, Math.min(40, (sectionT - a) / (b - a) * 40));
-    const left = element.samples[Math.floor(u)], right = element.samples[Math.min(40, Math.ceil(u))], fraction = u - Math.floor(u);
-    const sample = { ...left };
-    for (const key of ['N', 'V', 'M', 'ux', 'uy', 'rotation'] as const)
-        sample[key] = left[key] + fraction * (right[key] - left[key]);
-    return sample;
+    const fraction = Math.max(0, Math.min(1, (sectionT - a) / (b - a)));
+    return evaluateSection(element, fraction);
 }
 
 /** Present the current analysis without recalculating or modifying the model. */
@@ -68,10 +64,10 @@ export function renderResponses(options: ResponseOptions) {
     $<HTMLSelectElement>('section-member').innerHTML = model.members.map(m => `<option value="${escape(m.id)}" ${m.id === currentMember ? 'selected' : ''}>${memberLabel(model, m)}</option>`).join('');
     const member = model.members.find(m => m.id === currentMember);
     const length = member ? Math.hypot(position(model, member.id, 1).x - position(model, member.id, 0).x, position(model, member.id, 1).y - position(model, member.id, 0).y) : 0;
-    const station = member ? `x = ${number(sectionT * length)} m, L = ${number(length)} m` : '—';
+    const station = member ? `x = ${formatSectionResult(sectionT * length)} m, L = ${formatSectionResult(length)} m` : '—';
     const stationMath = member ? [
-        math('x = ' + quantity(number(sectionT * length), measureUnits.length)),
-        math('L = ' + quantity(number(length), measureUnits.length)),
+        math('x = ' + quantity(formatSectionResult(sectionT * length), measureUnits.length)),
+        math('L = ' + quantity(formatSectionResult(length), measureUnits.length)),
     ] : ['—'];
     $('section-distance').innerHTML = stationMath.join(', ');
     const sample = sampleSection(analysis, currentMember, sectionT, cutSide, model);
@@ -81,7 +77,7 @@ export function renderResponses(options: ResponseOptions) {
         ? 'Section values use the numerical frame analysis. Show the worked solution for the load projections and section equilibrium.'
         : !sample && member && analysis.status === 'stable'
         ? 'The numerical mesh combines nearby stations here. Show the worked solution to check the selected face on the original drawing.'
-        : 'Numerical section values are interpolated between diagram samples. Show the worked solution to check this member, station and cut face.';
+        : 'The numerical analysis evaluates the selected cut directly. Show the worked solution to check this member, station and cut face.';
     const atBoundary = sectionT === 0 || sectionT === 1 || model.loads.some(l => l.member === currentMember && l.kind !== 'distributed' && l.t === sectionT)
         || model.supports.some(s => s.member === currentMember && s.t === sectionT);
     const face = atBoundary ? 'Just ' + cutSide : '';
@@ -116,6 +112,6 @@ export function renderResponses(options: ResponseOptions) {
     $('section-results').hidden = !resultsVisible;
     $('response-title').textContent = descriptions[layer][0];
     $('response-description').innerHTML = descriptions[layer][1];
-    $('legend').innerHTML = `<div class="legend-item"><span class="swatch" style="background:${courseColors.force}"></span>Applied forces and moments</div><div class="legend-item"><span class="swatch" style="background:${courseColors.reaction}"></span>Reactions and displaced shape</div><p class="small">● Rigid continuity · ○ Pin / hinge<br>Spiral: rotational spring<br>Circle between rails: sliding joint<br>◇ Member-specific constraints</p><p class="small">Forces stay on their lines of action. Moment arcs are centred at their application points. A ground pin does not create an internal hinge.</p><p class="small">At a point action, choose the section immediately to its left or right. The member endpoints use their inward limits. Values between plotted samples are interpolated.</p>`;
+    $('legend').innerHTML = `<div class="legend-item"><span class="swatch" style="background:${courseColors.force}"></span>Applied forces and moments</div><div class="legend-item"><span class="swatch" style="background:${courseColors.reaction}"></span>Reactions and displaced shape</div><p class="small">● Rigid continuity · ○ Pin / hinge<br>Spiral: rotational spring<br>Circle between rails: sliding joint<br>◇ Member-specific constraints</p><p class="small">Forces stay on their lines of action. Moment arcs are centred at their application points. A ground pin does not create an internal hinge.</p><p class="small">At a point action, choose the section immediately to its left or right. The member endpoints use their inward limits. The cut values follow the element equations between plotted points.</p>`;
     return { sample, stationMath, face };
 }

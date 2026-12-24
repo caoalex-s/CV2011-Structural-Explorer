@@ -129,8 +129,9 @@ const base = import.meta.env.BASE_URL;
     '4#tutorial-04': '../week-3/#section-practice',
     '4#worksheet': '#internal-actions',
   };
-  for (const anchor of ['joint-sequence', 'joint-a', 'joint-b', 'joint-g', 'joint-c', 'joint-f', 'joint-e', 'joint-d', 'independent-cantilever']) {
-    moved['2#' + anchor] = '../week-3/#' + anchor;
+  moved['2#independent-cantilever'] = '../week-3/#independent-cantilever';
+  for (const anchor of ['joint-a','joint-b','joint-g','joint-c','joint-f','joint-e','joint-d']) {
+    moved['3#' + anchor] = '../week-2/#' + anchor;
   }
   // Preserve bookmarks to individual practice questions as well as their headings.
   for (const [oldId, newId] of [['1#tutorial-01', '#reaction-practice'], ['4#tutorial-05', '#cut-practice']]) {

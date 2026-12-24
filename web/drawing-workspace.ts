@@ -2,7 +2,7 @@ import { nodeLabels, type Model, type Sample } from './engine.js';
 import { memberLabel, type Selection } from './model-view.js';
 import { loadLabels } from './load-labels.js';
 import { math, measureUnits, quantity } from './math.js';
-import { element, formatNumber, formatSectionResult } from './ui.js';
+import { element, formatNumber, formatSectionResult, sectionValue } from './ui.js';
 
 // Native option text cannot contain typeset subscripts.
 function displayLoadLabel(label: string) {
@@ -31,10 +31,11 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
 
     const utilities = document.createElement('details');
     utilities.className = 'drawing-utilities';
-    utilities.innerHTML = '<summary>Workspace menu</summary>';
+    utilities.innerHTML = '<summary aria-label="Workspace menu">More</summary>';
     const title = document.createElement('header');
     title.className = 'drawing-title';
-    title.innerHTML = '<h2></h2><span></span>';
+    const history = document.createElement('div');
+    history.className = 'drawing-history';
     const emptyActions = document.createElement('div');
     emptyActions.className = 'empty-drawing-actions';
     emptyActions.innerHTML = '<button type="button">Draw member</button> <button type="button">Open beam example</button>';
@@ -72,11 +73,12 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         if (!active) return;
         const canvas = element('canvas');
         const tools = find('.left-panel');
+        const below = canvas.parentElement!.querySelector('.drawing-key') ?? canvas;
         if (compact.matches) {
-            canvas.before(tools);
-            canvas.after(editor, cutReadout, find('.section-response'));
+            title.append(tools);
+            below.after(cutReadout, find('.response-toolbar'), editor, find('.section-response'), find('.canvas-header'));
         } else {
-            canvas.after(tools, find('.response-toolbar'), find('.canvas-header'));
+            below.after(find('.response-toolbar'), tools, find('.canvas-header'));
             cutReadout.remove();
             rail.insertBefore(find('.section-response'), rail.querySelector('.support-reactions'));
             rail.prepend(editor);
@@ -110,6 +112,10 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         if (enabled === active) return;
         active = enabled;
         document.body.classList.toggle('drawing-workspace', active);
+        find('.topbar .brand').setAttribute('href', active ? 'learn/' : '#sandbox');
+        const sandbox = find('.topbar [data-mode="sandbox"]');
+        if (active) sandbox.setAttribute('aria-current', 'page');
+        else sandbox.removeAttribute('aria-current');
         if (!active) {
             for (const [node, marker] of origins) marker.replaceWith(node);
             origins.clear();
@@ -132,9 +138,14 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
         move(element('load-preset'), presets);
         move(modelbar, find('.workspace-actions'), directory);
         const actions = find('.header-actions');
-        actions.before(utilities);
+        element('sandbox-solution-action').before(utilities);
         move(actions, utilities);
         panel.prepend(title, emptyActions);
+        move(element('layers'), title);
+        title.append(history);
+        move(element('undo'), history);
+        move(element('redo'), history);
+        move(find('.zoom-controls'), title);
         move(find('.left-panel'), panel, title.nextSibling);
         find('.work-grid').append(rail);
         move(find('.right-panel'), editor);
@@ -162,11 +173,9 @@ export function createDrawingWorkspace(select: (object: Selection | null) => voi
             model.loads.some(load => selected?.type === 'load' && load.id === selected.id && load.kind === 'distributed')
                 ? 'Inspect cut at load start' : 'Inspect cut here';
         document.body.classList.toggle('empty-drawing', model.members.length === 0);
-        title.querySelector('h2')!.textContent = model.members.length ? element('response-title').textContent : 'Draw a structure';
-        title.querySelector('span')!.textContent = `${model.nodes.length} joints · ${model.members.length} ${model.members.length === 1 ? 'member' : 'members'}`;
         cutReadout.hidden = !sample;
         if (sample) {
-            const sign = (value: number) => (value > 1e-7 ? '+' : '') + formatSectionResult(value);
+            const sign = (value: number) => (sectionValue(value) > 0 ? '+' : '') + formatSectionResult(value);
             const shear = math('V = ' + quantity(sign(sample.V), measureUnits.force));
             const moment = math('M = ' + quantity(sign(sample.M), measureUnits.moment));
             cutReadout.innerHTML = [...stationMath, ...(face ? [`<span>${face}</span>`] : []), shear, moment].join(' ');

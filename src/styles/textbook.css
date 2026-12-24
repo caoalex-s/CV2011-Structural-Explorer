@@ -256,9 +256,9 @@ html:has(.textbook) { scroll-behavior:auto; }
 .choice-strip legend { padding:0; color:var(--muted); font:600 .94rem/1.4 var(--font-ui); margin-bottom:.35rem; }
 .textbook .choice-strip label { display:block; position:relative; flex:1; }
 .textbook .choice-strip input { position:absolute; clip-path:inset(50%); width:1px; height:1px; }
-.choice-strip span { display:block; border:1px solid var(--line); background:var(--surface); padding:.54rem .85rem; text-align:center; font:600 .95rem/1.3 var(--font-ui); cursor:pointer; white-space:nowrap; }
-.choice-strip label:first-of-type span { border-radius:.32rem 0 0 .32rem; }
-.choice-strip label:last-of-type span { border-radius:0 .32rem .32rem 0; }
+.choice-strip label > span { display:block; border:1px solid var(--line); background:var(--surface); padding:.54rem .85rem; text-align:center; font:600 .95rem/1.3 var(--font-ui); cursor:pointer; white-space:nowrap; }
+.choice-strip label:first-of-type > span { border-radius:.32rem 0 0 .32rem; }
+.choice-strip label:last-of-type > span { border-radius:0 .32rem .32rem 0; }
 .choice-strip label + label { margin-left:-1px; }
 .choice-strip input:checked + span { background:var(--paper-deep); color:var(--accent-hover); border-color:var(--accent); position:relative; z-index:1; }
 .choice-strip input:focus-visible + span { outline:2px solid var(--focus); outline-offset:3px; }
@@ -337,7 +337,7 @@ html:has(.textbook) { scroll-behavior:auto; }
   .chapter-week .unit-content { font-size:1.045rem; }
   .study-toolbar { gap:.15rem 1rem; }
   .study-toolbar button { padding:.6rem 0; }
-  .choice-strip span { padding:.58rem .5rem; font-size:.9rem; }
+  .choice-strip label > span { padding:.58rem .5rem; font-size:.9rem; }
   .lesson-plot .choice-strip { width:100%; }
   .textbook .week-one-study, .textbook .example-spread { margin-top:1rem; }
   .textbook .chapter-week .example-spread figure { padding:.55rem; }
@@ -478,7 +478,7 @@ body:has(.figure-viewer[open]) { overflow:hidden; }
     .with-plot .lesson-plot svg { font-size:19px; }
     .with-plot .plot-controls { gap:.45rem; }
     .with-plot .choice-strip { width:100%; }
-    .with-plot .choice-strip span { padding:.5rem .3rem; }
+    .with-plot .choice-strip label > span { padding:.5rem .3rem; }
   }
 }
 @media (max-width:570px) {

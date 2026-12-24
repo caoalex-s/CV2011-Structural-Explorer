@@ -4,7 +4,9 @@ import { readPlace, savePlace } from '../../web/reading-place.js';
 const article = document.querySelector<HTMLElement>('.unit-content')!;
 const week = Number(article.closest<HTMLElement>('[data-week]')!.dataset.week);
 const sections = [...article.querySelectorAll<HTMLElement>('.lesson-section')];
-const controls = 'input[type="range"], input[name="plot-side"], input[name="beam-action"], input[name="centre"]';
+const controls = 'input[type="range"], input[name="plot-side"], input[name="beam-action"], input[name="centre"], input[data-reading]';
+
+const checkable = (input: HTMLInputElement) => input.type === 'radio' || input.type === 'checkbox';
 
 function currentPlace() {
     const target = document.getElementById(location.hash.slice(1));
@@ -22,7 +24,7 @@ function currentPlace() {
     const sectionLabel = number ? 'Section ' + number : 'Week ' + week;
     const panels = [...section.querySelectorAll('details')].flatMap((panel, i) => panel.open ? [i] : []);
     const values = [...section.querySelectorAll<HTMLInputElement>(controls)].map(input =>
-        input.type === 'radio' ? String(input.checked) : input.value);
+        checkable(input) ? String(input.checked) : input.value);
     const predictions = [...section.querySelectorAll('[data-prediction]')].map(block =>
         [...block.querySelectorAll('button')].findIndex(button => button.getAttribute('aria-pressed') === 'true'));
     return { week, anchor, section: sectionLabel, label: sectionLabel + ' · ' + title,
@@ -40,10 +42,10 @@ function restoreReading() {
     section.querySelectorAll<HTMLInputElement>(controls).forEach((input, i) => {
         const value = place.controls[i];
         if (value === undefined) return;
-        if (input.type === 'radio') input.checked = value === 'true';
+        if (checkable(input)) input.checked = value === 'true';
         else input.value = value;
         if (input.type !== 'radio' || input.checked) {
-            input.dispatchEvent(new Event(input.type === 'radio' ? 'change' : 'input', { bubbles: true }));
+            input.dispatchEvent(new Event(checkable(input) ? 'change' : 'input', { bubbles: true }));
         }
     });
     section.querySelectorAll('[data-prediction]').forEach((block, index) => {

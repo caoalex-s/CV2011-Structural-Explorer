@@ -1,4 +1,5 @@
 ---
+import SlabLoading from './SlabLoading.astro';
 import PracticeNav from './PracticeNav.astro';
 import ForcePair from './ForcePair.astro';
 import FigureViewer from './FigureViewer.astro';
@@ -106,10 +107,7 @@ const motions = [
       <p>Under the downward force, both supports remain at their original elevations. The beam sags between them. The lower fibres extend and are in tension, while the upper fibres shorten and are in compression.</p>
     </details>
     <details class="derivation" id="example-1"><summary>Slab loading</summary>
-      <p><CourseProse text={example('tributary-load').problem} /></p>
-      <ExampleDrawing example={example('tributary-load')} />
-      <CourseWorkedSteps steps={example('tributary-load').steps} />
-      <a class="button" href={base + sandboxExamplePath(example('tributary-load'))}>Open the slab loading example in Sandbox</a>
+      <SlabLoading />
     </details>
     <WeekOneReading topic="idealisation" />
   </section>

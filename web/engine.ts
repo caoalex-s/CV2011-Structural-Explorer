@@ -88,7 +88,25 @@ export interface Sample {
     uy: number;
     rotation: number;
 }
+/** Local field on one interval between load, support and member boundaries. */
+interface ElementField {
+    x0: number;
+    y0: number;
+    N0: number;
+    V0: number;
+    M0: number;
+    u0: number;
+    v0: number;
+    rotation0: number;
+    EA: number;
+    EI: number;
+    qx0: number;
+    qy0: number;
+    qxSlope: number;
+    qySlope: number;
+}
 export interface ElementResult {
+    field: ElementField;
     member: string;
     t0: number;
     t1: number;
@@ -97,6 +115,24 @@ export interface ElementResult {
     s: number;
     samples: Sample[];
 }
+/** Evaluate equilibrium and integrated displacements at a fraction of this
+ * interval. Both the plot and the selected cut use the same polynomial. */
+export function evaluateSection(element: Omit<ElementResult, 'samples'>, fraction: number): Sample {
+    const { c, s, length, t0, t1, field } = element;
+    const { N0, V0, M0, qx0, qy0, qxSlope, qySlope, u0, v0, rotation0, EA, EI } = field;
+    const x = length * fraction;
+    const N = N0 - qx0 * x - qxSlope * x ** 2 / 2;
+    const V = V0 + qy0 * x + qySlope * x ** 2 / 2;
+    const M = M0 + V0 * x + qy0 * x ** 2 / 2 + qySlope * x ** 3 / 6;
+    const u = u0 + (N0 * x - qx0 * x ** 2 / 2 - qxSlope * x ** 3 / 6) / EA;
+    const v = v0 + rotation0 * x +
+        (M0 * x ** 2 / 2 + V0 * x ** 3 / 6 + qy0 * x ** 4 / 24 + qySlope * x ** 5 / 120) / EI;
+    const rotation = rotation0 +
+        (M0 * x + V0 * x ** 2 / 2 + qy0 * x ** 3 / 6 + qySlope * x ** 4 / 24) / EI;
+    return { x: field.x0 + c * x, y: field.y0 + s * x, t: t0 + (t1 - t0) * fraction,
+        N, V, M, ux: c * u - s * v, uy: s * u + c * v, rotation };
+}
+
 export interface Reaction {
     x: number;
     y: number;
@@ -313,7 +349,15 @@ export function analyse(model: Model): Analysis {
             if (load.kind === 'distributed')
                 locations.push(load.end);
         });
-        const cuts = [...new Set(locations.map(t => Number(clamp(t).toFixed(8))))].sort((a, b) => a - b);
+        // Rounding identifies coincident mesh nodes. Keep the original lever
+        // arm at distinct stations (e.g. x/L = 1/3) when solving equilibrium.
+        const stations = new Map<number, number>();
+        for (const t of locations) {
+            const key = Number(clamp(t).toFixed(8));
+            const merged = stations.has(key) && stations.get(key) !== t;
+            stations.set(key, merged || t < tolerance || t > 1 - tolerance ? key : t);
+        }
+        const cuts = [...stations.values()].sort((a, b) => a - b);
         for (let part = 0; part < cuts.length - 1; part++) {
             const t0 = cuts[part], t1 = cuts[part + 1];
             const i = nodeIndex(member, t0), j = nodeIndex(member, t1);
@@ -465,17 +509,14 @@ export function analyse(model: Model): Analysis {
                 axialForce: -actions[offset], transverseForce: -actions[offset + 1], moment: -actions[offset + 2] });
         }
         const qxSlope = (segment.qx1 - segment.qx0) / L, qySlope = (segment.qy1 - segment.qy0) / L;
-        const samples: Sample[] = Array.from({ length: 41 }, (_, step) => {
-            const x = L * step / 40;
-            const N = -actions[0] - segment.qx0 * x - qxSlope * x * x / 2;
-            const V = actions[1] + segment.qy0 * x + qySlope * x * x / 2;
-            const M = -actions[2] + actions[1] * x + segment.qy0 * x * x / 2 + qySlope * x ** 3 / 6;
-            const u = local[0] + (-actions[0] * x - segment.qx0 * x * x / 2 - qxSlope * x ** 3 / 6) / member.EA;
-            const v = local[1] + local[2] * x + (-actions[2] * x * x / 2 + actions[1] * x ** 3 / 6 + segment.qy0 * x ** 4 / 24 + qySlope * x ** 5 / 120) / member.EI;
-            const rotation = local[2] + (-actions[2] * x + actions[1] * x * x / 2 + segment.qy0 * x ** 3 / 6 + qySlope * x ** 4 / 24) / member.EI;
-            return { x: points[i].x + c * x, y: points[i].y + s * x, t: segment.t0 + (segment.t1 - segment.t0) * step / 40, N, V, M, ux: c * u - s * v, uy: s * u + c * v, rotation };
-        });
-        return { member: member.id, t0: segment.t0, t1: segment.t1, length: L, c, s, samples };
+        const field = {
+            x0: points[i].x, y0: points[i].y, N0: -actions[0], V0: actions[1], M0: -actions[2],
+            u0: local[0], v0: local[1], rotation0: local[2], EA: member.EA, EI: member.EI,
+            qx0: segment.qx0, qy0: segment.qy0, qxSlope, qySlope,
+        };
+        const element = { member: member.id, t0: segment.t0, t1: segment.t1, length: L, c, s, field };
+        const samples = Array.from({ length: 41 }, (_, step) => evaluateSection(element, step / 40));
+        return { ...element, samples };
     });
     // Constraint multipliers recover physical ground actions. Dependent,
     // coincident constraints have a unique combined reaction, not a unique split.

@@ -18,6 +18,12 @@ export function courseTrussDrawing(lesson: string | null): Drawing | undefined {
         bars: [['A','B'], ['A','G'], ['B','G'], ['B','C'], ['G','C'], ['G','F'],
             ['C','F'], ['C','D'], ['F','D'], ['F','E'], ['D','E']],
     };
+    if (lesson === 'roof-truss') return {
+        kind: 'ideal-planar-truss',
+        joints: [{...joint('A',0,0),support:'pin'},joint('B',3,0),joint('C',6,0),joint('D',9,0),
+            {...joint('E',12,0),support:'roller'},joint('U',3,4),{...joint('V',6,4),fy:-12},joint('W',9,4)],
+        bars: 'AB BC CD DE AU BU UV UC VC VW CW WD WE'.split(' ').map(name => [name[0],name[1]]),
+    };
     if (lesson === 'compound-pin') return {
         kind:'ideal-planar-truss',
         joints:[{...joint('A',0,0),support:'pin'},{...joint('B',2,0),support:'roller'},
@@ -25,18 +31,18 @@ export function courseTrussDrawing(lesson: string | null): Drawing | undefined {
             {...joint('D',2,2),fy:-8},{...joint('E',6,2),fy:-6}],
         bars:[['A','B'],['B','H'],['A','D'],['B','D'],['D','H'],['H','C'],['H','E'],['E','C']],
     };
-    // Twice the lengths and loads in the chapter keep all editor inputs integral.
+    // Keep the original 4.5 m panels and the loads used in Section 3.5.
     if (lesson === 'k-truss') {
-        const bottom = Array.from('ABCDEFG', (id,i) => joint(id,9*i,0));
+        const bottom = Array.from('ABCDEFG', (id,i) => joint(id,4.5*i,0));
         bottom[0].support = 'pin';
         bottom[6].support = 'roller';
-        bottom[1].fy = -12;
-        bottom[2].fy = -15;
-        bottom[3].fy = -18;
+        bottom[1].fy = -6;
+        bottom[2].fy = -7.5;
+        bottom[3].fy = -9;
         const bars = 'AB BC CD DE EF FG AL LK KJ JI IH HG ML MB NK NC JD OI OE PH PF MK MC NJ ND OJ OD PI PE';
         return {kind:'ideal-planar-truss',
-            joints:[...bottom, ...Array.from('LKJIH',(id,i) => joint(id,9*(i+1),12)),
-                joint('M',9,6),joint('N',18,6),joint('O',36,6),joint('P',45,6)],
+            joints:[...bottom, ...Array.from('LKJIH',(id,i) => joint(id,4.5*(i+1),6)),
+                joint('M',4.5,3),joint('N',9,3),joint('O',18,3),joint('P',22.5,3)],
             bars:bars.split(' ').map(name => [name[0],name[1]]),
         };
     }

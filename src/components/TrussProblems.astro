@@ -8,6 +8,7 @@ import TrussView from './TrussView.astro';
 import FreeBody from './FreeBody.astro';
 import type { FreeBodyView } from './FreeBody.astro';
 import type { WorkedExample } from '../../web/curriculum';
+import { practiceTrussPath } from '../../web/truss-practice';
 interface Props {
   problems: {
     id:string; title:string; figure:string; folder?:string; alt:string;
@@ -16,21 +17,28 @@ interface Props {
   }[];
 }
 const { problems } = Astro.props;
+const links = problems.map(problem => {
+  const path = practiceTrussPath(problem.id);
+  return path && import.meta.env.BASE_URL + path;
+});
 ---
 <IndependentPractice items={problems}>
-  <p slot="instructions">Keep your first free body. Compare it with the solution after you have checked your result with another equilibrium equation.</p>
+  <p slot="instructions">Keep your first free body. Check your result before opening the worked solution. Use metres and kilonewtons.</p>
   {problems.map((problem,index) => <IndependentProblem items={problems} index={index}>
     <TrussView folder={problem.folder} name={problem.figure} caption={problem.title} alt={problem.alt} />
     <p class="case-question"><CourseProse text={problem.prompt} /></p>
-    <CalculationCheck problem={problem.id} />
     <div class="study-actions">
       <details class="derivation"><summary>Hint</summary><p><CourseProse text={problem.hint} /></p></details>
       <details class="derivation"><summary>{problem.id === 'independent-bracing' ? 'Member arrangement' : 'Free bodies'}</summary>
         {problem.steps.map(step => 'freeBody' in step && step.freeBody && <FreeBody view={step.freeBody} />)}
       </details>
-      <details class="derivation"><summary>Cross-check</summary><p><CourseProse text={problem.check} /></p></details>
+      <details class="derivation"><summary>Cross-check</summary>
+        <CalculationCheck problem={problem.id} />
+        <p><CourseProse text={problem.check} /></p>
+      </details>
       <details class="derivation" data-solution><summary>Worked solution</summary>
         <CourseWorkedSteps steps={problem.steps} />
+        {links[index] && <a class="text-link" href={links[index]}>Change the loads in Sandbox →</a>}
       </details>
     </div>
   </IndependentProblem>)}

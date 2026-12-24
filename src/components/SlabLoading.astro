@@ -1,0 +1,54 @@
+---
+import StudyChoice from './StudyChoice.astro';
+import Math from './Math.astro';
+import TrussView from './TrussView.astro';
+import { slabCases } from '../../web/slab-load';
+const base = import.meta.env.BASE_URL;
+const raw = String.raw;
+---
+<p>A slab is the flat part of a floor that carries loads to its supports. Here the slab spans in one direction between parallel beams. Lift the slab to see the beam beneath the shaded strip.</p>
+<StudyChoice name="slab-spacing" label="Beam spacing" options={slabCases.map(c => raw`$${c.spacing}\,\mathrm m$`)}>
+  {slabCases.map(({spacing, width, area, line, total}, index) => <div data-view hidden={index!==0}>
+    <figure class="cut-figure floor-view">
+      <label><input type="checkbox" data-lift-slab data-reading /> Lift slab</label>
+      <img src={base+'week01/floor-3d-'+spacing*10+'.svg'} alt={`A floor slab rests on three parallel beams ${spacing} m apart. The shaded strip lies directly above the middle beam AB.`}/>
+      <img src={base+'week01/floor-lifted-'+spacing*10+'.svg'} alt={`The slab is lifted above three beams. Dashed lines align its shaded strip with both ends of the six-metre beam AB.`}/>
+      <figcaption>Slab and supporting beams</figcaption>
+    </figure>
+    <p>In this model, the slab between two beams transfers half its load to each beam. The shaded strip is the <strong>tributary area</strong> of beam <Math tex="AB" />. Where do the two edges of the strip fall between the beams?</p>
+    <TrussView folder="week01" name={'floor-section-'+spacing*10} caption="Floor cross-section" alt={`Three beams at ${spacing} m centres support a slab. AB is the middle beam.`} />
+    <p>The cross-section shows the ends of the three beams. In plan, the dashed lines lie halfway between adjacent beams. Each beam spans <Math tex={raw`L=6\,\mathrm m`} />.</p>
+    <TrussView folder="week01" name={'floor-plan-'+spacing*10} caption="Tributary area of $AB$" alt={`The strip extends ${width} m on either side of AB along its entire span of 6 m.`} />
+    <Math display tex={raw`b=${width}+${width}=${spacing}\,\mathrm m`}/>
+    <Math display tex={raw`A_{\mathrm t}=bL=${spacing}(6)=${area}\,\mathrm{m^2}`}/>
+    <TrussView folder="course" name="tributary-load" caption="Line load $w$ on $AB$" alt="An unknown uniform load w acts over the full six-metre span." />
+    <p>The surface load <Math tex={raw`p=4\,\mathrm{kN/m^2}`} /> acts over the entire slab. The beam weighs <Math tex={raw`1\,\mathrm{kN/m}`} />. What is the total load per metre of beam <Math tex="AB" />?</p>
+    <details class="derivation"><summary>Beam load</summary>
+      <p>Each metre of beam carries the load on <Math tex={raw`${spacing}\,\mathrm{m^2}`} /> of slab. Add the beam’s own weight once.</p>
+      <Math display tex={raw`w=pb+1=4(${spacing})+1=${line}\,\mathrm{kN/m}`}/>
+      <TrussView folder="week01" name={'floor-beam-'+spacing*10} caption="Simply supported beam" alt={`Uniform downward load of ${line} kN/m from the pin at A to the roller at B.`} />
+      <Math display tex={raw`W=wL=${line}(6)=${total}\,\mathrm{kN}`}/>
+      <p>Check the total load using the entire tributary area. The resultant acts at midspan.</p>
+      <Math display tex={raw`W=4(${area})+1(6)=${total}\,\mathrm{kN}`}/>
+    </details>
+    <a class="button" href={base+`?lesson=tributary-load&spacing=${spacing}#sandbox`}>Check the reactions in Sandbox</a>
+  </div>)}
+</StudyChoice>
+<style>
+  .floor-view label {
+    display:flex; align-items:center; gap:.45rem; width:fit-content; padding:.35rem .5rem;
+    font:600 1rem var(--font-ui); cursor:pointer;
+  }
+  .floor-view input { width:1.1rem; height:1.1rem; accent-color:var(--accent); }
+  .floor-view img { max-width:33rem; }
+  .floor-view:not(:has(input:checked)) img:last-of-type,
+  .floor-view:has(input:checked) img:first-of-type { display:none; }
+  .floor-view figcaption { text-align:center; }
+</style>
+<script>
+  // Changing the bay width should leave the slab at the chosen elevation.
+  const lifts = document.querySelectorAll<HTMLInputElement>('[data-lift-slab]');
+  for (const lift of lifts) lift.addEventListener('change', () => {
+    for (const other of lifts) other.checked = lift.checked;
+  });
+</script>

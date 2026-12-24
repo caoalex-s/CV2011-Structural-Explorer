@@ -1,0 +1,68 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[handout]{cv2011figures}
+% Use showCover=1 for roof-3d.svg and 0 for roof-frame.svg.
+% The matching elevation is the first trussview in trusses.tex.
+\providecommand{\showCover}{1}
+\begin{document}
+% Two identical trusses. The three longitudinal members bear only at the
+% eaves and ridge, as in the elevation in trusses.tex. Depth is schematic.
+\begin{tikzpicture}[x={(.80cm,-.23cm)},y={(.39cm,.472cm)},z={(0cm,.719cm)},
+  edge/.style={draw=cvnavy,line width=.57pt,line join=round},
+  leader/.style={draw=cvmuted,line width=.52pt},
+  plate/.style={fill=white,draw=cvnavy,line width=.8pt}]
+  \path[use as bounding box] (-.56cm,-2.35cm) rectangle (10.03cm,5.49cm);
+  \coordinate (A) at (0,0,0);
+  \coordinate (B) at (8,0,0);
+  \coordinate (C) at (4,0,3);
+  \coordinate (rearA) at (0,6,0);
+  \coordinate (rearB) at (8,6,0);
+  \coordinate (rearC) at (4,6,3);
+  \draw[cvnavy!64,line width=1.5pt,line join=round]
+    (rearA)--(rearB)--(rearC)--cycle;
+  \foreach \joint in {rearA,rearB,rearC}
+    \filldraw[plate] (\joint) circle (2.1pt);
+  % Purlins shown with finite depth to distinguish them from the truss members.
+  \foreach \station/\height in {0/0,8/0,4/3}{
+    \pgfmathsetmacro{\low}{\station-.125}
+    \pgfmathsetmacro{\high}{\station+.125}
+    \pgfmathsetmacro{\topZ}{\height+.34}
+    \filldraw[edge,fill=cvnavy!29] (\high,0,\height)--(\high,6,\height)
+      --(\high,6,\topZ)--(\high,0,\topZ)--cycle;
+    \filldraw[edge,fill=cvnavy!10] (\low,0,\topZ)--(\low,6,\topZ)
+      --(\high,6,\topZ)--(\high,0,\topZ)--cycle;
+    \filldraw[edge,fill=cvnavy!50] (\low,0,\height)--(\high,0,\height)
+      --(\high,0,\topZ)--(\low,0,\topZ)--cycle;
+  }
+  \beam{2}{A}{B}\beam{2}{A}{C}\beam{2}{C}{B}
+  \foreach \joint in {A,B,C}{
+    \filldraw[plate] (\joint) circle (3pt);
+    \fill[cvnavy] (\joint) circle (.9pt);
+  }
+  \node[cvlabel,below left,inner sep=4pt] at (A) {$A$};
+  \node[cvlabel,below,inner sep=5pt] at (B) {$B$};
+  \node[cvlabel,below,inner sep=7pt] at (C) {$C$};
+  \ifnum\showCover=1
+    % The exposed front strip of the bay shows the bearing at C.
+    \filldraw[edge,fill=cvnavy!5] (0,3.25,.34)--(0,6,.34)
+      --(4,6,3.34)--(4,3.25,3.34)--cycle;
+    \filldraw[edge,fill=cvnavy!12] (4,3.25,3.34)--(4,6,3.34)
+      --(8,6,.34)--(8,3.25,.34)--cycle;
+    \foreach \depth in {3.75,4.25,...,5.75}
+      \draw[cvnavy!36,line width=.32pt] (0,\depth,.34)--(4,\depth,3.34)--(8,\depth,.34);
+    \draw[cvnavy,line width=.9pt] (0,3.25,.34)--(4,3.25,3.34)--(8,3.25,.34);
+    \draw[leader] (6,4.85,1.84)--++(.60cm,.65cm)
+      --++(.43cm,0cm) node[right,cvlabel] {Roof sheeting};
+  \else
+    % The intensity is deliberately unnumbered. The elevation gives the
+    % concentrated action delivered to the front truss, not a line load.
+    \foreach \depth in {0,1,...,6}
+      \draw[cvarrow] (4,\depth,4.82)--(4,\depth,3.44);
+  \fi
+  \coordinate (bearing) at (4.125,.75,3.17);
+  \draw[leader] (bearing)--++(.51cm,-.89cm)
+    --++(.24cm,0cm) node[right,cvlabel,align=left] {Ridge\\purlin};
+  \fill[cvink] (bearing) circle (1pt);
+  \draw[leader] (4,0,0)--++(0cm,-.98cm)
+    --++(-.45cm,0cm) node[left,cvlabel] {Front truss};
+\end{tikzpicture}
+\end{document}

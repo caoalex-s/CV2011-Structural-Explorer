@@ -1,0 +1,26 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[handout]{cv2011figures}
+\providecommand{\spacingValue}{2}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Transverse section. Both bays use equal drawing widths for each spacing.
+  \point{L}{0}{0}
+  \point{C}{3}{0}
+  \point{R}{6}{0}
+  \foreach \x in {0,3,6}{
+    \draw[cvnavy,fill=cvnavy!10,line width=.8pt] (\x-.19,-.21) rectangle (\x+.19,-.86);
+    \draw[cvmuted,thin] (\x,-.95) -- (\x,-1.35);
+  }
+  \fill[cvnavy!5] (-.19,0) rectangle (6.19,-.21);
+  \fill[cvsand] (1.5,0) rectangle (4.5,-.21);
+  \draw[cvnavy,line width=.8pt] (-.19,0) rectangle (6.19,-.21);
+  \foreach \x in {1.5,4.5} \draw[cvmuted,dashed] (\x,0) -- (\x,-.21);
+  \draw[cvteal] (0,.94) -- (6,.94)
+    node[midway,above,cvlabel,text=cvteal] {$p=4\,\mathrm{kN/m^2}$};
+  \foreach \i in {0,...,10} \draw[cvarrow] (.6*\i,.94) -- (.6*\i,.06);
+  \draw[cvmuted,thin] (.71,-.11) -- (.97,-.55) -- (1.19,-.55) node[right,cvlabel] {Slab};
+  \draw[cvmuted,thin] (3.19,-.55) -- (3.45,-.55) node[right,cvlabel] {Beam $AB$};
+  \SAHorizontalDimension{L}{C}{-1.20}{$\spacingValue\,\mathrm m$}
+  \SAHorizontalDimension{C}{R}{-1.20}{$\spacingValue\,\mathrm m$}
+\end{tikzpicture}
+\end{document}

@@ -96,7 +96,7 @@ export function createDiagramPin(storageKey: string) {
         const station = model.members.find(m => m.id === member);
         if (!reason && station) {
             const a = position(model,member,0), b = position(model,member,1);
-            const distance = quantity(formatNumber(t*Math.hypot(b.x-a.x,b.y-a.y)),measureUnits.length);
+            const distance = quantity(formatSectionResult(t*Math.hypot(b.x-a.x,b.y-a.y)),measureUnits.length);
             document.getElementById('pin-status')!.innerHTML = 'Numerical ' + titles[pinned.field] + ' on a shared scale. Member ' +
                 escapeHtml(member) + ', ' + math('x=' + distance) + ', just ' + side + '.';
         } else fields('pin-status',reason);

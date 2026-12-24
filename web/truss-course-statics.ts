@@ -2,7 +2,7 @@
 import { directionTriangle } from './truss-directions.js';
 import { sectionSketch, sectionFreeBody } from './truss-section-sketch.js';
 import { balanceLine, signedMember } from './truss-notation.js';
-import { solve, type Drawing, type Joint } from './ideal-truss.js';
+import { solve, halfUnit, type Drawing, type Joint } from './ideal-truss.js';
 import { integer, mul, fraction, type Fraction } from './frame-rational.js';
 import { math, measureUnits, quantity } from './math.js';
 
@@ -145,8 +145,9 @@ function magnitude(coefficient: Fraction, square = 1): string {
     return (n < 0n ? '-' : '') + (d === 1n ? top : '\\frac{' + top + '}{' + d + '}');
 }
 
-// The exact joint solver stores force per unit length. Use integer projections
-// to recover exact components and moments, including at a second joint.
+// The joint solver stores force per unit length. Express fractional
+// projections in half-metres before extracting square factors. Divide
+// the coefficient by the same scale to preserve the physical force.
 function workedSteps(drawing: Drawing) {
     const forces = solve(drawing).forces;
     if (!forces) return;
@@ -165,7 +166,9 @@ function workedSteps(drawing: Drawing) {
     }
     function answer(force: Force) {
         const {dx,dy,coefficient} = components(force);
-        const result = (force.display ?? force.label) + '=' + quantity(magnitude(coefficient,dx*dx+dy*dy),measureUnits.force);
+        const scale = Number.isInteger(dx) && Number.isInteger(dy) ? 1 : 2;
+        const value = magnitude(mul(coefficient, fraction(1n, BigInt(scale))), (dx*dx+dy*dy)*scale*scale);
+        const result = (force.display ?? force.label) + '=' + quantity(value,measureUnits.force);
         return equations(force.projections ? signedMember(result, Number(coefficient.n)) : result);
     }
     function line(balance: Balance, axis: Line, part?: Part) {
@@ -173,12 +176,16 @@ function workedSteps(drawing: Drawing) {
         const terms: string[] = [];
         const onBody = (force: Force) => !part || part.joints.has(force.point.id);
         for (const force of balance.unknowns.filter(onBody)) {
-            const {dx,dy} = components(force);
+            const vector = components(force);
+            const scale = Number.isInteger(vector.dx) && Number.isInteger(vector.dy) ? 1 : 2;
+            const dx = scale * vector.dx, dy = scale * vector.dy;
             const p = project(dx,dy,force.point,axis);
             if (!p) continue;
             const length = Math.sqrt(dx*dx+dy*dy);
             const {factor,square} = radical(dx*dx+dy*dy);
-            const ratio = Number.isInteger(length) ? magnitude(fraction(BigInt(p),BigInt(length))) :
+            // A moment arm can itself be a half metre.
+            const ratio = !Number.isInteger(p) ? magnitude(fraction(BigInt(2*p), BigInt(2*(dx*dx+dy*dy))), dx*dx+dy*dy) :
+                Number.isInteger(length) ? magnitude(fraction(BigInt(p),BigInt(length))) :
                 Math.abs(p) % factor === 0 ? (p < 0 ? '-' : '') + '\\frac{' + Math.abs(p)/factor + '}{\\sqrt{' + square + '}}' :
                 magnitude(fraction(BigInt(p),BigInt(dx*dx+dy*dy)),dx*dx+dy*dy);
             terms.push((ratio === '1' ? '' : ratio === '-1' ? '-' : ratio) + (force.display ?? force.label));
@@ -186,12 +193,12 @@ function workedSteps(drawing: Drawing) {
         for (const force of balance.known.filter(onBody)) {
             const {dx,dy,coefficient} = components(force);
             if (typeof axis === 'string') {
-                const component = mul(integer(axis === 'x' ? dx : dy),coefficient);
+                const component = mul(halfUnit(axis === 'x' ? dx : dy),coefficient);
                 if (component.n) terms.push(magnitude(component));
             } else {
                 // A known inclined force can give two signed moment terms.
                 for (const [direction,arm] of [[dy,force.point.x-axis.x],[dx,axis.y-force.point.y]]) {
-                    const component = mul(integer(direction),coefficient);
+                    const component = mul(halfUnit(direction),coefficient);
                     if (!arm || !component.n) continue;
                     const sign = (component.n < 0n) !== (arm < 0) ? '-' : '';
                     const size = magnitude(component).replace(/^-/,'');

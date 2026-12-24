@@ -1,7 +1,7 @@
 import { math } from './math.js';
 import { courseColors, forceSymbol, openJoint } from './symbols.js';
 
-// Joint coordinates are whole metres. Reduce the projections together so the
+// Joint coordinates are multiples of half a metre. Reduce the projections together so the
 // triangle, unit vector and force equation all describe the same member.
 function divisor(a: number, b: number): number {
     return b === 0 ? a : divisor(b, a % b);

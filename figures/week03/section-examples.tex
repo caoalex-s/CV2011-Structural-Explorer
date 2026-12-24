@@ -283,4 +283,23 @@
   \point{J}{0}{0}\trial{120}{above}{HJ}\trial{240}{below}{JB}\trial{300}{below}{JC}\trial{180}{left}{IJ}
   \slopeMark{120}{-}\joints{J}\labels{J/right}
 \end{trussview}
+% view: cantilever-two-cut
+\begin{trussview}
+  \point{A}{0}{0}\point{B}{3}{3}\point{G}{3}{0}\point{C}{6}{3}
+  \point{P}{4.62}{3}\point{Q}{4.62}{1.62}\point{R}{4.62}{0}
+  \bars{A/B,A/G,B/G,B/P,G/Q,G/R}
+  \draw[cvmuted,dashed] (P)--(C)--(Q);
+  \draw[cvochre,thick] (C) circle (.16);
+  \draw[cvinternalforce] (P)--++(1.1,0) node[midway,above=1mm,cvlabel] {$F_{BC}$};
+  \draw[cvinternalforce] (Q)--++(.78,.78) node[right=1mm,cvlabel] {$F_{GC}$};
+  \draw[cvinternalforce] (R)--++(1.1,0) node[right,cvlabel] {$F_{GF}$};
+  \coordinate (mark) at (4.4,1.4);
+  \SADirectionTriangle{mark}{-.68}{-.68}{$1$}{$1$}
+  \draw[cvarrow] (0,-.1)--++(0,-1.7) node[midway,right,cvlabel] {$2\,\mathrm{kN}$};
+  \draw[cvarrow] (3,-.1)--++(0,-.85) node[midway,right,cvlabel] {$1\,\mathrm{kN}$};
+  \joints{A,B,G}\labels{A/above left,B/above left,G/below left,C/above right}
+  \SAHorizontalDimension{A}{G}{-2.12}{$2\,\mathrm m$}
+  \SAHorizontalDimension{G}{C}{-2.12}{$2\,\mathrm m$}
+  \SAVerticalDimension{A}{B}{-.85}{$2\,\mathrm m$}
+\end{trussview}
 \end{document}

@@ -1,3 +1,4 @@
+import { slabCase } from './slab-load.js';
 import { weekOneModels, type WeekOneId } from './week01-models.js';
 import { week04WorkshopCases } from './week04-workshop.js';
 /** Starting drawings for the matching problems on the weekly Learn pages. */
@@ -11,9 +12,9 @@ function uniformBeam(): Model {
     return model;
 }
 
-function tributaryBeam(): Model {
+function tributaryBeam(search = ""): Model {
     const model = uniformBeam();
-    model.loads[0].fy = model.loads[0].qEnd = -9;
+    model.loads[0].fy = model.loads[0].qEnd = -slabCase(search).line;
     return model;
 }
 
@@ -101,6 +102,11 @@ export function courseDrawingContext(search: string) {
     const lesson = new URLSearchParams(search).get('lesson') ?? '';
     const workshop = week04WorkshopCases.find(entry => entry.sandbox.id === lesson);
     const storageKey = 'cv2011-course-drawing:' + lesson;
+    if (lesson === 'tributary-load' && new URLSearchParams(search).has('spacing')) {
+        const { spacing } = slabCase(search);
+        return { week: 1, member: 'AB', layer: 'none', station: 0.5, model: tributaryBeam(search),
+            storageKey: storageKey + ':' + spacing, momentSide: 'compression' as const };
+    }
     // Keep the published overhang's stored drawing and initial cut at the roller.
     if (lesson !== 'week01-overhang' && Object.hasOwn(weekOneModels, lesson)) {
         const model = weekOneModels[lesson as WeekOneId]();

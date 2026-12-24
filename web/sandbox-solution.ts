@@ -1,4 +1,5 @@
 /** Method selection and result binding for the current sandbox drawing. */
+import type { Portion } from './section-portion.js';
 import { renderStability } from './week01-stability.js';
 import { renderCourseBeam } from './course-beam.js';
 import { renderCourseVirtualWork, virtualDirections, type VirtualDirection } from './course-frame-work.js';
@@ -48,7 +49,8 @@ function unsupported(method: Method): string {
     return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller. Moment-area also supports a horizontal hinged beam with one fixed support and a vertical roller.';
 }
 
-export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, sourceWeek?: number) {
+export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, sourceWeek?: number,
+    onPortionChange: () => void = () => {}) {
     host.id = 'sandbox-worked-methods';
     host.className = 'panel sandbox-course-method';
     const options = methodGroups.map(group =>
@@ -90,8 +92,12 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
     else if (lesson.startsWith('week01-')) method.value = 'stability';
     else method.value = practice ? 'force-superposition' : recommended[lesson] ?? 'sections';
     if (lesson === 'right-angle-cantilever') shearRigidity.value = '120000';
-    let preferredPortion = portion.value;
-    portion.onchange = () => { preferredPortion = portion.value; };
+    const retainedPortion = (): Portion => portion.value === 'end' ? 'end' : 'start';
+    let preferredPortion = retainedPortion();
+    portion.onchange = () => {
+        preferredPortion = retainedPortion();
+        onPortionChange();
+    };
     function canGenerate() {
         return current.analysis.status === 'stable' && !!current.member ||
             current.analysis.status === 'unstable' && method.value === 'stability';
@@ -120,7 +126,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
         const selected = method.value as Method;
         const { model, member, station, side } = current;
         let html = '';
-        const retained = portion.value === 'end' ? 'end' : 'start';
+        const retained = retainedPortion();
         if (!canGenerate()) return;
         if (selected === 'stability') html = renderStability(model, current.analysis);
         else if (selected === 'sections') html = renderCourseStatics(model, member, station, side, retained);
@@ -137,14 +143,17 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
             }
         }
         if (html) {
-            status.textContent = selected === 'stability' ? 'Solution for the current structure.' : 'Solution for the current drawing and section.';
             output.innerHTML = '<h3>' + methods[selected] + '</h3>' + html;
+            if (output.querySelector('[data-count-unavailable]')) status.textContent = 'Rigid-part count unavailable for this drawing.';
+            else if (output.querySelector('[data-classification-only]')) status.textContent = 'Classification only. Reactions have not been calculated.';
+            else status.textContent = selected === 'stability' ? 'Solution for the current structure.' : 'Solution for the current drawing and section.';
         } else if ((current.analysis.degree ?? 0) > 0) {
             clear('This drawing is statically indeterminate (degree ' + current.analysis.degree +
                 '). Its reactions or member forces require compatibility in addition to equilibrium. ' + unsupported(selected));
         } else clear(unsupported(selected));
     };
     return {
+        retainedPortion,
         focus() {
             host.open = true;
             host.scrollIntoView({ block: 'start' });

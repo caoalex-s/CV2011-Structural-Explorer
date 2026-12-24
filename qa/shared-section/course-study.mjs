@@ -45,6 +45,9 @@ try {
                 await page.evaluate(anchor => location.hash = anchor, id);
                 const task = page.locator('#' + id);
                 const form = task.locator('[data-calculation]');
+                await task.waitFor();
+                assert.equal(await form.isVisible(), false, id + ' reveals the quantity to check');
+                await task.getByRole('button', { name: 'Cross-check', exact: true }).click();
                 await form.waitFor();
                 const field = form.locator('input');
                 for (const [value, response] of [['?', 3], [999, 2], [mistake, 1], [expected.toFixed(2), 0]]) {

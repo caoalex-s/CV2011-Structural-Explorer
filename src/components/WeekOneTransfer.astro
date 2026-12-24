@@ -32,7 +32,6 @@ const items = [
   </figure>
   <p>Classify the beam and determine the forces at the supports and the internal connection. Justify your first equation.</p>
   <p>Now replace the pin at <Math tex="A" /> with a roller on a horizontal surface. What motion becomes possible?</p>
-  <CalculationCheck problem={items[0].id} />
   <div class="study-actions">
     <details class="derivation"><summary>Hint</summary>
       <p>Which connection permits relative rotation? Count the unknowns on each free body.</p>
@@ -43,6 +42,7 @@ const items = [
       </figure>
     </details>
     <details class="derivation"><summary>Cross-check</summary>
+      <CalculationCheck problem={items[0].id} />
       <p>The vertical reactions sum to <Math tex={String.raw`20\,\mathrm{kN}`} />. The end supports carry equal loads. Can you explain why the beam can slide after the replacement even though both applied loads are vertical?</p>
     </details>
     <details class="derivation" data-solution><summary>Worked solution</summary>
@@ -61,7 +61,6 @@ const items = [
     <img src={base + 'week01/mixed-beam.svg'} alt="Pin A and roller B span 6 m. The load rises from zero to 6 kN/m over the first 3 m. A 10 kN force acts down and left at 4.5 m, with horizontal to vertical ratio 3 to 4." />
   </figure>
   <p>The triangular load ends halfway along the beam. Determine the reactions at <Math tex="A" /> and <Math tex="B" />. Which reaction would change if the inclined force acted downwards and to the right at the same angle?</p>
-  <CalculationCheck problem={items[1].id} />
   <div class="study-actions">
     <details class="derivation"><summary>Hint</summary>
       <p>Measure the centroid from the larger end of the triangle. Which component of the inclined force acts through both supports?</p>
@@ -70,6 +69,7 @@ const items = [
       <figure class="cut-figure"><img src={base + 'week01/mixed-forces.svg'} alt="A 9 kN resultant acts at 2 m. Components of 6 kN left and 8 kN down act at 4.5 m." /></figure>
     </details>
     <details class="derivation"><summary>Cross-check</summary>
+      <CalculationCheck problem={items[1].id} />
       <p>The downward forces sum to <Math tex={String.raw`17\,\mathrm{kN}`} />. Their combined line of action lies just to the right of midspan.</p>
     </details>
     <details class="derivation" data-solution><summary>Worked solution</summary>
@@ -92,8 +92,7 @@ const items = [
 </IndependentProblem>
 <IndependentProblem items={items} index={2}>
   <figure class="cut-figure"><img src={base + 'week01/wall-beam.svg'} alt="A horizontal beam pinned at A rests against a smooth vertical wall at B. An 8 kN force acts downwards at midspan of the 6 m span." /></figure>
-  <p>The roller at <Math tex="B" /> bears against a smooth vertical wall. Can the beam carry the load shown? Justify your answer with a moment equation. Then move the roller onto level ground beneath <Math tex="B" /> and determine the reactions.</p>
-  <CalculationCheck problem={items[2].id} />
+  <p>The roller at <Math tex="B" /> bears against a smooth vertical wall. Can the beam carry the load shown? Use equilibrium to justify your answer. Then move the roller onto level ground beneath <Math tex="B" /> and determine the reactions.</p>
   <div class="study-actions">
     <details class="derivation"><summary>Hint</summary>
       <p>Extend the normal to the wall through the roller. What is its perpendicular distance from the pin?</p>
@@ -102,7 +101,8 @@ const items = [
       <figure class="cut-figure"><img src={base + 'week01/wall-forces.svg'} alt="The horizontal wall reaction at B passes through A. Both pin reactions also pass through A." /></figure>
     </details>
     <details class="derivation"><summary>Cross-check</summary>
-      <p>Both arrangements have three unknowns. Which one can supply an anticlockwise moment about <Math tex="A" />?</p>
+      <CalculationCheck problem={items[2].id} />
+      <p>Both arrangements have three unknowns. Which roller can supply an anticlockwise moment about the pin?</p>
     </details>
     <details class="derivation" data-solution><summary>Worked solution</summary>
       <p>In both arrangements <Math tex="D=3-3(1)=0" />. With the roller against the wall, all three reactions pass through <Math tex="A" />. Only the applied load has a moment about the pin.</p>

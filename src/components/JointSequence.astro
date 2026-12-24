@@ -4,6 +4,8 @@ import CourseProse from './CourseProse.astro';
 import BeamBalances from './BeamBalances.astro';
 import TrussView from './TrussView.astro';
 
+import Prediction from './BeamPrediction.astro';
+const unknowns = ['F_{AB},F_{AG}', 'F_{BC},F_{BG}', 'F_{GC},F_{GF}', 'F_{CD},F_{CF}', 'F_{FD},F_{FE}', 'F_{DE},E_x', 'D_x,D_y'];
 const directions = [
   'At A, AB slopes up to the right, AG points right and the load acts downwards.',
   'At B, AB slopes down to the left, BG points down and BC right.',
@@ -23,11 +25,17 @@ const items = cantileverSteps.map(step => ({id:step.drawing,title:step.title}));
   {cantileverSteps.map((step,i) => (
     <div class="case-content" id={step.drawing}>
       <TrussView name={step.drawing} caption={'Joint $'+step.title.slice(-1)+'$'} alt={directions[i]} small />
+      <p>Which two forces are still unknown at this joint?</p>
+      <details class="derivation"><summary>Unknown forces</summary>
+        <p><CourseProse text={'$'+unknowns[i]+'$'} /></p>
+      </details>
       <details class="derivation" data-solution>
         <summary>Equilibrium at joint {step.title.slice(-1)}</summary>
         <p><CourseProse text={step.text} /></p>
         <BeamBalances rows={step.balances} />
       </details>
+      {i === 0 && <Prediction topic="week02-next" />}
+      <a class="text-link" href={import.meta.env.BASE_URL+'?lesson=week02-cantilever&exercise=ideal-planar-truss&joint='+step.title.slice(-1)+'#sandbox'}>Open joint <CourseProse text={'$'+step.title.slice(-1)+'$'} /> in Sandbox →</a>
       <div class="next-joint">
         {i>0 && <a class="text-link" href={'#'+items[i-1].id}>← {items[i-1].title}</a>}
         {i<items.length-1 && <a class="text-link" href={'#'+items[i+1].id}>{items[i+1].title} →</a>}

@@ -1,4 +1,5 @@
 ---
+import { jointCantilever as cantilever } from '../../web/week02-joints';
 import PracticeNav from './PracticeNav.astro';
 import { sectionSteps } from '../../web/truss-section-steps';
 import { tension, compression } from '../../web/truss-notation';
@@ -9,7 +10,9 @@ import FigureViewer from './FigureViewer.astro';
 import TrussView from './TrussView.astro';
 import { balance, check } from '../../web/beam-equilibrium';
 import ChapterWeek from './ChapterWeek.astro';
-import JointSequence from './JointSequence.astro';
+import StudyChoice from './StudyChoice.astro';
+import { courseTrussDrawing } from '../../web/truss-virtual-work';
+import { sectionSketch } from '../../web/truss-section-sketch';
 import Prediction from './BeamPrediction.astro';
 import WeekThreePractice from './WeekThreePractice.astro';
 import Reading from './WeekThreeReading.astro';
@@ -20,8 +23,9 @@ import { sandboxExamplePath } from '../../web/sandbox-course';
 interface Props { title: string; examples: WorkedExample[]; }
 const { title, examples } = Astro.props;
 const raw = String.raw;
-const cantilever = examples.find(item => item.sandbox.id === 'week02-cantilever')!;
+const roof = examples.find(item => item.sandbox.id === 'roof-truss')!;
 const trussExample = examples.find(item => item.sandbox.id === 'truss-section')!;
+const model = courseTrussDrawing('week02-cantilever')!;
 const jointG = trussExample.steps.at(-1)!;
 const base = import.meta.env.BASE_URL;
 
@@ -45,13 +49,26 @@ const centres = [
     <h2>Method of sections</h2>
     <p class="lead"><CourseProse text="How many joints must we isolate to find the force in $GF$? Can we find it in one equation?" /></p>
     <h3 id="joint-sequence">Cantilever truss</h3>
-    <p><CourseProse text={cantilever.problem} /></p>
+    <p><CourseProse text={raw`Return to the cantilever from Week 02. Each panel is a square of side $2\,\mathrm m$. Only the force in $GF$ is required.`} /></p>
     <TrussView name="cantilever" caption="Cantilever truss" alt="Three square panels extend left from a pin at D and wall roller at E. The load acts at A." />
-    <JointSequence />
+    <StudyChoice name="cantilever-method" label="Free body" options={['Separate joints','One section']}>
+      <div data-view>
+        <TrussView name="internal-pairs" caption="Joints $A$, $B$ and $G$" alt="The forces in AB, BG and AG act in pairs along the three member axes." />
+        <p><CourseProse text="Solve $A$ for $AB$ and $AG$, then $B$ for $BC$ and $BG$. At $G$ use vertical equilibrium for $GC$ before finding $GF$." /></p>
+        <a class="text-link" href={base+'learn/week-2/#joint-a'}>Work through the joints →</a>
+      </div>
+      <div data-view hidden>
+        <TrussView folder="course" name="section-c" caption="Joints $A$, $B$ and $G$ together" alt="Three cut members act on the left part. Two of their lines meet at C." />
+        <p><CourseProse text="Which arrows disappear when you keep these joints together? Identify the two cut forces that pass through $C$." /></p>
+        <details class="derivation"><summary>One moment equation</summary>
+          <BeamBalances rows={[balance('M_C','1(4)+2F_{GF}',compression('F_{GF}=-2'))]} />
+          <p><CourseProse text={raw`The cut gives the same compression of $2\,\mathrm{kN}$ without first finding the other five member forces.`} /></p>
+        </details>
+      </div>
+    </StudyChoice>
     <h3>Section through three members</h3>
     <Prediction topic="week03-internal" />
     <details class="derivation"><summary>Forces at the three joints</summary>
-      <TrussView name="internal-pairs" caption="Separate joints before assembly" alt="The forces in AB, BG and AG each occur twice in opposite directions. The applied load and three cut forces remain." />
       <p><CourseProse text="Pair the two forces along $AB$. Their sum is zero and they act along the same line, so their moments about any point also cancel. Repeat for $AG$ and $BG$. Which forces remain?" /></p>
     </details>
     <figure class="cut-figure">
@@ -74,6 +91,20 @@ const centres = [
     <p><CourseProse text="Determine the force in $GF$ using one moment equation. Draw the cut, choose which part to keep and mark the moment centre. Explain which forces your equation eliminates." /></p>
     <TrussView name="cantilever" caption="Cantilever truss" alt="Three square panels of side 2 m. The load at A is 1 kN downwards. The supports are at D and E." />
     <Prediction topic="week03-body" />
+    <StudyChoice name="retained-body" label="Retained part" options={['Left','Right']}>
+      {['ABG','CFDE'].map((kept,i) => <div data-view hidden={i!==0}>
+        <div class="partition" set:html={sectionSketch(model,[...kept],'C')} />
+        <p><CourseProse text={i === 0
+          ? 'The applied load acts at $A$. Neither support is on this part. Which moment arm belongs to the load?'
+          : 'The reactions at $D$ and $E$ now appear. First find them from the whole truss. Reverse each cut arrow to keep the assumption of tension.'} /></p>
+        {i === 1 && <details class="derivation"><summary>Right part</summary>
+          <BeamBalances rows={[balance('M_D','1(6)+2E_x','E_x=-3'),balance('F_y','D_y-1','D_y=1'),balance('F_x','D_x-3','D_x=3')]} />
+          <p><CourseProse text="About $C$, the horizontal reaction at $D$ has no moment. The tension arrow for $GF$ points left." /></p>
+          <BeamBalances rows={[balance('M_C','2(1)+2(-3)-2F_{GF}',compression('F_{GF}=-2'))]} />
+        </details>}
+        <a class="text-link" href={base+sandboxExamplePath(cantilever).replace('#sandbox','&method=sections&side='+(i===0?'left':'right')+'#sandbox')}>Test this side in Sandbox →</a>
+      </div>)}
+    </StudyChoice>
     <details class="derivation"><summary>Hint</summary>
       <p>Extend the lines of the other two cut forces until they meet. Their intersection can lie outside the retained part.</p>
     </details>
@@ -94,7 +125,7 @@ const centres = [
       <Math display tex={raw`(F_{GC,x},F_{GC,y})=\frac{F_{GC}}{\sqrt{1^2+1^2}}(1,1).`} />
       <BeamBalances rows={[balance('M_G','1(2)-2F_{BC}',tension('F_{BC}=1')),
         balance('F_y',String.raw`-1+F_{GC}/\sqrt2`,tension(String.raw`F_{GC}=\sqrt2`)),check('F_x','1+1-2')]} />
-      <a class="text-link" href="#joint-g">Compare with joint <Math tex="G" /> →</a>
+      <a class="text-link" href={base+'learn/week-2/#joint-g'}>Compare with joint <Math tex="G" /> →</a>
     </details>
     <h3>Change of load position</h3>
     <p><CourseProse text={String.raw`Move the $1\,\mathrm{kN}$ load from $A$ to $G$. Which cut member now carries zero force? How does the force in $GF$ change?`} /></p>
@@ -166,7 +197,29 @@ const centres = [
     </details>
     <h3>Intersection outside the truss</h3>
     <p><CourseProse text={raw`Retain $FDE$. Extend $GF$ downwards to $O$ on the lower chord line. It falls $1.5\,\mathrm m$ in every $3\,\mathrm m$ horizontally. From $F$ the fall is $3\,\mathrm m$. How far is $O$ from $D$?`} /></p>
-    <TrussView folder="week03" name="method-sections-signed-incline" caption="Right part and moment centre $O$" alt="GF and GD point up and left in assumed tension. CD points left. GF extended meets the lower chord three metres beyond E." />
+    <StudyChoice name="inclined-geometry" label="Construction" options={['Extension','Lever arms','Components']}>
+      <div data-view>
+        <TrussView folder="week03" name="method-sections-signed-incline" caption="Right part and moment centre $O$" alt="GF and GD point up and left in assumed tension. CD points left. GF extended meets the lower chord three metres beyond E." />
+        <Math display tex={raw`\frac{3}{x}=\frac{1.5}{3}\quad\Rightarrow\quad x=6\,\mathrm m`} />
+      </div>
+      <div data-view hidden>
+        <figure class="cut-figure">
+          <svg viewBox="0 -32 370 216" role="img" aria-label="From F the extension falls 3 metres over 6 metres to O. D is below F and E is midway from D to O.">
+            <path d="M54 116H314 M54 116V-14 M54 -14L314 116" stroke="#657177" fill="none" stroke-dasharray="5 4"/>
+            <path d="M54 116V-14L184 116Z" fill="none" stroke="#16334A" stroke-width="3"/>
+            <path d="M54 126V173 M184 126V152 M314 126V173 M54 144H314 M54 169H314" fill="none" stroke="#657177"/>
+            <g font-size="15" font-style="italic"><text x="35" y="-9">F</text><text x="35" y="121">D</text><text x="188" y="107">E</text><text x="322" y="121">O</text></g>
+            <g font-size="14" text-anchor="middle"><text x="119" y="139">3 m</text><text x="249" y="139">3 m</text><text x="184" y="164">6 m</text><text x="30" y="64">3 m</text></g>
+          </svg>
+          <figcaption>Moment arms about <Math tex="O" /></figcaption>
+        </figure>
+        <p><CourseProse text={raw`The reaction at $E$ acts $3\,\mathrm m$ from $O$. The load and the vertical component at $D$ act $6\,\mathrm m$ from $O$.`} /></p>
+      </div>
+      <div data-view hidden>
+        <TrussView folder="week03" name="method-sections-signed-incline" caption="Right part and moment centre $O$" alt="GF and GD point up and left in assumed tension. CD points left. GF extended meets the lower chord three metres beyond E." />
+        <Math display tex={raw`\mathbf e_{FG}=\frac{(-2,1)}{\sqrt5},\qquad \mathbf e_{DG}=\frac{(-2,3)}{\sqrt{13}}`} />
+      </div>
+    </StudyChoice>
     <Prediction topic="week03-centre" />
     <p><CourseProse text="Assume tension in each cut member. From $F$ towards $G$ the member rises one unit for every two units to the left. From $D$ towards $G$ it rises three units for the same horizontal distance." /></p>
     <details class="derivation"><summary>Show worked solution</summary>
@@ -187,11 +240,21 @@ const centres = [
     <p class="eyebrow">Section 3.5</p>
     <h2>K-trusses</h2>
     <p class="lead"><CourseProse text="A section cuts four members. Can we still determine $BC$ from a single equation?" /></p>
-    <TrussView folder="week03" name="method-sections-k-truss-full-cut-a" caption="Straight section $a$–$a$" alt="The straight cut crosses LK, MK, MC and BC. The loads at B, C and D act downwards." />
-    <p><CourseProse text="Trace the lines of action of $LK$, $MK$ and $MC$. They have no common intersection. Redraw the cut so that it retains only $A$, $B$ and $L$." /></p>
+    <StudyChoice name="k-cut" label="Section" options={['Straight','Curved']}>
+      <div data-view>
+        <TrussView folder="week03" name="method-sections-k-truss-full-cut-a" caption="Straight section $a$–$a$" alt="The straight cut crosses LK, MK, MC and BC. The loads at B, C and D act downwards." />
+        <p><CourseProse text="Retain $A,B,L,M$. Which of the four cut forces pass through $L$? Which forces still have a moment?" /></p>
+        <a class="text-link" href={base+'?lesson=k-truss&exercise=ideal-planar-truss&keep=ABLM#sandbox'}>Test the straight cut →</a>
+      </div>
+      <div data-view hidden>
+        <TrussView folder="week03" name="method-sections-k-truss-full-cut-b" caption="Section $b$–$b$" alt="The curved cut retains A, B and L. It crosses LK, ML, MB and BC." />
+        <p><CourseProse text="Leave $M$ on the right. Trace the forces along $LK$, $ML$ and $MB$. Where do their lines meet?" /></p>
+        <a class="text-link" href={base+'?lesson=k-truss&exercise=ideal-planar-truss&keep=ABL#sandbox'}>Test the curved cut →</a>
+      </div>
+    </StudyChoice>
+    <p><CourseProse text="Compare the cuts. On the straight section, $LK$, $MK$ and $MC$ have no common intersection. Which two cut members change when the section passes to the left of $M$?" /></p>
     <Prediction topic="week03-curved" />
     <details class="derivation"><summary>Curved section</summary>
-      <TrussView folder="week03" name="method-sections-k-truss-full-cut-b" caption="Section $b$–$b$" alt="The curved cut retains A, B and L. It crosses LK, ML, MB and BC." />
       <p><CourseProse text="Check the reactions shown. The three loads act at successive panel points." /></p>
       <BeamBalances rows={[balance('M_A',raw`27G_y-6(4.5)-7.5(9)\\-9(13.5)`,'G_y=8'),balance('F_y','A_y+8-22.5','A_y=14.5'),balance('F_x','A_x','A_x=0'),check('M_G',raw`6(22.5)+7.5(18)\\+9(13.5)-14.5(27)`)]} />
       <TrussView folder="week03" name="method-sections-k-truss-left-fbd-cut-b" caption="Retained part $ABL$" alt="The lines of LK, ML and MB all pass through L." />
@@ -219,16 +282,23 @@ const centres = [
       <Math display tex={raw`M_K(F_{MC})=\frac{4.5(2)+3(3)}{\sqrt{13}}F_{MC}.`} />
       <BeamBalances rows={[check('M_K',raw`-14.5(9)+6(4.5)+6(10.875)\\+18(17/8)`)]} />
     </details>
-    <h3>Change of scale</h3>
-    <p><CourseProse text="Double every length and every load so that the Sandbox can use whole metres and kilonewtons. Predict the change in $F_{BC}$. Which lines still pass through $L$? Change the moment centre to $B$. Which chord force can you now find?" /></p>
-    <div class="actions"><a class="button" href={base+sandboxExamplePath(examples.find(item => item.sandbox.id === 'k-truss')!)}>Open the K-truss in the Sandbox</a></div>
+    <p><CourseProse text="Return to the curved section. Take moments about $B$ instead of $L$. Which chord force can you now find?" /></p>
     <Reading topic="joint-and-section" />
   </section>
   <section class="lesson-section" id="compound-trusses">
     <p class="eyebrow">Section 3.6</p>
     <h2>Compound trusses</h2>
     <p class="lead"><CourseProse text="The small triangles are equilateral. The two simple trusses share $C$. How much force does the link $HG$ transmit?" /></p>
-    <TrussView folder="week03" name="method-sections-compound-example-7-4-full-section" caption="Common joint $C$ and link $HG$" alt="Two equilateral trusses carry 4, 2 and 4 kN at B, C and D. Pin A and roller E support the span." />
+    <StudyChoice name="compound-cut" label="Free body" options={['Whole truss','Left part']}>
+      <div data-view>
+        <TrussView folder="week03" name="method-sections-compound-example-7-4-full-section" caption="Common joint $C$ and link $HG$" alt="Two equilateral trusses carry 4, 2 and 4 kN at B, C and D. Pin A and roller E support the span." />
+        <p><CourseProse text="Locate the common pin and the link. What motion would be possible about $C$ if the link were removed and the parts were free of their supports?" /></p>
+      </div>
+      <div data-view hidden>
+        <TrussView folder="week03" name="method-sections-compound-example-7-4-simple-fbd" caption="Left part" alt="The arrow at H points to the right in assumed tension. The tensile forces along BC and JC meet at C outside the retained part." />
+        <p><CourseProse text="Trace the three forces across the cut. On the other part each force acts along the same line in the opposite direction. Which external load stays at the common pin?" /></p>
+      </div>
+    </StudyChoice>
     <p><CourseProse text="Cut $HG$, $JC$ and $BC$. Keep the left part. Choose a moment centre before resolving any inclined force." /></p>
     <Prediction topic="week03-load" />
     <details class="derivation"><summary>Link force</summary>
@@ -266,8 +336,9 @@ const centres = [
   <section class="lesson-section" id="applications">
     <p class="eyebrow">Section 3.7</p>
     <h2>Roof truss</h2>
-    <p class="lead"><CourseProse text="Find the forces in $UV$, $UC$ and $BC$ with one cut. Would you use the same method for $WE$ alone?" /></p>
+    <p class="lead"><CourseProse text="Find the forces in $UV$, $UC$ and $BC$. Would you use the same method for $WE$ alone?" /></p>
     <TrussView folder="week03" name="roof-centre" caption="Central load" alt="Four panels each span 3 m. A central load of 12 kN acts at V, four metres above C." />
+    <Prediction topic="week03-method" />
     <Prediction topic="week03-roof" />
     <details class="derivation" name="roof-support"><summary>Free body</summary>
       <TrussView folder="week03" name="roof-cut" caption="Retained part $ABU$" alt="The force in UC acts down and to the right. The other two cut forces act horizontally." />
@@ -281,6 +352,7 @@ const centres = [
       <Math display tex={raw`(F_{UC,x},F_{UC,y})=\frac{F_{UC}}{5}(3,-4).`} />
       <BeamBalances rows={[balance('F_y',raw`6-\tfrac45 F_{UC}`,tension('F_{UC}=7.5')),balance('M_C','-6(6)-4F_{UV}',compression('F_{UV}=-9')),balance('M_U','-6(3)+4F_{BC}',tension('F_{BC}=4.5')),check('F_x','-9+4.5+4.5')]} />
     </details>
+    <a class="text-link" href={base+sandboxExamplePath(roof)}>Check the section in Sandbox →</a>
     <h3>End diagonal</h3>
     <Prediction topic="week03-end" />
     <details class="derivation"><summary>Show worked solution</summary>
@@ -290,6 +362,7 @@ const centres = [
       <BeamBalances rows={[balance('F_y',raw`6+\tfrac45 F_{WE}`,compression('F_{WE}=-7.5'))]} />
       <p><CourseProse text="The force in $WE$ pushes down on $E$. At the other end it pushes up on $W$. Check the two arrows on your sketch." /></p>
     </details>
+    <div class="actions"><a class="text-link" href={base+sandboxExamplePath(roof).replace('#sandbox','&method=joints&joint=E#sandbox')}>Check joint <Math tex="E" /> in Sandbox →</a></div>
     <a class="text-link" href="#independent-roof">Unequal loads on the same truss →</a>
     <Reading topic="applications" />
   </section>
@@ -303,6 +376,9 @@ const centres = [
 </ChapterWeek>
 <FigureViewer />
 <style>
+  .partition :global(figure) { margin:1rem auto; max-width:32rem; }
+  .partition :global(svg) { width:100%; }
+  .partition :global(figcaption) { font: .92rem/1.45 var(--font-ui); }
   .moment-arms { display:flex; justify-content:center; flex-wrap:wrap; gap:.4rem; margin:.7rem 0; }
   .moment-arms span { padding:.25rem .45rem; }
   .moment-arms .eliminated { background:var(--paper-deep); border-bottom:2px solid var(--accent); }

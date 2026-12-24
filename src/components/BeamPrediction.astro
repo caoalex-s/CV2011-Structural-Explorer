@@ -120,6 +120,14 @@ const predictions: Record<string, Prediction> = {
       ['$D$', 'Include both components of the pin reaction as well as the three member forces.'],
     ],
   },
+  'week02-next': {
+    prompt: 'After solving joint $A$, which joint can you solve next?', correct: 1,
+    answers: [
+      ['$G$', 'You know $F_{AG}$. The forces in $GB$, $GC$ and $GF$ are still unknown.'],
+      ['$B$', 'The force in $AB$ is known. Resolve horizontally for $BC$ and vertically for $BG$.'],
+      ['$E$', 'Include the wall reaction. It acts along the same line as $EF$, so horizontal equilibrium alone cannot separate them.'],
+    ],
+  },
   'week03-internal': {
     prompt: 'Keep $A$, $B$ and $G$ together. What happens to the force in $BG$?', correct: 2,
     answers: [
@@ -129,7 +137,7 @@ const predictions: Record<string, Prediction> = {
     ],
   },
   'week03-curved': {
-    prompt: 'Which moment centre leaves $F_{BC}$ as the only unknown in the equation?', correct: 1,
+    prompt: 'For the curved section, which moment centre leaves $F_{BC}$ as the only unknown?', correct: 1,
     answers: [
       ['$B$', 'The line of $BC$ passes through $B$. Its moment would vanish.'],
       ['$L$', 'The lines of $LK$, $ML$ and $MB$ pass through $L$. The line of $BC$ lies below it.'],
@@ -142,6 +150,14 @@ const predictions: Record<string, Prediction> = {
       ['On the left part', 'Trace the cut through $JC$ and $BC$. Which ends of those members remain on the left?'],
       ['On the right part', 'Joint $C$ lies on the right. You can still take moments about $C$ for the left part.'],
       ['Half on each part', 'The cut passes through members. It leaves the loaded joint intact.'],
+    ],
+  },
+  'week03-method': {
+    prompt: 'The reactions are known. Which two free bodies give the four required forces directly?', correct: 2,
+    answers: [
+      ['Joints $U$ and $E$', 'At $U$ the forces in $AU$, $UB$, $UC$ and $UV$ are unknown.'],
+      ['The whole truss and joint $E$', 'The chord forces are internal to the whole truss. Which cut exposes them?'],
+      ['Part $ABU$ and joint $E$', 'The cut exposes three unknowns. At $E$, only $WE$ has an unknown vertical component.'],
     ],
   },
   'week03-roof': {

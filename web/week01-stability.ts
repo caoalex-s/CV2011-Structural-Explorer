@@ -1,6 +1,7 @@
 /** Week 01 uses planar rigid parts joined by ideal hinges. The count is
  * independent of the small-displacement stability test in the frame engine. */
 import { angleVector, endConnection, nodeLabels, referenceMember, type Analysis, type Model } from './engine.js';
+import { renderRigidEquilibrium } from './rigid-worked.js';
 import { courseColors } from './symbols.js';
 import { math } from './math.js';
 import { memberLabel } from './model-view.js';
@@ -10,7 +11,7 @@ import { renderCourseStatics } from './course-statics.js';
 export function rigidParts(model: Model) {
     const labels = nodeLabels(model);
     const groups = model.members.map(member => [member.id]);
-    const hinges: string[] = [];
+    const releases: { node: string; member: string; reference: string }[] = [];
     // A member-specific release leaves the other members at that joint rigid.
     for (const member of model.members) {
         for (const end of ['a', 'b'] as const) {
@@ -20,7 +21,7 @@ export function rigidParts(model: Model) {
             const rule = endConnection(model, member, end);
             if (rule.axial !== 'rigid' || rule.transverse !== 'rigid' || typeof rule.rotation === 'number') return;
             if (rule.rotation === 'free') {
-                hinges.push(labels.get(node)!);
+                releases.push({ node, member: member.id, reference: reference! });
                 continue;
             }
             const group = groups.find(ids => ids.includes(member.id))!;
@@ -37,10 +38,11 @@ export function rigidParts(model: Model) {
     });
     const parts = groups.map(group => model.members.filter(member => group.includes(member.id))
         .map(member => memberLabel(model, member)));
+    const hinges = releases.map(release => labels.get(release.node)!);
     const n = parts.length;
     const external = supports.reduce((total, value) => total + value, 0);
     const r = external + 2 * hinges.length;
-    return { parts, hinges, supports, external, n, r, D: r - 3 * n };
+    return { parts, hinges, groups, releases, supports, external, n, r, D: r - 3 * n };
 }
 
 /** Only actual joints carry a node ID. Load and support stations are intermediate points. */
@@ -91,7 +93,7 @@ function motionDiagram(model: Model, analysis: Analysis) {
 
 export function renderStability(model: Model, analysis: Analysis): string {
     const count = rigidParts(model);
-    if (!count) return '<p>The Week 01 count assumes rigid parts joined by ideal hinges. A closed rigid loop, spring, or sliding connection requires a different choice of free bodies.</p>';
+    if (!count) return '<p data-count-unavailable>The Week 01 count assumes rigid parts joined by ideal hinges. A closed rigid loop, spring, or sliding connection requires a different choice of free bodies.</p>';
     const { parts, hinges, supports, external, n, r, D } = count;
     const names = nodeLabels(model);
     const reactions = model.supports.map((support, i) => {
@@ -129,7 +131,7 @@ export function renderStability(model: Model, analysis: Analysis): string {
             'The count alone would miss a free motion. The reaction directions and hinge positions leave at least one motion unrestrained.') +
         '</p>' + motionDiagram(model, analysis);
     if (analysis.status !== 'stable') return '';
-    if (D !== analysis.degree) return result + '<p>Some constraints are dependent. Check for overlapping restraints before interpreting the count.</p>';
+    if (D !== analysis.degree) return result + '<p data-classification-only>Some constraints are dependent. Check for overlapping restraints before interpreting the count.</p>';
     if (D === 0 && n === 3 && hinges.length === 2) {
         const worked = compoundBeamSolution(model, hinges);
         if (worked) return result + worked;
@@ -144,8 +146,9 @@ export function renderStability(model: Model, analysis: Analysis): string {
         && model.supports.some(item => item.kind === 'roller')) {
         restraint = 'The pin prevents both translations. The line of action of the roller reaction misses the pin, preventing rotation about it.';
     }
-    const stable = result + `<h3>${classification}</h3><p>${restraint} ${explanation}</p>`;
+    const stable = result + `<h3${D ? ' data-classification-only' : ''}>${classification}</h3><p>${restraint} ${explanation}</p>`;
     if (D !== 0 || !model.loads.length) return stable;
-    const equations = renderCourseStatics(model, model.members[0].id, 0.5, 'right', 'start', true);
-    return stable + (equations || '<p>This check covers classification. To find the reactions, draw the separate free bodies and apply equilibrium to each part.</p>');
+    const equations = renderCourseStatics(model, model.members[0].id, 0.5, 'right', 'start', true)
+        || renderRigidEquilibrium(model, count);
+    return stable + (equations || '<p data-classification-only>This check covers classification. To find the reactions, draw the separate free bodies and apply equilibrium to each part.</p>');
 }

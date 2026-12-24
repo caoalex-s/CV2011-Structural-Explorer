@@ -10,24 +10,27 @@ const body = (name:string, description:string, caption:string) => ({
 });
 const questions = [
   {
-    topic:'Joint selection',method:'truss-sections',link:'Cantilever truss',
+    topic:'Internal forces',method:'truss-sections',link:'Method of sections',
     structure:'week02/cantilever.svg',description:'The free end A carries a downward force of 1 kN.',
-    prompt:'Which joint can you solve first without the reactions? Determine the forces at that joint.',
-    hint:'Find the joint with two non-collinear bars and a known load.',
-    check:'The horizontal bar is in compression.',
-    solution:[{title:'Free end',text:raw`Only $AB$ supplies an upward component at $A$. Each component of its tensile force is $1\,\mathrm{kN}$.`,
-      freeBody:body('joint-a','AB points up and right. AG points right. The load acts downwards.','Joint $A$'),
-      balances:[balance('F_y',raw`F_{AB}/\sqrt2-1`,tension(raw`F_{AB}=\sqrt2`)),balance('F_x','F_{AG}+1',compression('F_{AG}=-1'))]}],
+    prompt:'Keep $A$, $B$ and $G$ together. Which member forces disappear from the free body? Use $AB$ to test whether that means the force is zero.',
+    hint:'Mark both ends of each member on the three separate joint diagrams.',
+    check:'Each internal pair acts along one line. Its resultant and its moment about any point both vanish.',
+    solution:[{title:'Internal pairs',text:'Both ends of $AB$, $AG$ and $BG$ lie inside the cut. Each member pulls or pushes on two joints with equal and opposite forces.',
+      freeBody:body('internal-pairs','The forces at both ends of AB, AG and BG form three pairs.','Separate joints'),
+      equations:[raw`\mathbf F_{BG}^{(B)}+\mathbf F_{BG}^{(G)}=\mathbf 0`]},
+      {title:'Joint A',text:'Isolate $A$ again. Only $AB$ can balance the downward load. The member carries tension even though its force disappears when the joints are taken together.',
+      freeBody:body('joint-a','The inclined member pulls up and to the right at A.','Joint $A$'),
+      balances:[balance('F_y',raw`F_{AB}/\sqrt2-1`,tension(raw`F_{AB}=\sqrt2`))]}],
   },
   {
-    topic:'Adjacent joints',method:'truss-sections',link:'Cantilever truss',
-    structure:'week02/cantilever.svg',description:'AB rises from A towards B at 45 degrees.',
-    prompt:raw`Given $F_{AB}=\sqrt2\,\mathrm{kN}$ in tension, determine $F_{BC}$ and $F_{BG}$.`,
-    hint:'At $B$ the member pulls towards $A$.',
-    check:'One member is in compression and the other in tension.',
-    solution:[{title:'Joint B',text:'The components of the force from $AB$ are both negative. The vertical bar pushes upwards and the horizontal bar pulls to the right.',
-      freeBody:body('joint-b','AB points down and left, BG down and BC right.','Joint $B$'),
-      balances:[balance('F_x','F_{BC}-1',tension('F_{BC}=1')),balance('F_y','-1-F_{BG}',compression('F_{BG}=-1'))]}],
+    topic:'Diagonal force',method:'section-practice',link:'Choice of section',
+    structure:'week02/cantilever.svg',description:'The cantilever carries 1 kN downwards at A. Each panel is square.',
+    prompt:'Cut $BC$, $GC$ and $GF$. Determine the force in $GC$ from one force equation. Why do the other two forces drop out?',
+    hint:'Compare the directions of the two chords. Which component of the diagonal balances the load?',
+    check:raw`The vertical component of the force in $GC$ on the left part acts upwards and equals $1\,\mathrm{kN}$.`,
+    solution:[{title:'Left part',text:raw`Both chords are horizontal. The equal legs of the direction triangle give $\sin\theta=1/\sqrt2$. A tensile force in $GC$ pulls the left part upwards and to the right.`,
+      freeBody:{source:'course/section-c.svg',description:'The cut exposes two horizontal chords and the diagonal GC.',caption:'Left part $ABG$'},
+      balances:[balance('F_y',raw`-1+F_{GC}/\sqrt2`,tension(raw`F_{GC}=\sqrt2`))]}],
   },
   {
     topic:'Retained part',method:'section-practice',link:'Choice of section',
@@ -93,8 +96,8 @@ const questions = [
 const problems = [
   {
     id:'independent-cantilever',title:'Two loads',figure:'cantilever-two',alt:'Three square panels extend to the left from the wall. The loads are 2 kN at A and 1 kN at G.',
-    prompt:'Determine the forces in $BC$, $BG$, $GC$ and $GF$ by the method of joints. Check $GF$ by a section. Which of these forces would change if the load at $G$ were removed?',
-    hint:'Work from the free end. Which joints can you finish before the load at $G$ enters an equation?',
+    prompt:'Determine the forces in $BC$, $BG$, $GC$ and $GF$. Justify your choice of the first free body. Verify $GF$ by a second method. Which of these forces would change if the load at $G$ were removed?',
+    hint:'Start at the free end. Which joints can you solve before the load at $G$ enters an equation? For a separate check, cut both chords and the diagonal.',
     check:raw`The vertical component of the force in $GC$ at $G$ is $3\,\mathrm{kN}$ upwards.`,
     steps:[
       {title:'Joint A',text:raw`Use $P_A=2\,\mathrm{kN}$. Draw both forces in tension. The diagonal pulls upwards. The negative result for the horizontal member means that it pushes to the left.`,
@@ -106,7 +109,8 @@ const problems = [
       {title:'Joint G',text:'The arrows show the tensile directions. The negative forces in $AG$ and $BG$ reverse those arrows at $G$. The members push to the right and downwards respectively.',
         freeBody:body('joint-g-loaded','Four bars meet at G with 1 kN downwards.','Joint $G$'),
         balances:[balance('F_y',raw`F_{GC}/\sqrt2-2-1`,tension(raw`F_{GC}=3\sqrt2`)),balance('F_x','F_{GF}+2+3',compression('F_{GF}=-5'))]},
-      {title:'Section through the second panel',text:'Take moments about $C$ on the left part. Both applied loads contribute.',
+      {title:'Section through the second panel',text:'The lines of $BC$ and $GC$ meet at $C$. Both loads turn the left part anticlockwise about $C$.',
+        freeBody:{source:'week03/cantilever-two-cut.svg',description:'The loads at A and G act four and two metres to the left of C. The line of GF lies two metres below C.',caption:'Moments about $C$'},
         balances:[balance('M_C','2(4)+1(2)+2F_{GF}',compression('F_{GF}=-5'))]},
       {title:'Removal of the load',text:raw`The equations at $A$ and $B$ are unchanged. At $G$, $F_{GC}$ falls to $2\sqrt2\,\mathrm{kN}$ in tension and $GF$ carries $4\,\mathrm{kN}$ in compression.`,
         balances:[check('F_y','2-2'),check('F_x','-4+2+2')]},
@@ -130,7 +134,7 @@ const problems = [
   },
   {
     id:'independent-warren',title:'Warren truss',folder:'week03',figure:'warren',alt:'Three lower panels span four metres each. The top joints E, F and G lie three metres above the panel midpoints.',
-    prompt:'Determine the forces in $BF$ and $BC$. Draw one section, identify the forces eliminated by each equation and check your results. What happens to $BF$ if the two loads become equal?',
+    prompt:'Determine the forces in $BF$ and $BC$. Choose a free body, explain which forces each equation eliminates and check your results. What happens to $BF$ if the two loads become equal?',
     hint:'Keep the reaction and the nearer applied load on the same free body. Which cut force has a vertical component?',
     check:'The left reaction is smaller than the load at $E$. The diagonal must pull upwards on the left part.',
     steps:[

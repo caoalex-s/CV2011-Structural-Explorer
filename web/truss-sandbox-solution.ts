@@ -3,18 +3,18 @@ import { solve, type Drawing } from './ideal-truss.js';
 import { renderTrussJoints, renderTrussSection, renderRetainedSection } from './truss-course-statics.js';
 import { mountTrussVirtualWork } from './truss-virtual-work.js';
 
-export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, curvedExample = false,
-    onReveal: (method: string) => void = () => {}, cantileverCut = false) {
+export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
+    preset: { cut?: number; side: string; retained: string }, onReveal: (method: string) => void) {
     host.className = 'panel sandbox-course-method';
     host.innerHTML = '<h2>Generate a worked solution</h2><form class="sandbox-course-picker">' +
         '<label>CV2011 method <select name="method"><option value="joints">Method of joints</option>' +
         '<option value="sections">Method of sections</option><option value="virtual">Virtual work</option></select></label>' +
         '<div class="sandbox-course-picker" data-truss-cut hidden>' +
-        '<label>Section <select name="axis"><option value="x">Vertical (x)</option><option value="y">Horizontal (y)</option><option value="joints">Choose retained joints</option></select></label>' +
+        '<label>Section <select name="axis"><option value="x">Vertical (x)</option><option value="y">Horizontal (y)</option><option value="joints">Retained joints</option></select></label>' +
         '<label hidden>Retained joints<input name="retained" placeholder="A, B, L" autocomplete="off" required></label>' +
         '<label>Cut coordinate (m) <input name="cut" type="number" step="any" required></label>' +
-        '<label>Retain joints with <select name="side"><option value="left">Smaller coordinates</option>' +
-        '<option value="right">Larger coordinates</option></select></label>' +
+        '<label>Retain joints with <select name="side"><option value="left">Smaller values</option>' +
+        '<option value="right">Larger values</option></select></label>' +
         '<label>Moment centre <select name="centre"></select></label></div>' +
         '<button type="submit">Generate solution</button></form><p data-truss-method-status role="status"></p>' +
         '<div data-truss-method-output></div><section data-truss-virtual hidden></section>';
@@ -39,10 +39,10 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, cu
         }
     }
     virtualPanel.addEventListener('input', checkVirtual);
-    method.value = virtualLesson ? 'virtual' : curvedExample || cantileverCut ? 'sections' : 'joints';
-    if (curvedExample) {
+    method.value = virtualLesson ? 'virtual' : preset.retained || preset.cut ? 'sections' : 'joints';
+    if (preset.retained) {
         axis.value = 'joints';
-        retained.value = 'A, B, L';
+        retained.value = preset.retained;
     }
     const clear = () => { output.replaceChildren(); status.textContent = ''; };
     function options() {
@@ -119,22 +119,22 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean, cu
             virtualSeen = false;
             current = drawing;
             const initial = reset || !centre.value;
-            const previous = initial && curvedExample ? 'L' : initial && cantileverCut ? 'C' : centre.value;
-            if (initial && cantileverCut) {
+            const previous = initial && preset.retained ? 'L' : initial && preset.cut ? 'C' : centre.value;
+            if (initial && preset.cut) {
                 method.value = 'sections';
                 axis.value = 'x';
-                side.value = 'left';
-                cut.value = '3';
+                side.value = preset.side;
+                cut.value = String(preset.cut);
             }
-            if (curvedExample && reset) {
+            if (preset.retained && reset) {
                 method.value = 'sections';
                 axis.value = 'joints';
-                retained.value = 'A, B, L';
+                retained.value = preset.retained;
                 options();
             }
             centre.innerHTML = drawing.joints.map(point => '<option>' + point.id + '</option>').join('');
             if (drawing.joints.some(point => point.id === previous)) centre.value = previous;
-            if ((reset && !cantileverCut) || !cut.value) setDefaultCut();
+            if ((reset && !preset.cut) || !cut.value) setDefaultCut();
             clear();
             virtual.update(drawing, reset);
             options();

@@ -1,0 +1,19 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[handout]{cv2011figures}
+\providecommand{\lineLoad}{9}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Same span and support convention as the existing course model.
+  \point{A}{0}{0}
+  \point{B}{6}{0}
+  \beam{2}{A}{B}
+  \support{1}{A}
+  \support{2}{B}
+  \SAPointLabel[left]{A}{$A$}
+  \SAPointLabel[right]{B}{$B$}
+  \draw[cvteal] (0,.9) -- (6,.9)
+    node[midway,above,cvlabel,text=cvteal] {$w=\lineLoad\,\mathrm{kN/m}$};
+  \foreach \i in {0,...,10} \draw[cvarrow] (.6*\i,.9) -- (.6*\i,.08);
+  \SAHorizontalDimension{A}{B}{-1.25}{$6\,\mathrm m$}
+\end{tikzpicture}
+\end{document}

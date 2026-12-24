@@ -1,0 +1,32 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[handout]{cv2011figures}
+\providecommand{\spacingValue}{\spacingValue}
+\begin{document}
+\pgfmathsetmacro{\halfWidth}{\spacingValue/2}
+\pgfmathsetmacro{\bottomDim}{-\spacingValue-.62}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Equal plan scales. The dashed boundaries lie halfway between beam axes.
+  \point{A}{0}{0}
+  \point{B}{6}{0}
+  \point{L}{0}{-\spacingValue}
+  \point{R}{6}{-\spacingValue}
+  \point{U}{0}{\spacingValue}
+  \point{V}{6}{\spacingValue}
+  \point{D}{6}{-\halfWidth}
+  \point{E}{6}{\halfWidth}
+  \fill[cvnavy!4] (L) rectangle (V);
+  \fill[cvsand!65] (0,-\halfWidth) rectangle (6,\halfWidth);
+  \foreach \x in {0,6} \draw[cvmuted,thin] (\x,\spacingValue) -- (\x,\bottomDim-.16);
+  \foreach \y in {-\halfWidth,\halfWidth} \draw[cvmuted,dashed] (0,\y) -- (6,\y);
+  \foreach \y in {-\halfWidth,0,\halfWidth} \draw[cvmuted,thin] (6.06,\y) -- (6.82,\y);
+  \beam{2}{L}{R}
+  \beam{2}{A}{B}
+  \beam{2}{U}{V}
+  \SAPointLabel[left]{A}{$A$}
+  \SAPointLabel[above left]{B}{$B$}
+  \node[cvlabel] at (3,.5) {Tributary area of $AB$};
+  \SAVerticalDimension{D}{B}{6.68}{$\pgfmathprintnumber{\halfWidth}\,\mathrm m$}
+  \SAVerticalDimension{B}{E}{6.68}{$\pgfmathprintnumber{\halfWidth}\,\mathrm m$}
+  \SAHorizontalDimension{A}{B}{\bottomDim}{$6\,\mathrm m$}
+\end{tikzpicture}
+\end{document}

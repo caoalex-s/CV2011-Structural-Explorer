@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { chromium } from '../../.data/student-tools/node_modules/playwright/index.mjs';
+const [moduleUrl, root = 'http://127.0.0.1:8765/'] = process.argv.slice(2);
+const { chromium } = await import(moduleUrl || '../../.data/student-tools/node_modules/playwright/index.mjs');
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
     for (const width of [1440, 900, 390, 320]) {
         const page = await browser.newPage({ viewport: { width, height: width > 750 ? 1000 : 844 } });
-        await page.goto('http://127.0.0.1:8765/#sandbox');
+        await page.goto(new URL('#sandbox', root).href);
         await page.locator('#drawing-object').waitFor();
         await page.evaluate(() => document.fonts.ready);
         const beam = await page.locator('#canvas [data-object="member"]').first().boundingBox();
@@ -19,10 +20,15 @@ try {
             assert.deepEqual((await strip.locator(tex).allTextContents()).slice(0, 2), station);
             assert.ok(await strip.evaluate(e => e.scrollWidth <= e.clientWidth));
         }
+        const layers = page.locator('#layers');
+        assert.ok((await layers.boundingBox()).y < beam.y);
+        assert.equal(await layers.locator('button:visible').count(), 5);
         const picker = page.locator('#drawing-object');
         await picker.focus();
-        await page.keyboard.press('Home');
-        await page.keyboard.press('ArrowDown');
+        // Type ahead to the first point force. ArrowDown alone opens the
+        // native menu on macOS without committing the selected option.
+        await picker.press('p');
+        await picker.press('Enter');
         const force = page.locator('#inspector [data-property="magnitude"]');
         for (let i = 0; i < 5 && !await force.evaluate(e => e === document.activeElement); i++)
             await page.keyboard.press('Tab');

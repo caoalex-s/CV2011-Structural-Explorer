@@ -1,0 +1,32 @@
+---
+import CourseProse from './CourseProse.astro';
+interface Props { name: string; label: string; options: string[]; initial?: number; }
+const { name, label, options, initial = 0 } = Astro.props;
+---
+<div data-comparison>
+  <fieldset class="choice-strip">
+    <legend>{label}</legend>
+    {options.map((option,i) => <label>
+      <input type="radio" name={name} value={i} checked={i === initial} data-reading />
+      <span><CourseProse text={option}/></span>
+    </label>)}
+  </fieldset>
+  <div aria-live="polite"><slot /></div>
+</div>
+<style>
+  [data-comparison] { margin-block:1rem 1.4rem; }
+  [data-comparison] .choice-strip { flex-wrap:wrap; gap:.25rem 0; }
+  [data-comparison] .choice-strip label > span { white-space:normal; }
+  [data-comparison] :global([data-view][hidden]) { display:none; }
+</style>
+<script>
+  // Each view contains its own drawing and equations. Change them together
+  // on selection and when returning from the corresponding sandbox model.
+  for (const study of document.querySelectorAll('[data-comparison]')) {
+    const choices = study.querySelectorAll<HTMLInputElement>(':scope > fieldset input');
+    const views = study.querySelectorAll<HTMLElement>(':scope > div > [data-view]');
+    choices.forEach((input, index) => input.addEventListener('change', () => {
+      if (input.checked) views.forEach((view, i) => view.hidden = i !== index);
+    }));
+  }
+</script>

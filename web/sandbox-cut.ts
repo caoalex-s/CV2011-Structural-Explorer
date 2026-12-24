@@ -46,7 +46,7 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
             gx += drag.offsetX; gy += drag.offsetY;
         } else {
             const obstacles = Array.from(svg.querySelectorAll<SVGGraphicsElement>(
-                '[data-object] text,[data-vector] text,[data-vector] .hit,[data-object="support"],.node-label,.cut-ordinate,.cut-face-label,.drawing-scale'
+                '[data-object] text,[data-vector] text,[data-vector] .hit,[data-object="support"],.node-label,.cut-ordinate,.drawing-scale'
             ), element=>element.getBoundingClientRect());
             // The transparent first circle is the full force-rotation target.
             // Give it priority over captions even in a crowded support region.

@@ -21,6 +21,8 @@ import { renderInspector } from './inspector.js';
 import { renderResponses, sampleSection } from './responses.js';
 import { sectionFreeBody } from './section-free-body.js';
 import { createDiagramPin } from './diagram-pin.js';
+import { distributedLoad, loadEnvelopes } from './distributed-load.js';
+import { fitDrawing, zoomDrawing, compactDrawing, drawingKey, placeDrawingLabels } from './drawing-view.js';
 import { createSandboxCut } from './sandbox-cut.js';
 import { createDrawingWorkspace } from './drawing-workspace.js';
 import { createWorkspaceControls } from './workspace-controls.js';
@@ -32,6 +34,7 @@ import { courseDrawingContext, lessonBeamCut } from './course-drawings.js';
 import { mountSandboxCourse, sandboxExample } from './sandbox-course.js';
 import { mountSandboxSolution } from './sandbox-solution.js';
 import { createPortalPanel, isPortalWorkspace, isCheckedWorkspace, portalStorageKey } from './portal-live.js';
+import { workshopStations } from './week04-workshop.js';
 import { boundaryStation, stationLabel } from './load-stations.js';
 import { createMomentExercise, portalExercise, exerciseStorage, exerciseStep } from './portal-exercise.js';
 let momentExercise: ReturnType<typeof createMomentExercise> | undefined;
@@ -47,7 +50,7 @@ function arrangeWorkspace() {
     const canvas = document.getElementById('canvas')!;
     const toolbar = document.querySelector('.response-toolbar')!;
     const canvasHeader = document.querySelector('.canvas-header')!;
-    if (narrowWorkspace.matches) canvas.after(toolbar, canvasHeader);
+    if (narrowWorkspace.matches) (canvas.parentElement!.querySelector('.drawing-key') ?? canvas).after(toolbar, canvasHeader);
     else canvas.before(toolbar, canvasHeader);
 }
 arrangeWorkspace();
@@ -100,9 +103,17 @@ const courseGuide = isPortalWorkspace ? undefined : mountSandboxCourse(originalL
     picker: document.querySelector('.exercise-directory .exercise-links')!,
     before: workedPanel,
 } : undefined);
-const activeExample = sandboxExample(location.search)?.example;
+const courseEntry = sandboxExample(location.search);
+const activeExample = courseEntry?.example;
 const exampleName = $('active-sandbox-example');
-if (activeExample) exampleName.textContent = activeExample.title;
+if (sandboxMethods && courseEntry && courseGuide) {
+    const back = courseGuide.host.querySelector('.lesson-return');
+    if (back) exampleName.append(back);
+    else exampleName.textContent = 'Week ' + String(courseEntry.week).padStart(2, '0');
+    $('page-title').before(exampleName);
+    const task = courseGuide.host.querySelector('.sandbox-course-task');
+    if (task) document.querySelector('.workspace-intro')!.after(task);
+}
 if (drawingLesson && courseGuide) {
     const notes = courseGuide.host.querySelector('details');
     const lessonBanner = document.querySelector('.lesson-banner');
@@ -110,7 +121,7 @@ if (drawingLesson && courseGuide) {
 }
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
-    activeExample?.sandbox.id ?? '', courseGuide?.place?.week);
+    activeExample?.sandbox.id ?? '', courseGuide?.place?.week, () => renderFreeBody(sectionSample()));
 const solutionAction = $('sandbox-solution-action');
 if (courseMethodPanel) {
     (courseGuide?.host ?? workedPanel).before(courseMethodPanel);
@@ -128,6 +139,12 @@ $('pin-diagram').onclick = () => { diagramPin.toggle(model,layer); renderCanvas(
 let selected: Selection | null = null;
 let start: Snap | null = null, hover: Snap | null = null;
 let view = { scale: 85, cx: 4, cy: 0 };
+let autoFit = true;
+let compactLabels = false;
+const drawingValues = document.createElement('div');
+drawingValues.className = 'drawing-key';
+drawingValues.hidden = true;
+let lastKey: { analysis: Analysis; showReactions: boolean } | undefined;
 let drag: {
     kind: string;
     id?: string;
@@ -158,7 +175,7 @@ let restoredPortalView = false;
 let restoreCheckerControls: (() => void) | undefined;
 function preserveCheckerView() {
     sessionStorage.setItem(modelStorageKey + '/view', JSON.stringify({ model: JSON.stringify(model),
-        member: currentMember, parameter: sectionT, layer, mode, side, view, selected, tool,
+        member: currentMember, parameter: sectionT, layer, mode, side, view, autoFit, selected, tool,
         history, future, solutionStep, solutionRevealed, hintUsed, practiceResultsVisible, practiceView,
         gridSpacing: $<HTMLInputElement>('grid-spacing').value,
         focused: document.querySelector('.work-grid')!.classList.contains('is-focused'),
@@ -188,6 +205,7 @@ if (isCheckedWorkspace) {
             }
             mode = state.mode;
             view = state.view;
+            autoFit = state.autoFit === true;
             // History contains drawings only; accepted reports are never restored.
             for (const [target, snapshots] of [[history, state.history], [future, state.future]] as const) {
                 if (Array.isArray(snapshots) && snapshots.length <= 60) {
@@ -270,7 +288,11 @@ let canvasWidth = 1000;
 let canvasHeight = 400;
 function sizeDrawing() {
     const width = narrowWorkspace.matches && (isDrawingSandbox() || isPortalWorkspace || portalExercise) ? 640 : 1000;
-    const height = width === 640 && document.querySelector('.work-grid.is-focused') ? 640 : 400;
+    // Freeze the coordinate system until the pointer is released.
+    if (drag || rotation) return;
+    const frame = isDrawingSandbox() && model.nodes.some(p => p.y !== model.nodes[0].y);
+    const height = width === 640 && document.querySelector('.work-grid.is-focused') ? 640 : frame ? 520 : 400;
+    svg.classList.toggle('frame-drawing', frame);
     if (width === canvasWidth && height === canvasHeight) return;
     canvasHeight = height;
     // Preserve the visible span and pan centre when the drawing sheet changes width.
@@ -351,6 +373,11 @@ function snap(point: {
     return point;
 }
 function fit() {
+    autoFit = true;
+    if (isDrawingSandbox()) {
+        view = fitDrawing(model.nodes, canvasWidth, canvasHeight);
+        return;
+    }
     if (!model.nodes.length) {
         view = { scale: 85, cx: 4, cy: 0 };
         return;
@@ -401,9 +428,6 @@ function attach(point: {
     }
     return { member: closest.member, t };
 }
-function drawArrow(x: number, y: number, dx: number, dy: number, color: string, label = '', extra = '') {
-    return `<g ${extra}>${forceSymbol(x, y, dx, -dy, color, label, Math.hypot(dx, dy), 0)}</g>`;
-}
 function supportDrawing(support: Support) {
     const p = screen(position(model, support.member, support.t));
     const member = model.members.find(item => item.id === support.member)!;
@@ -421,6 +445,14 @@ let rotation: {
 
 function isDrawingSandbox() { return mode === 'sandbox' && document.body.classList.contains('drawing-workspace'); }
 
+// Extend a concentrated force above a line load so the student can see
+// both actions even when the response diagram also peaks at the force.
+function pointReach(load: Load) {
+    const overLine = compactLabels && model.loads.some(line => line.kind === 'distributed' &&
+        line.member === load.member && line.t <= load.t && load.t <= line.end);
+    return overLine ? 86 : 65;
+}
+
 function pointHandle(load: Load) {
     const origin = screen(position(model,load.member,load.t));
     const magnitude = Math.hypot(load.fx,load.fy);
@@ -435,8 +467,9 @@ function pointHandle(load: Load) {
     // Near a sheet edge the free tip may have more room than the tail. Keep
     // that choice fixed during rotation so the free end follows the pointer.
     const tail = room(-ux,-uy), tip = room(ux,uy);
-    const outward = rotation?.load === load ? rotation.outward : tail < 65 && tip > tail;
-    const reach = Math.max(12,Math.min(65,outward ? tip : tail));
+    const target = pointReach(load);
+    const outward = rotation?.load === load ? rotation.outward : tail < target && tip > tail;
+    const reach = Math.max(12,Math.min(target,outward ? tip : tail));
     const sign = outward ? 1 : -1;
     return {x:origin.x+sign*reach*ux,y:origin.y+sign*reach*uy,reach,outward,radius};
 }
@@ -446,7 +479,7 @@ function placePointCaption(label: SVGTextElement, load: Load, h: ReturnType<type
     const box = label.getBBox();
     const origin = screen(position(model,load.member,load.t));
     const clearance = 5/(svg.getScreenCTM()?.a || 1);
-    const obstacles = [...svg.querySelectorAll<SVGGraphicsElement>('.cut-marker,.cut-face-label,[data-horizontal-reaction] text')]
+    const obstacles = [...svg.querySelectorAll<SVGGraphicsElement>('.cut-marker,[data-horizontal-reaction] text')]
         .map(element => element.getBBox());
     obstacles.push(new DOMRect(Math.min(origin.x,h.x),Math.min(origin.y,h.y),
         Math.abs(origin.x-h.x),Math.abs(origin.y-h.y)));
@@ -470,10 +503,11 @@ function placePointCaption(label: SVGTextElement, load: Load, h: ReturnType<type
     label.setAttribute('y',String(Number(label.getAttribute('y'))+best.y-box.y));
 }
 
-function loadDrawing(load: Load) {
+function loadDrawing(load: Load, envelopes: ReturnType<typeof loadEnvelopes>) {
     const p = screen(position(model, load.member, load.t));
     const label = loadLabels(model).get(load.id)!;
     const color = courseColors.force;
+    const caption = (full: string) => compactLabels ? label : full;
     const tag = `class="clickable" ${load.kind === 'force' && isDrawingSandbox() ? 'data-point-force' : ''} data-object="load" data-id="${escape(load.id)}"`;
     // Concentric arcs keep each applied couple centred on its attachment.
     const labelBelow = p.y < canvasHeight / 2;
@@ -484,35 +518,54 @@ function loadDrawing(load: Load) {
         return Math.hypot(origin.x - p.x, origin.y - p.y) < 1;
     }).length : 0;
     if (load.kind === 'force' && Math.hypot(load.fx, load.fy) < 1e-12 || load.kind === 'moment' && Math.abs(load.mz) < 1e-12)
-        return `<g ${tag}><circle cx="${p.x}" cy="${p.y}" r="16" class="node-hit"/><text x="${p.x + 8}" y="${load.kind === 'moment' ? (labelBelow ? p.y + 49 + 10 * coupleLane : p.y - 35 - 10 * coupleLane) : p.y - 15}" dy="${labelBelow ? coupleLane : -coupleLane}em" class="svg-label">${symbolLabel(label)} = 0 ${load.kind === 'force' ? 'kN' : 'kN m'}</text></g>`;
+        return `<g ${tag}><circle cx="${p.x}" cy="${p.y}" r="16" class="node-hit"/><text x="${p.x + 8}" y="${load.kind === 'moment' ? (labelBelow ? p.y + 49 + 10 * coupleLane : p.y - 35 - 10 * coupleLane) : p.y - 15}" dy="${labelBelow ? coupleLane : -coupleLane}em" class="svg-label">${symbolLabel(caption(`${label} = 0 ${load.kind === 'force' ? 'kN' : 'kN m'}`))}</text></g>`;
     if (load.kind === 'force') {
         const magnitude = Math.hypot(load.fx, load.fy);
         const handle = selected?.type === 'load' && selected.id === load.id && isDrawingSandbox() ? pointHandle(load) : undefined;
-        return `<g ${tag}>${forceSymbol(p.x, p.y, load.fx, load.fy, color, `${label} = ${number(magnitude)} kN`, handle ? handle.reach-5 : 60, 5, handle?.outward)}</g>`;
+        return `<g ${tag}>${forceSymbol(p.x, p.y, load.fx, load.fy, color, caption(`${label} = ${number(magnitude)} kN`), (handle?.reach ?? pointReach(load)) - 5, 5, handle?.outward)}</g>`;
     }
     if (load.kind === 'moment') {
-        return `<g ${tag}>${momentSymbol(p.x, p.y, load.mz, color, `${label} = ${number(Math.abs(load.mz))} kN m`, 25 + 10 * coupleLane, coupleLane, labelBelow)}</g>`;
+        return `<g ${tag}>${momentSymbol(p.x, p.y, load.mz, color, caption(`${label} = ${number(Math.abs(load.mz))} kN m`), 25 + 10 * coupleLane, coupleLane, labelBelow)}</g>`;
     }
     const end = screen(position(model, load.member, load.end));
     const dx = end.x - p.x, dy = p.y - end.y;
     const length = Math.hypot(dx, dy);
     const axis = lineLoadAxis(load, dx / length, dy / length);
-    const max = Math.max(Math.abs(load.fy), Math.abs(load.qEnd), 1);
-    const tail = (point: {x:number; y:number}, intensity: number) =>
-        (point.x - axis.x * intensity / max * 53) + ' ' + (point.y + axis.y * intensity / max * 53);
-    const envelope = 'M ' + tail(p, load.fy) + ' L ' + tail(end, load.qEnd);
-    let result = `<g ${tag}><path class="hit" d="${envelope}"/>`;
-    const count = Math.max(3, Math.ceil(Math.hypot(end.x - p.x, end.y - p.y) / 27));
-    for (let i = 0; i <= count; i++) {
-        const t = i / count, q = load.fy + (load.qEnd - load.fy) * t;
-        result += drawArrow(p.x + (end.x - p.x) * t, p.y + (end.y - p.y) * t, axis.x * q / max * 53, -axis.y * q / max * 53, color);
+    function limit(point: { x: number; y: number }, intensity: number, station: number) {
+        // A point force at the same station can share this line of action.
+        // Leave its arrowhead distinct and close the distributed load with a rule.
+        const boundaryOnly = model.loads.some(other => {
+            if (other.kind !== 'force') return false;
+            const magnitude = Math.hypot(other.fx, other.fy);
+            if (!magnitude || Math.abs(other.fx * axis.y - other.fy * axis.x) > magnitude * 1e-8) return false;
+            const origin = screen(position(model, other.member, other.t));
+            return Math.hypot(origin.x - point.x, origin.y - point.y) < 1e-6;
+        });
+        // End each tip on the member edge or joint outline.
+        const member = model.members.find(item => item.id === load.member)!;
+        const jointId = station === 0 ? member.a : station === 1 ? member.b : undefined;
+        const joint = jointId && model.nodes.find(item => item.id === jointId);
+        const gap = joint ? (joint.joint === 'pinned' ? 6 : 3) : 2;
+        return { ...point, intensity, boundaryOnly, gap };
     }
+    const sheet = { width: canvasWidth, height: canvasHeight, pixelsPerUnit: svg.getScreenCTM()?.a || 1 };
+    const profile = envelopes.profiles.get(load.id)!;
+    const arrows = distributedLoad(limit(p, profile.fy, load.t), limit(end, profile.qEnd, load.end),
+        axis, 53, sheet, envelopes.maximum, profile.divider);
+    const loadShape = arrows || `<path class="hit" d="M ${p.x} ${p.y} L ${end.x} ${end.y}"/>`;
     const endpointLabel = (end: string) => `${label}${label.includes('_') ? ',' : '_'}${end}`;
     const sign = load.direction === undefined ? -1 : 1;
     const axisLabel = load.direction === undefined ? '↓ +' : load.direction === 'member-normal' ? '+local y' : number(load.direction) + '° global';
     const intensityLabel = load.qEnd === load.fy ? `${label} = ${number(sign * load.fy)}` : `${endpointLabel('a')} = ${number(sign * load.fy)} → ${endpointLabel('b')} = ${number(sign * load.qEnd)}`;
-    result += `<path d="${envelope}" stroke="${color}" fill="none"/><text class="svg-label" x="${(p.x + end.x) / 2}" y="${Math.min(p.y, end.y) - 67}" text-anchor="middle">${symbolLabel(intensityLabel)} kN/m (${axisLabel})</text></g>`;
-    return result;
+    const fraction = profile.divider ? .3 : profile.components.length > 1 ? .7 : .5;
+    const middle = { x: p.x + fraction * (end.x - p.x), y: p.y + fraction * (end.y - p.y) };
+    // Leave room for the peak response ordinate above or below a beam.
+    const clearance = layer !== 'none' && Math.abs(axis.y) > 0.9 ? 97 : 78;
+    const offset = -Math.sign(load.fy + load.qEnd || load.fy || 1) * clearance;
+    const x = compactLabels ? middle.x + axis.x * offset : middle.x;
+    const y = compactLabels ? middle.y - axis.y * offset + 5 : Math.min(p.y, end.y) - 67;
+    const text = compactLabels ? label : `${intensityLabel} kN/m (${axisLabel})`;
+    return `<g ${tag}>${loadShape}<text class="svg-label" x="${x}" y="${y}" text-anchor="middle">${symbolLabel(text)}</text></g>`;
 }
 function jointDrawing(node: Point) {
     const p = screen(node), connected = jointConnections(model, node);
@@ -553,19 +606,40 @@ function responsesVisible() {
 }
 function renderCanvas() {
     sizeDrawing();
+    const sandbox = isDrawingSandbox();
+    if (sandbox && autoFit && !drag && !rotation && !start) fit();
+    const fitControl = $('fit');
+    fitControl.textContent = sandbox ? 'Auto fit' : 'Fit';
+    fitControl.title = sandbox ? 'Keep the whole structure in view. Manual zoom or pan pauses automatic fitting.' : 'Fit drawing';
+    if (sandbox) fitControl.setAttribute('aria-pressed', String(autoFit));
+    else fitControl.removeAttribute('aria-pressed');
+    compactLabels = sandbox && compactDrawing(model);
+    svg.toggleAttribute('data-compact', compactLabels);
+    const showReactions = $<HTMLInputElement>('show-reactions').checked && responsesVisible();
     const diagramNote = $('frame-diagram-note');
     diagramNote.hidden = true;
     if (svg.nextElementSibling !== diagramNote) svg.after(diagramNote);
+    if (compactLabels) {
+        if (diagramNote.nextElementSibling !== drawingValues) diagramNote.after(drawingValues);
+        if (lastKey?.analysis !== analysis || lastKey.showReactions !== showReactions) {
+            drawingValues.innerHTML = drawingKey(model, showReactions ? analysis.reactions : []);
+            lastKey = { analysis, showReactions };
+        }
+        drawingValues.hidden = !drawingValues.childElementCount;
+    } else drawingValues.hidden = true;
     const signsExpanded = $('workspace-conventions').querySelector('details')?.open ?? false;
     $('workspace-conventions').innerHTML = workspaceConventions(model, currentMember);
     $('workspace-conventions').querySelector('details')!.open = signsExpanded;
     const grid = Math.max(0.05, Number($<HTMLInputElement>('grid-spacing').value) || 0.5);
-    const spacing = grid * view.scale;
+    // Thin the dots at small scales without changing the snap spacing.
+    const step = grid * view.scale;
+    const spacing = sandbox ? step * Math.max(1, Math.ceil(14 / step)) : step;
     const origin = screen({ x: 0, y: 0 });
     let drawing = `<defs><pattern id="grid" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" x="${origin.x % spacing}" y="${origin.y % spacing}"><circle cx="0" cy="0" r="1" fill="#dce5df"/></pattern></defs><rect width="${canvasWidth}" height="${canvasHeight}" fill="url(#grid)"/>`;
     const pinned = diagramPin.update(isDrawingSandbox(),model,analysis,layer,currentMember,sectionT,cutSide());
     const comparison = $('diagram-comparison');
-    if (!comparison.hidden && diagramNote.nextElementSibling !== comparison) diagramNote.after(comparison);
+    const aboveComparison = compactLabels ? drawingValues : diagramNote;
+    if (!comparison.hidden && aboveComparison.nextElementSibling !== comparison) aboveComparison.after(comparison);
     const plots = pinned ? [{solution:analysis, reference:false},{solution:pinned.analysis, reference:true}] :
         [{solution:analysis,reference:false}];
     const all = analysis.elements.flatMap(e => e.samples);
@@ -613,25 +687,32 @@ function renderCanvas() {
     }
     for (const support of model.supports)
         drawing += supportDrawing(support);
+    const envelopes = loadEnvelopes(model.loads);
     for (const load of model.loads) {
         if (selected?.type === 'load' && selected.id === load.id && document.body.classList.contains('drawing-workspace')) {
             const attachment = screen(position(model, load.member, load.t));
             drawing += `<circle class="attachment-ring" cx="${attachment.x}" cy="${attachment.y}" r="11" pointer-events="none"/>`;
         }
-        drawing += loadDrawing(load);
+        drawing += loadDrawing(load, envelopes);
+    }
+    if (sandbox && drawingLesson && drawingLesson.week === 4 && originalLessonDrawing) {
+        for (const station of workshopStations(originalLessonDrawing, model)) {
+            const p = screen(station);
+            drawing += `<g data-station="${station.name}" pointer-events="none"><circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${courseColors.member}"/><text x="${p.x}" y="${p.y + 27}" text-anchor="middle" class="node-label">${station.name}</text></g>`;
+        }
     }
     for (const node of model.nodes) drawing += jointDrawing(node);
-    if ($<HTMLInputElement>('show-reactions').checked && responsesVisible())
+    if (showReactions)
         for (const reaction of analysis.reactions) {
             const p = screen(reaction);
             const node = model.nodes.find(node => Math.hypot(node.x - reaction.x, node.y - reaction.y) < 1e-7);
             const label = node ? nodeLabels(model).get(node.id)! : `R${analysis.reactions.indexOf(reaction) + 1}`;
             if (Math.abs(reaction.fy) > 1e-7)
-                drawing += `<g pointer-events="none" class="${p.x > canvasWidth * .75 ? 'reaction-label-left' : ''}">${forceSymbol(p.x, p.y, 0, reaction.fy, courseColors.reaction, `${label}ᵧ = ${number(Math.abs(reaction.fy))} kN`, 42, 44)}</g>`;
+                drawing += `<g pointer-events="none" class="${p.x > canvasWidth * .75 ? 'reaction-label-left' : ''}">${forceSymbol(p.x, p.y, 0, reaction.fy, courseColors.reaction, compactLabels && node ? '' : `${label}ᵧ = ${number(Math.abs(reaction.fy))} kN`, 42, 44)}</g>`;
             if (Math.abs(reaction.fx) > 1e-7)
-                drawing += `<g pointer-events="none" data-horizontal-reaction>${forceSymbol(p.x, p.y, reaction.fx, 0, courseColors.reaction, `${label}ₓ = ${number(Math.abs(reaction.fx))} kN`, 42, 20)}</g>`;
+                drawing += `<g pointer-events="none" data-horizontal-reaction>${forceSymbol(p.x, p.y, reaction.fx, 0, courseColors.reaction, compactLabels && node ? '' : `${label}ₓ = ${number(Math.abs(reaction.fx))} kN`, 42, 20)}</g>`;
             if (Math.abs(reaction.mz) > 1e-7)
-                drawing += `<g pointer-events="none" data-moment-reaction>${momentSymbol(p.x, p.y, reaction.mz, courseColors.reaction, `M_${label} = ${number(Math.abs(reaction.mz))} kN m`, 37)}</g>`;
+                drawing += `<g pointer-events="none" data-moment-reaction>${momentSymbol(p.x, p.y, reaction.mz, courseColors.reaction, compactLabels && node ? '' : `M_${label} = ${number(Math.abs(reaction.mz))} kN m`, compactLabels ? 30 : 37)}</g>`;
         }
     if (analysis.mechanism)
         for (const motion of analysis.mechanism) {
@@ -642,10 +723,6 @@ function renderCanvas() {
         const a = position(model, currentMember, 0), b = position(model, currentMember, 1), p = screen(position(model, currentMember, sectionT));
         const length = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / length, ny = -(b.x - a.x) / length;
         drawing += `<path class="cut-marker" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" stroke="#bf7650" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#bf7650"/>`;
-    }
-    if (currentMember && analysis.status === 'stable' && document.body.classList.contains('drawing-workspace')) {
-        const p = screen(position(model, currentMember, sectionT));
-        drawing += '<text class="cut-face-label" x="' + p.x + '" y="' + (p.y + 58) + '" text-anchor="middle">Cut · ' + cutSide() + '</text>';
     }
     if (start && hover) {
         const a = screen(start), b = screen(hover);
@@ -660,7 +737,8 @@ function renderCanvas() {
     if (model.members.length && document.body.classList.contains('drawing-workspace')) {
         // The scale bar measures undeformed model length, independently of diagram magnification.
         const metres = 2 ** Math.floor(Math.log2(90 / view.scale));
-        const end = canvasWidth - 25, begin = end - metres * view.scale;
+        const end = svg.classList.contains('frame-drawing') ? (canvasWidth + metres * view.scale) / 2 : canvasWidth - 25;
+        const begin = end - metres * view.scale;
         drawing += `<g class="drawing-scale" aria-label="Drawing scale"><path d="M${begin} ${canvasHeight - 34}v6H${end}v-6"/><text x="${(begin + end) / 2}" y="${canvasHeight - 39}" text-anchor="middle">${number(metres)} m</text></g>`;
     }
     geometry.innerHTML = drawing;
@@ -683,7 +761,8 @@ function renderCanvas() {
                 </g>${rotation?.changed ? `<text class="rotate-angle svg-value" x="${textX}" y="${textY}" text-anchor="middle" pointer-events="none">${angle}°</text>` : ''}`);
         }
     }
-    fitCanvasAnnotations();
+    if (compactLabels) placeDrawingLabels(svg);
+    else fitCanvasAnnotations();
     for (const label of svg.querySelectorAll<SVGTextElement>('[data-point-force] text')) {
         const box = label.getBBox();
         const hit = document.createElementNS('http://www.w3.org/2000/svg','rect');
@@ -797,6 +876,13 @@ function removeSelected() {
 function sectionSample(): Sample | undefined {
     return sampleSection(analysis, currentMember, sectionT, cutSide(), model);
 }
+function renderFreeBody(sample: Sample | undefined) {
+    const panel = $('section-free-body');
+    panel.hidden = mode !== 'sandbox' || !sample;
+    $('section-free-body-content').innerHTML = !panel.hidden && sample
+        ? sectionFreeBody(model, analysis, currentMember, sectionT, cutSide(), sample, courseSolution?.retainedPortion())
+        : '';
+}
 function render(keepInspector = false, previewCut = false) {
     courseGuide?.update(model);
     const member = model.members.find(m => m.id === currentMember) ?? model.members[0];
@@ -821,10 +907,7 @@ function render(keepInspector = false, previewCut = false) {
     const section = renderResponses({ model, analysis, currentMember, sectionT, layer, cutSide: cutSide(),
         resultsVisible: responsesVisible() });
     drawingWorkspace.update(model, selected, section.sample, section.stationMath, section.face);
-    const fbd = $('section-free-body');
-    fbd.hidden = mode !== 'sandbox' || !section.sample;
-    $('section-free-body-content').innerHTML = !fbd.hidden && section.sample
-        ? sectionFreeBody(model, analysis, currentMember, sectionT, cutSide(), section.sample) : '';
+    renderFreeBody(section.sample);
     const checkedScope = document.getElementById('checked-section');
     if (checkedScope) checkedScope.innerHTML = member ? `${escape(memberLabel(model, member))} at ${section.stationMath.join(', ')} (just ${cutSide()})` : 'Choose a member.';
     controls.setHistory(history.length > 0, future.length > 0);
@@ -1035,6 +1118,7 @@ svg.addEventListener('pointermove', event => {
     const p = world(event);
     $('coordinates').textContent = `x = ${p.x.toFixed(2)} m, y = ${p.y.toFixed(2)} m`;
     if (drag?.kind === 'pan') {
+        if (isDrawingSandbox()) autoFit = false;
         const pixelScale = svg.getScreenCTM()!.a;
         view.cx = drag.cx - (event.clientX - drag.x) / (pixelScale * view.scale);
         view.cy = drag.cy + (event.clientY - drag.y) / (pixelScale * view.scale);
@@ -1104,7 +1188,19 @@ window.addEventListener('pointerup', endDrag, true);
 window.addEventListener('pointercancel', endDrag, true);
 window.addEventListener('blur', endDrag);
 svg.addEventListener('contextmenu', event => event.preventDefault());
-svg.addEventListener('wheel', event => { event.preventDefault(); view.scale = Math.max(10, Math.min(500, view.scale * Math.exp(-event.deltaY * 0.001))); renderCanvas(); }, { passive: false });
+function zoom(factor: number, anchor = { x: view.cx, y: view.cy }) {
+    if (drag || rotation) return;
+    if (isDrawingSandbox()) {
+        autoFit = false;
+        const fitScale = fitDrawing(model.nodes, canvasWidth, canvasHeight).scale;
+        view = zoomDrawing(view, factor, anchor, fitScale);
+    } else view.scale = Math.max(10, Math.min(500, view.scale * factor));
+    renderCanvas();
+}
+svg.addEventListener('wheel', event => {
+    event.preventDefault();
+    if (event.deltaY) zoom(Math.exp(-event.deltaY * 0.001), world(event));
+}, { passive: false });
 function setMode(next: string) {
     mode = ['sandbox', 'practice', 'insights'].includes(next) ? next : 'sandbox';
     location.hash = mode;
@@ -1113,7 +1209,7 @@ function setMode(next: string) {
     if (wasDrawing && !document.body.classList.contains('drawing-workspace')) arrangeWorkspace();
     controls.showMode(mode);
     sizeDrawing();
-    const sandboxTitle = portalExercise ? 'Portal frame exercise' : isPortalWorkspace ? 'Checked portal workspace' : 'Structural sandbox';
+    const sandboxTitle = portalExercise ? 'Portal frame exercise' : isPortalWorkspace ? 'Checked portal workspace' : activeExample?.title ?? 'Structural sandbox';
     $('page-title').textContent = mode === 'sandbox' ? sandboxTitle : mode === 'practice' ? 'Practice problems' : 'Review learning progress';
     $('page-description').innerHTML = mode === 'sandbox' && portalExercise ? `Draw the three-member portal, then predict every location where ${math('|M|')} is greatest on BC.` : mode === 'sandbox' ? 'Draw a structure or open a model to inspect its response.' : mode === 'practice' ? 'Build the model, submit a step, and examine the reasoning.' : 'Review submitted steps and the evidence behind recurring errors.';
     $('page-description').hidden = mode === 'sandbox' && !portalExercise;
@@ -1122,6 +1218,8 @@ function setMode(next: string) {
         if (sandboxMethods) courseGuide.form.hidden = mode !== 'sandbox';
     }
     exampleName.hidden = !sandboxMethods || !activeExample || mode !== 'sandbox';
+    const task = document.querySelector<HTMLElement>('.workspace-intro + .sandbox-course-task');
+    if (task) task.hidden = mode !== 'sandbox';
     solutionAction.hidden = !sandboxMethods || mode !== 'sandbox';
     if (courseMethodPanel) courseMethodPanel.hidden = mode !== 'sandbox';
     $('practice-panel').hidden = mode !== 'practice';
@@ -1137,9 +1235,13 @@ window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== mod
 $<HTMLSelectElement>('moment-side').onchange = () => { side = $<HTMLSelectElement>('moment-side').value === 'tension' ? 'tension' : 'compression'; renderCanvas(); };
 $<HTMLInputElement>('show-reactions').onchange = renderCanvas;
 $<HTMLInputElement>('grid-spacing').onchange = renderCanvas;
-$('zoom-in').onclick = () => { view.scale = Math.min(500, view.scale * 1.25); renderCanvas(); };
-$('zoom-out').onclick = () => { view.scale = Math.max(10, view.scale / 1.25); renderCanvas(); };
-$('fit').onclick = () => { fit(); renderCanvas(); };
+$('zoom-in').onclick = () => zoom(1.25);
+$('zoom-out').onclick = () => zoom(1 / 1.25);
+$('fit').onclick = () => {
+    if (isDrawingSandbox() && autoFit) autoFit = false;
+    else fit();
+    renderCanvas();
+};
 $('focus-workspace').onclick = () => {
     controls.setFocus($('focus-workspace').getAttribute('aria-pressed') !== 'true');
     renderCanvas();

@@ -81,6 +81,9 @@
     \filldraw[fill=white,cvmuted] ($(\p)+(-.13,.07)$) rectangle ($(\p)+(.13,.21)$);
     \filldraw[fill=white,cvmuted] (\p) circle (.15);
     \fill (\p) circle (.035);}
+  \SAPointLabel[above left=1.4mm]{A}{$A$}
+  \SAPointLabel[above right=1.4mm]{B}{$B$}
+  \SAPointLabel[below=2mm]{C}{$C$}
   \draw[cvthin] (3.88,3.18)--(2.4,3.48) node[left,cvlabel] {Ridge purlin};
   \draw[cvthin] (7.94,-.12)--(7.5,-.88) node[left,cvlabel] {Connection};
   \draw[cvarrow] (4,4.45)--(4,3.43) node[midway,right,cvlabel] {$12\,\mathrm{kN}$};
@@ -395,5 +398,17 @@
   \point{D}{5}{3}\point{E}{7}{0}
   \bars{A/B,B/C,C/A,B/D,C/D,C/E,D/E}
   \joints{A,B,C,D,E}\labels{A/below,B/above,C/below,D/above,E/below}
+\end{trussview}
+% view: panel-d-down
+\begin{trussview}
+  \jointbody{D}{above left}
+  \barforce{270}{below}{F_{DA}}\barforce{0}{right}{F_{DC}}
+  \draw[cvarrow] (0,1.45)--(0,.1) node[pos=0,right,cvlabel] {$4\,\mathrm{kN}$};
+\end{trussview}
+% view: chord-d-up
+\begin{trussview}
+  \jointbody{D}{below left}
+  \barforce{180}{left}{F_{AD}}\barforce{0}{right}{F_{DB}}\barforce{90}{above}{F_{DC}}
+  \draw[cvarrow] (0,-1.45)--(0,-.1) node[pos=0,right,cvlabel] {$3\,\mathrm{kN}$};
 \end{trussview}
 \end{document}

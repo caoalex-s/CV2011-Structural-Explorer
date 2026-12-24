@@ -1,0 +1,20 @@
+---
+import Math from './Math.astro';
+import StudyChoice from './StudyChoice.astro';
+import TrussView from './TrussView.astro';
+---
+<p>Roof sheeting rests on beams called purlins. Each purlin spans between adjacent trusses. Follow the purlin along the ridge to the front truss.</p>
+<StudyChoice name="roof-path" label="View" options={['Roof','Framing','End view']}>
+  <div data-view>
+    <TrussView name="roof-3d" caption="Roof with part of the sheeting removed" alt="The sheeting covers the rear part of a pitched roof. A ridge purlin runs from the rear truss to the apex C of the front truss." />
+    <p>Which joint supports the ridge purlin? Remove the remaining sheeting by selecting <strong>Framing</strong>.</p>
+  </div>
+  <div data-view hidden>
+    <TrussView name="roof-frame" caption="Load on the ridge purlin" alt="Two triangular trusses support purlins at the ridge and eaves. Downward arrows show the load along the ridge purlin between the two apexes." />
+    <p>The sheeting loads the ridge purlin along its length. The two trusses push upwards on the ends of the purlin. Which way does the purlin push on joint <Math tex="C" />?</p>
+  </div>
+  <div data-view hidden>
+    <TrussView name="roof" caption="Front truss in elevation" alt="The ridge purlin applies 12 kN downwards at C. A pin at A and a roller at B support the truss." />
+    <p>The front truss pushes up on the purlin with a force of <Math tex={String.raw`12\,\mathrm{kN}`} />. The purlin pushes down on <Math tex="C" /> with the same force.</p>
+  </div>
+</StudyChoice>

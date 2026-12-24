@@ -1,3 +1,5 @@
+import { practiceTruss } from './truss-practice.js';
+import { slabCase } from './slab-load.js';
 import { readPlace, readingPath } from './reading-place.js';
 import { balanceParts } from './beam-equilibrium.js';
 /** Course navigation and the reference derivation shared by all sandbox editors. */
@@ -37,6 +39,25 @@ export function referenceSolution(example: WorkedExample): string {
     ).join('');
 }
 
+// Match the question to the selected lesson view. The reference below
+// still uses the textbook loading, even after a student edits the drawing.
+function exampleTask(example: WorkedExample, query: URLSearchParams) {
+    const { id, task } = example.sandbox;
+    if (id === 'tributary-load') {
+        const slab = slabCase(query.toString());
+        return String.raw`At $${slab.spacing}\,\mathrm m$ centres the initial beam load is $w=4(${slab.spacing})+1=${slab.line}\,\mathrm{kN/m}$. What is the reaction at each support?`;
+    }
+    if (id === 'k-truss' && query.get('keep') === 'ABLM')
+        return 'Keep $A,B,L,M$. Take moments about $L$. Which unknowns remain? Remove $M$ from the retained joints and try again.';
+    if (id === 'zero-force-truss' && query.has('lower'))
+        return 'Resolve vertically at $D$. What happens to $F_{DC}$ if you reverse the load at $D$?';
+    if (id === 'braced-truss' && query.has('panel'))
+        return 'Count the unknowns and equations. Which movement, if any, can occur without stretching the bars?';
+    if (id === 'week02-cantilever' && query.get('method') === 'sections')
+        return 'Cut $BC$, $GC$ and $GF$. Take moments about $C$ to find $F_{GF}$. Check your result using the other side.';
+    return task;
+}
+
 /** Keep the reference problem available while reporting when the drawing has changed. */
 export function mountSandboxCourse(original?: object, placement?: { picker: HTMLElement; before: HTMLElement }) {
     const active = sandboxExample(location.search);
@@ -66,29 +87,39 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         (workspace.querySelector('.workspace-intro') ?? workspace.firstElementChild)?.after(host);
     }
     let state: HTMLElement | null = null;
+    let changedMessage = 'The current drawing differs from the original example below.';
     const place = active && new URLSearchParams(location.search).has('fromCourse')
         ? readPlace(active.example.sandbox.id) : undefined;
     if (active) {
-        const anchor = active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
-        const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + active.week + '/#' + anchor;
+        const query = new URLSearchParams(location.search);
+        const practice = practiceTruss(active.example.sandbox.id, query);
+        if (practice) changedMessage = 'The drawing has changed. Restart the lesson example to restore the independent problem.';
+        const anchor = practice?.id ?? active.example.sandbox.anchor ?? 'example-' + (active.index + 1);
+        const week = practice?.week ?? active.week;
+        const lessonPath = place ? readingPath(place, active.example.sandbox.id) : 'learn/week-' + week + '/#' + anchor;
         if (active.week <= 4 || place?.week === 1) {
             const back = document.createElement('a');
             back.href = lessonPath;
             back.className = 'lesson-return';
-            back.textContent = '← Return to ' + (place?.section ?? 'Week ' + String(active.week).padStart(2, '0'));
+            back.textContent = '← Return to ' + (place?.section ?? 'Week ' + String(week).padStart(2, '0'));
             host.append(back);
         }
-        const reference = '<p class="sandbox-course-task">' + courseProse(active.example.sandbox.task) +
+        const slab = active.example.sandbox.id === 'tributary-load';
+        const task = practice?.task ?? exampleTask(active.example, query);
+        const reference = '<p class="sandbox-course-task">' + courseProse(task) +
             '</p><p class="sandbox-course-state small" role="status" hidden></p>' +
-            '<details class="sandbox-course-reference"><summary>' +
-            (placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
+            // The original example may have different loads. Use the generated
+            // solution for the drawing, and the return link for the written steps.
+            (practice ? '' : '<details class="sandbox-course-reference"><summary>' +
+            (slab ? 'Reference solution at 2 m spacing' : placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
             courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol>' +
             '<a href="' + escapeHtml(lessonPath) + '">Open the Week ' +
-            (place?.week ?? active.week) + ' lesson</a></details>';
+            (place?.week ?? active.week) + ' lesson</a></details>');
         host.insertAdjacentHTML('beforeend', placement
             ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);
         state = host.querySelector('.sandbox-course-state');
     }
+    const task = placement && host.querySelector('.sandbox-course-task');
     const snapshot = original && JSON.stringify(original);
     return {
         host,
@@ -96,10 +127,11 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         place,
         update(drawing: object) {
             if (!state || !snapshot) return;
-            const message = JSON.stringify(drawing) === snapshot ? '' :
-                'Drawing edited. The worked solution below uses the original example values.';
+            const message = JSON.stringify(drawing) === snapshot ? '' : changedMessage;
             if (state.textContent !== message) state.textContent = message;
             state.hidden = !message;
+            // Keep the question in place during drags and identify its scope.
+            task?.classList.toggle('original-task', !!message);
         },
     };
 }

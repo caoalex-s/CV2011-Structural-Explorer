@@ -86,7 +86,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     const overviewNote = document.createElement('p');
     overviewNote.id = 'frame-overview-convention';
     overviewNote.className = 'small frame-overview-note';
-    overviewNote.textContent = 'Numerical section values are interpolated between diagram samples. Show the worked solution to check this member, station and cut face.';
+    overviewNote.textContent = 'The numerical analysis evaluates the selected cut directly. Show the worked solution to check this member, station and cut face.';
     document.getElementById('section-results')!.before(overviewNote);
     const sectionControls = document.createElement('div');
     sectionControls.className = 'cut-controls';

@@ -1,0 +1,34 @@
+---
+import StudyChoice from './StudyChoice.astro';
+import Math from './Math.astro';
+import { openJoint, supportSymbol, forceSymbol, courseColors } from '../../web/symbols';
+import { tension, compression } from '../../web/truss-notation';
+const base = import.meta.env.BASE_URL;
+const raw = String.raw;
+---
+<StudyChoice name="joint-load" label="Load at the lower joint" options={['Unloaded',raw`$2\,\mathrm{kN}$ down`,raw`$2\,\mathrm{kN}$ up`]}>
+  {[0,-2,2].map((load,index) => <div data-view hidden={index !== 0}>
+    <figure class="cut-figure">
+      <svg viewBox="0 0 324 234" role="img" aria-label={'Truss with 8 kN down at C. Vertical load at D in kN, positive upwards, '+load}>
+        <path d="M54 180H270L162 36Z M162 36V180" fill="none" stroke={courseColors.member} stroke-width="3"/>
+        <g set:html={supportSymbol('pin',54,180)+supportSymbol('roller',270,180)+
+          forceSymbol(162,36,0,-1,courseColors.force,'',27,6)+
+          forceSymbol(162,180,0,load,courseColors.force,'',36,6,load < 0)+
+          openJoint(54,180)+openJoint(270,180)+openJoint(162,180)+openJoint(162,36)} />
+        <g font-size="15" font-style="italic">
+          <text x="34" y="176">A</text><text x="282" y="176">B</text>
+          <text x="142" y="36">C</text><text x="142" y="199">D</text>
+        </g>
+        <g font-size="14" fill={courseColors.force}>
+          <text x="171" y="22">8 kN</text>{load !== 0 && <text x="172" y="209">2 kN</text>}
+        </g>
+      </svg>
+      <figcaption>Load on joint <Math tex="D" /></figcaption>
+    </figure>
+    <p>Take upwards as positive. Draw the force in <Math tex="DC" /> towards <Math tex="C" /> for assumed tension.</p>
+    <Math display tex={raw`\sum F_y=0\colon\quad F_{DC}${load === 0 ? '' : load > 0 ? '+2' : '-2'}=0`}/>
+    <Math display tex={load === 0 ? 'F_{DC}=0' : load < 0 ? tension('F_{DC}=2') : compression('F_{DC}=-2')} />
+    <a class="text-link" href={base+`?lesson=zero-force-truss&exercise=ideal-planar-truss&joint=D&lower=${load}#sandbox`}>Check the other members in Sandbox →</a>
+  </div>)}
+</StudyChoice>
+<style>svg { display:block; width:100%; max-width:22rem; margin:auto; }</style>

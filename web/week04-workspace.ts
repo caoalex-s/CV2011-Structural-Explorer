@@ -1,4 +1,4 @@
-import { showTrussNavigation } from './truss-navigation.js';
+import { showTrussNavigation, arrangeTrussWorkspace } from './truss-navigation.js';
 import type { Drawing } from './ideal-truss.js';
 import { createLearningSession } from './learning-session.js';
 import { isolateForCheck } from './truss-check.js';
@@ -12,7 +12,7 @@ import { mountSandboxCourse, referenceSolution, sandboxExample } from './sandbox
 showTrussNavigation('week04-truss-sections');
 document.body.classList.add('truss-workspace', 'section-workspace');
 const fixture: Drawing = await (await fetch('./week04-section-truss.json')).json();
-el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 03 · Method of sections</p><h1>Truss forces by the method of sections</h1></header>
+el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 03 · Method of sections</p><h1>Method of sections</h1></header>
 <p class="exercise-intro"></p>
 <div class="section-task"><section class="section-model"><div id="section-figure"></div><div class="section-controls">
 <label>Vertical cut at x (m) <select id="section-cut"><option>1</option><option selected>3</option><option>5</option></select></label>
@@ -43,6 +43,7 @@ function updateReference(centre: string) {
 const prediction = () => Object.fromEntries(members.map(m => [m, field('predict-' + m).value]));
 const query = (): Query => ({ cut: Number(field('section-cut').value), side: field('section-side').value as Query['side'], centre: field('section-centre').value });
 const clock = () => performance.timeOrigin + performance.now();
+arrangeTrussWorkspace(courseGuide);
 const session = createLearningSession({ exercise: 'week04_sections', notify: msg => { el('section-check').textContent = msg; }, onConnectionChange: () => session.updateStatus() });
 session.updateStatus();
 let drawing = structuredClone(fixture), revision = 0, started = clock(), pending: Promise<unknown> = Promise.resolve();

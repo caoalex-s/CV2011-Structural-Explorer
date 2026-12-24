@@ -14,9 +14,14 @@ export function formatNumber(value: number, digits = 3): string {
     return Math.abs(value) < 1e-8 ? '0' : Number(value.toPrecision(digits)).toString();
 }
 
-/** Use the same four significant figures wherever the canvas reports a section value. */
+/** Suppress round-off only when presenting signed forces and moments. */
+export function sectionValue(value: number): number {
+    return Math.abs(value) < 1e-8 ? 0 : value;
+}
+
+/** Match the six significant figures in the worked section equations. */
 export function formatSectionResult(value: number): string {
-    return formatNumber(value, 4);
+    return Number(sectionValue(value).toPrecision(6)).toString();
 }
 
 export function downloadJson(name: string, data: unknown): void {

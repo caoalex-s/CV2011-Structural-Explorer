@@ -1,0 +1,68 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[handout]{cv2011figures}
+\providecommand{\spacingValue}{2}
+\providecommand{\liftValue}{0}
+\begin{document}
+% x runs along AB, y across the bays. Only the slab changes elevation.
+\begin{tikzpicture}[x={(.90cm,.33cm)},y={(.66cm,-.45cm)},z={(0cm,.966cm)},
+  edge/.style={draw=cvnavy,line width=.58pt,line join=round},
+  guide/.style={draw=cvmuted,thin,densely dashed},
+  leader/.style={draw=cvmuted,line width=.48pt}]
+  \pgfmathsetmacro{\bay}{\spacingValue}
+  \pgfmathsetmacro{\halfBay}{.5*\bay}
+  \pgfmathsetmacro{\rim}{\bay+.17}
+  \pgfmathsetmacro{\topZ}{\liftValue+.20}
+  \coordinate (A) at (0,0,-.25);
+  \coordinate (B) at (6,0,0);
+  % The three beam ends lie in the same transverse plane.
+  \foreach \station in {-\bay,0,\bay}{
+    \pgfmathsetmacro{\nearFace}{\station+.17}
+    \pgfmathsetmacro{\farFace}{\station-.17}
+    \ifdim\station pt=0pt
+      \colorlet{beamSide}{cvnavy!73}
+      \colorlet{beamEnd}{cvnavy}
+      \colorlet{beamTop}{cvnavy!35}
+    \else
+      \colorlet{beamSide}{cvnavy!21}
+      \colorlet{beamEnd}{cvnavy!38}
+      \colorlet{beamTop}{cvnavy!9}
+    \fi
+    \filldraw[edge,fill=beamSide] (0,\nearFace,0)--(6,\nearFace,0)
+      --(6,\nearFace,-.56)--(0,\nearFace,-.56)--cycle;
+    \filldraw[edge,fill=beamEnd] (0,\farFace,0)--(0,\nearFace,0)
+      --(0,\nearFace,-.56)--(0,\farFace,-.56)--cycle;
+    \filldraw[edge,fill=beamTop] (0,\farFace,0)--(6,\farFace,0)
+      --(6,\nearFace,0)--(0,\nearFace,0)--cycle;
+  }
+  \ifdim\liftValue pt>0pt
+    \foreach \station in {-\bay,0,\bay}{
+      \draw[guide] (0,\station,0)--(0,\station,\liftValue);
+      \draw[guide] (6,\station,0)--(6,\station,\liftValue);
+    }
+  \fi
+  % The dashed boundaries on the upper surface bisect the two bays.
+  \filldraw[edge,fill=cvnavy!12] (0,-\rim,\liftValue)--(0,\rim,\liftValue)
+    --(0,\rim,\topZ)--(0,-\rim,\topZ)--cycle;
+  \filldraw[edge,fill=cvnavy!20] (0,\rim,\liftValue)--(6,\rim,\liftValue)
+    --(6,\rim,\topZ)--(0,\rim,\topZ)--cycle;
+  \filldraw[edge,fill=cvnavy!4] (0,-\rim,\topZ)--(6,-\rim,\topZ)
+    --(6,\rim,\topZ)--(0,\rim,\topZ)--cycle;
+  \fill[cvsand!85] (0,-\halfBay,\topZ)--(6,-\halfBay,\topZ)
+    --(6,\halfBay,\topZ)--(0,\halfBay,\topZ)--cycle;
+  \fill[cvsand!72!cvnavy] (0,-\halfBay,\topZ)--(0,\halfBay,\topZ)
+    --(0,\halfBay,\liftValue)--(0,-\halfBay,\liftValue)--cycle;
+  \foreach \station in {-\halfBay,\halfBay}
+    \draw[guide] (0,\station,\topZ)--(6,\station,\topZ);
+  \draw[edge] (0,-\rim,\topZ)--(0,\rim,\topZ)
+    (6,-\rim,\topZ)--(6,\rim,\topZ);
+  \draw[leader] (2,-.82*\bay,\topZ) -- ++(0,0,1.05)
+    -- ++(-.42cm,0cm) node[left,cvlabel] {Slab};
+  \node[cvlabel,rotate=20.14] at (3,0,\topZ) {Tributary area};
+  \draw[leader] (0,0,-.55) -- ++(0,0,-.62)
+    -- ++(-.32cm,0cm) node[left,cvlabel] {Beam $AB$};
+  \ifdim\liftValue pt>0pt
+    \node[cvlabel,left,inner sep=7pt] at (A) {$A$};
+    \node[cvlabel,right,inner sep=4pt] at (B) {$B$};
+  \fi
+\end{tikzpicture}
+\end{document}

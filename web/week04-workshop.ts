@@ -4,7 +4,7 @@ import {
     mixedReactions, mixedFirstCut, mixedSecondCut, combinedTipCut,
 } from './beam-equilibrium.js';
 import type { WorkedExample } from './curriculum.js';
-import { example, type Load, type Model } from './engine.js';
+import { example, nodeLabels, position, type Load, type Model } from './engine.js';
 import { lessonBeam } from './lesson-beam.js';
 
 function point(load: number, station: number): Load {
@@ -39,6 +39,27 @@ export function beamStations(model: Model) {
         return [{ name: 'C', t: c }, { name: 'B', t: roller.t }];
     }
     return interior.sort((a, b) => a.t - b.t).map((point, i) => ({ name: i === 0 ? 'C' : 'D', t: point.t }));
+}
+
+// Station letters belong to the original actions, even after dragging them.
+// They are annotations only. Splitting the member would change the cut and
+// member coordinates used in the worked solution.
+export function workshopStations(original: Model, model: Model) {
+    if (original.members.length !== 1 || model.members.length !== 1) return [];
+    const member = original.members[0];
+    const current = model.members[0];
+    if (member.id !== current.id || member.a !== current.a || member.b !== current.b) return [];
+    const used = new Set(nodeLabels(model).values());
+    const stations: { name: string; t: number; x: number; y: number }[] = [];
+    for (const { name, t } of beamStations(original)) {
+        const source = original.loads.find(load => load.kind !== 'distributed' && load.t === t);
+        if (!source || used.has(name)) continue;
+        const load = model.loads.find(item => item.id === source.id && item.kind === source.kind && item.member === member.id);
+        if (!load || load.t <= 0 || load.t >= 1 || stations.some(item => item.t === load.t)) continue;
+        stations.push({ name, t: load.t, ...position(model, member.id, load.t) });
+        used.add(name);
+    }
+    return stations;
 }
 
 export const week04Workshop = {
@@ -274,7 +295,7 @@ export const superpositionPractice: WorkshopCase[] = [
     {
         title: 'Unequal loads',
         problem: String.raw`A $6\,\mathrm{m}$ simply supported beam carries $12\,\mathrm{kN}$ downwards at $C$, $2\,\mathrm{m}$ from $A$, and $6\,\mathrm{kN}$ downwards at $D$, $4\,\mathrm{m}$ from $A$. Does the bending moment $M$ increase or decrease from $C$ to $D$?`,
-        sandbox: { id: 'week04-unequal', anchor: 'practice-f', task: String.raw`On $CD$, only the second contribution to the shear force $V$ halves. What is the sign of the slope of the bending moment diagram?` },
+        sandbox: { id: 'week04-unequal', anchor: 'practice-f', task: String.raw`What is the sign of the shear force $V$ on $CD$? Does the bending moment increase or decrease from $C$ to $D$?` },
         create: () => pairedLoads(6), station: 0.5,
         steps: [
             { title: 'Reactions', text: String.raw`The force at $C$ contributes $8$ and $4\,\mathrm{kN}$ to the reactions at $A$ and $B$. Halving the force at $D$ halves its contributions to $2$ and $4\,\mathrm{kN}$. The upward reactions are therefore $10$ and $8\,\mathrm{kN}$. Crossing each load reduces the shear force by its magnitude, giving $+10$, $-2$, and $-8\,\mathrm{kN}$ on the three intervals.`,
@@ -287,7 +308,7 @@ export const superpositionPractice: WorkshopCase[] = [
     {
         title: 'Interchanged point loads',
         problem: String.raw`A $6\,\mathrm{m}$ simply supported beam carries $6\,\mathrm{kN}$ at $C$ and $12\,\mathrm{kN}$ at $D$. Both forces act downwards at $2\,\mathrm{m}$ and $4\,\mathrm{m}$ from $A$, respectively. Which way does the moment diagram slope between the loads?`,
-        sandbox: { id: 'week04-interchanged', anchor: 'interchanged', task: String.raw`Reflect the beam carrying the larger force at $C$ about midspan. Which reaction now acts at $A$?` },
+        sandbox: { id: 'week04-interchanged', anchor: 'interchanged', task: String.raw`The larger force acts at $D$. What is the vertical reaction at $A$? How would it change if the forces at $C$ and $D$ were interchanged?` },
         create: () => pairedLoads(12, 6), station: 0.5,
         steps: [
             { title: 'Reflection', text: String.raw`The upward reactions at $A$ and $B$ are $8$ and $10\,\mathrm{kN}$, respectively. From left to right the shear force $V$ takes the values $+8$, $+2$, and $-10\,\mathrm{kN}$. The moment diagram now rises from $C$ to $D$.`,

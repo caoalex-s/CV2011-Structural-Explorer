@@ -1,0 +1,54 @@
+---
+import { courseColors, openJoint, supportSymbol } from '../../web/symbols';
+interface Props { wall: boolean }
+const {wall} = Astro.props;
+---
+<figure class="motion" data-mechanism={wall ? 'wall' : 'open'}>
+  <svg viewBox="0 0 330 237" role="img" aria-label={wall ? 'First-order displacement of a braced panel about the left pin.' : 'Sway of an unbraced panel. The top joints move together.'}>
+    <path d={'M60 188H260V38H60Z'+(wall?' M60 188L260 38':'')} stroke={courseColors.member} stroke-width="2.5" fill="none"/>
+    <g set:html={supportSymbol('pin',60,188)} />
+    <g data-roller set:html={supportSymbol('roller',260,188,wall?-90:0)}/>
+    <g data-displacement transform="translate(60 188) scale(1 -1)">
+      <path fill="none" stroke={courseColors.force} stroke-dasharray="6 4" stroke-width="2.5"/>
+      <g set:html={openJoint(0,0)+openJoint(200,0)+openJoint(200,150)+openJoint(0,150)}/>
+    </g>
+    <g font-style="italic" font-size="15">
+      <text x="37" y="186">A</text><text x="246" y="211">B</text>
+      <text x="270" y="43">C</text><text x="55" y="27">D</text>
+    </g>
+  </svg>
+  <figcaption>{wall ? 'Initial rotation about the pin' : 'Sway of the panel'}</figcaption>
+  <label>{wall ? 'Exaggerate the initial motion' : 'Move the top chord'}
+    <input type="range" min="0" max="100" value="65" />
+  </label>
+</figure>
+<style>
+  .motion { max-width:22rem; margin:1rem auto; text-align:center; }
+  .motion svg, .motion input { width:100%; accent-color:#2f6f73; }
+  .motion label { font:.93rem var(--font-ui); }
+</style>
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-mechanism]')) {
+    const slider = figure.querySelector('input')!;
+    const roller = figure.querySelector('[data-roller]')!;
+    const outline = figure.querySelector('path[stroke-dasharray]')!;
+    const joints = figure.querySelectorAll('circle');
+    const wall = figure.dataset.mechanism === 'wall';
+    function move() {
+      const fraction = slider.valueAsNumber / 100;
+      // At the wall B has zero horizontal velocity. Show only the tangent
+      // motion there. In sway the two sides trace exact circular arcs.
+      const angle = fraction * (wall ? 0.12 : 0.36);
+      const points = [[0,0],[200,0],[200,150],[0,150]].map(([x,y]) => wall
+        ? [x-angle*y, y+angle*x] : [x+y*Math.sin(angle), y*Math.cos(angle)]);
+      roller.setAttribute('transform', 'translate(0 '+(-points[1][1])+')');
+      outline.setAttribute('d','M'+points.join(' L')+'Z'+(wall ? ' M0 0L'+points[2] : ''));
+      joints.forEach((joint,i) => {
+        joint.setAttribute('cx',String(points[i][0]));
+        joint.setAttribute('cy',String(points[i][1]));
+      });
+    }
+    slider.addEventListener('input',move);
+    move();
+  }
+</script>

@@ -43,7 +43,7 @@ for (const route of routes) {
         assert.ok(content.includes('class="figure-viewer"') && content.includes('id="transfer"'));
         for (const [, task] of content.matchAll(/<article data-transfer([\s\S]*?)<\/article>/g)) {
             assert.match(task, /<img[^>]+>[\s\S]*?Hint<\/summary>[\s\S]*?(?:Free bod(?:y|ies)|Member arrangement)<\/summary>[\s\S]*?Cross-check<\/summary>[\s\S]*?data-solution/);
-            assert.match(task, /data-calculation="[^"]+"[\s\S]*?Check value[\s\S]*?data-solution/);
+            assert.match(task, /Cross-check<\/summary>[\s\S]*?data-calculation="[^"]+"[\s\S]*?Check value[\s\S]*?data-solution/);
             assert.equal((task.match(/role="radiogroup"/g) ?? []).length, 2);
             assert.ok(task.includes('data-clear') && task.includes('class="case-pager"'));
         }
@@ -71,7 +71,9 @@ for (const route of routes) {
         const views = [...html.matchAll(/<img\b[^>]*\/week01\/([^"]+)\.svg"[^>]*>/g)];
         const freeBodies = [['1'], ['2'], ['3-global','3'], ['4-ac','4-cb'], ['5'], ['6-ab','6-bc'], ['7-cd','7-bc','7-ab'], ['8']];
         assert.deepEqual(views.map(match => match[1]), [
-            'bearing-pin', 'reaction-pin', 'bearing-roller', 'reaction-roller', 'bearing-fixed', 'reaction-fixed', 'girder', 'girder-model', 'girder-forces', 'elbow-rigid', 'elbow-hinged',
+            'bearing-pin', 'reaction-pin', 'bearing-roller', 'reaction-roller', 'bearing-fixed', 'reaction-fixed', 'girder', 'girder-model', 'girder-forces',
+            ...[20,25,30].flatMap(s => ['3d','lifted','section','plan','beam'].map(view => 'floor-' + view + '-' + s)),
+            'elbow-rigid', 'elbow-hinged',
             'bracket', 'elbow-parts', 'rigid', 'hinge', 'motion-x', 'motion-y', 'motion-turn',
             'two-rollers', 'pin-roller', 'propped', 'three-rollers', 'portal-left', 'portal-right',
             'normal-reaction', 'force-moments', 'couple', 'resultant', 'six-metre', 'overhang', 'eight-metre',
@@ -120,13 +122,16 @@ for (const route of routes) {
     if (route === 'learn/week-2/') {
         assert.ok(html.includes('lesson=week02-triangle'));
         assert.ok(html.includes('/week01/joint.svg'));
+        for (const view of ['roof-3d','roof-frame','roof'])
+            assert.ok(html.includes('/week02/' + view + '.svg'), 'Missing roof view ' + view);
         assert.ok(html.includes('Check the new count'));
         for (const id of ['axial-forces','classification','determinacy','zero-force','panel-wall','panel-cross']) {
             assert.ok(html.includes('id="' + id + '"'), 'Missing truss section ' + id);
         }
-        assert.ok(html.includes('lesson=zero-force-truss') && !html.includes('lesson=week02-cantilever'));
+        assert.ok(html.includes('lesson=zero-force-truss') && html.includes('lesson=week02-cantilever'));
         assert.equal((content.match(/class="book-reading"/g) ?? []).length, 8);
-        assert.equal((content.match(/data-prediction="week02-/g) ?? []).length, 7);
+        assert.equal((content.match(/data-prediction="week02-/g) ?? []).length, 8);
+        for (const joint of 'abgcfed') assert.ok(html.includes('id="joint-' + joint + '"'));
     }
     if (route === 'learn/week-3/') {
         for (const topic of ['internal', 'body', 'centre', 'curved', 'load', 'roof', 'end']) {
@@ -136,7 +141,7 @@ for (const route of routes) {
         assert.ok(content.includes('method=sections#sandbox'));
         const practice = html.split('id="section-practice"')[1].split('<details')[0];
         assert.ok(practice.includes('week02/cantilever.svg') && !practice.includes('section-truss.svg'));
-        assert.ok(html.includes('href="#joint-g"'));
+        assert.ok(html.includes('week-2/#joint-g'));
         assert.ok(html.includes('lesson=week02-cantilever') && html.includes('lesson=truss-section'));
         assert.equal((content.match(/class="book-reading"/g) ?? []).length, 8);
         for (const id of ['joint-sequence','moment-centres','inclined-members','joint-and-section','compound-trusses','applications']) {

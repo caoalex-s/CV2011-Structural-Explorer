@@ -1,8 +1,9 @@
 import { PortalRuntime } from './portal-runtime.js';
 import { integer, fraction, mul, equal, neg } from './frame-rational.js';
-import { solve } from './ideal-truss.js';
+import { solve, hasHalfUnits } from './ideal-truss.js';
 import type { Drawing } from './ideal-truss.js';
 export function packet(drawing: Drawing) {
+    if (hasHalfUnits(drawing)) throw Error('The Lean checker accepts whole coordinates and loads only.');
     const lines = ['TRUSS1', String(drawing.joints.length)];
     for (const j of drawing.joints)
         lines.push([j.id, j.x, j.y, j.support, j.rx, j.ry, j.fx, j.fy].join(','));

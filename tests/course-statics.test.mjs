@@ -11,6 +11,10 @@ registerHooks({ resolve(specifier, context, next) {
 
 const { courseStatics, renderCourseStatics, renderForceSuperposition } = await import('../web/course-statics.ts');
 const { rigidParts, renderStability, freeMotion } = await import('../web/week01-stability.ts');
+const { workshopStations } = await import('../web/week04-workshop.ts');
+const { distributedLoad, loadEnvelopes } = await import('../web/distributed-load.ts');
+const { fitDrawing, zoomDrawing, drawingKey, compactDrawing } = await import('../web/drawing-view.ts');
+const { rigidEquilibrium } = await import('../web/rigid-equilibrium.ts');
 const { weekOneModels } = await import('../web/week01-models.ts');
 const { analyse, example } = await import('../web/engine.ts');
 const { sampleSection } = await import('../web/responses.ts');
@@ -149,7 +153,7 @@ test('each weekly example opens in the sandbox with its own reference work and m
         }
     }
     const { week04WorkshopCases } = await import('../web/week04-workshop.ts');
-    assert.equal(ids.size, 23 + week04WorkshopCases.length + Object.keys(weekOneModels).length + 1);
+    assert.equal(ids.size, 24 + week04WorkshopCases.length + Object.keys(weekOneModels).length + 1);
     assert.equal(sandboxExample('?lesson=truss-virtual-work'), undefined);
 });
 
@@ -315,12 +319,67 @@ test('the Week 4 worksheet opens the stated beam, cut, and plotting convention',
         assert.ok(Math.abs(result.M - moment) < 1e-9, name + ' moment');
         const numerical = sampleSection(analyse(model), member, station, side, model);
         assert.ok(Math.abs(numerical.V - shear) < 1e-7, name + ' numerical shear');
-        // The drawing interpolates the quadratic moment between its sampled stations.
-        assert.ok(Math.abs(numerical.M - moment) < 0.005, name + ' numerical moment to two decimal places');
+        assert.ok(Math.abs(numerical.M - moment) < 1e-9, name + ' moment at the actual cut');
     }
     assert.equal(courseDrawingContext('?lesson=beam-internal-forces').momentSide, 'compression');
 });
 
+
+test('Week 04 cuts agree with either retained segment between plotting stations and at jumps', () => {
+    for (const lesson of curriculum.find(unit => unit.week === 4).examples) {
+        const { model, member, station } = courseDrawingContext(sandboxExamplePath(lesson).split('#')[0]);
+        const actions = [...model.loads, ...model.supports].filter(action => action.member === member);
+        const cuts = new Set([0, 0.137, station, 0.713, 1, ...actions.map(a => a.t)]);
+        const analysis = analyse(model);
+        for (const t of cuts) {
+            const limits = t === 0 ? ['right'] : t === 1 ? ['left'] : ['left', 'right'];
+            for (const side of limits) {
+                const sample = sampleSection(analysis, member, t, side, model);
+                for (const portion of ['start', 'end']) {
+                    const equilibrium = courseStatics(model, member, t, side, portion);
+                    for (const key of ['N', 'V', 'M']) {
+                        assert.ok(Math.abs(equilibrium[key] - sample[key]) < 1e-8,
+                            `${lesson.title}, ${key} at ${t} (${side}), retaining ${portion}`);
+                    }
+                }
+            }
+        }
+    }
+});
+
+test('right-hand free body clips a varying load and keeps its actual end intensity', async () => {
+    const { sectionFreeBody } = await import('../web/section-free-body.ts');
+    const beam = example('cantilever');
+    beam.nodes[1].x = 8;
+    beam.loads = [{ ...beam.loads[0], id: 'q1', kind: 'distributed', t: 0.25, end: 1, fy: 0, qEnd: -12 }];
+    const analysis = analyse(beam);
+    const cut = sampleSection(analysis, 'AB', 0.5, 'right', beam);
+    // The last four metres carry a trapezoid of intensities 4 and 12 kN/m.
+    assert.ok(Math.abs(cut.V - 32) < 1e-9);
+    assert.ok(Math.abs(cut.M + 16 * 2 + 16 * 8 / 3) < 1e-9);
+    const html = sectionFreeBody(beam, analysis, 'AB', 0.5, 'right', cut, 'end');
+    assert.match(html, /data-portion="end"/);
+    assert.match(html, /data-origin-x="94"/);
+    assert.match(html, /L-x/);
+    assert.match(html, /acts from .*?x = 4\\,.*?x = 8\\,.*?4\\,\\mathrm\{kN\/m\}.*?12\\,\\mathrm\{kN\/m\}/s);
+});
+
+test('a point load, an applied couple and an interior roller belong to exactly one portion at each limit', async () => {
+    const { sectionFreeBody } = await import('../web/section-free-body.ts');
+    const beam = example();
+    beam.supports[1].t = 0.5;
+    beam.loads.push({ ...beam.loads[0], id: 'M1', kind: 'moment', fy: 0, mz: 8 });
+    const analysis = analyse(beam);
+    for (const side of ['left', 'right']) {
+        const cut = sampleSection(analysis, 'AB', 0.5, side, beam);
+        for (const portion of ['start', 'end']) {
+            const html = sectionFreeBody(beam, analysis, 'AB', 0.5, side, cut, portion);
+            const include = portion === 'start' ? side === 'right' : side === 'left';
+            for (const token of ['data-load-id="P1"', 'data-load-id="M1"', 'Support reaction '])
+                assert.equal(html.includes(token), include, `${side} ${portion} ${token}`);
+        }
+    }
+});
 
 test('Week 4 loading and response diagrams use the same labelled stations as the cuts', async () => {
     const { beamStations, week04WorkshopCases } = await import('../web/week04-workshop.ts');
@@ -524,6 +583,229 @@ test('Worksheet reaction checks use the current loads and the released side arm 
     assert.ok(Math.abs(reactions.reduce((total, r) => total + r.fy, 0) - 420) < 1e-7);
 });
 
+test('Trapezoid components form one envelope with a shared intensity scale on either side of a cut', async () => {
+    const { model } = courseDrawingContext('?lesson=week04-trapezoid');
+    const { maximum, profiles } = loadEnvelopes(model.loads);
+    assert.equal(maximum, 8);
+    assert.equal(profiles.get('q1').divider, true);
+    assert.deepEqual(profiles.get('q2'), { fy: -2, qEnd: -8, divider: false, components: ['q1', 'q2'] });
+    const analysis = analyse(model);
+    const cut = sampleSection(analysis, 'AB', .5, 'right', model);
+    const { sectionFreeBody } = await import('../web/section-free-body.ts');
+    for (const [portion, from, to] of [['start', 2, 5], ['end', 5, 8]]) {
+        const html = sectionFreeBody(model, analysis, 'AB', .5, 'right', cut, portion);
+        assert.match(html, /data-load-divider d="M 94 91\.25 L 486 91\.25"/);
+        assert.equal(html.match(/data-load-envelope/g).length, 1);
+        assert.ok(html.includes(`data-load-envelope d="M 94 ${102 - 43*from/8} L 486 ${102 - 43*to/8}"`));
+    }
+    // Opposing loads, different axes and different spans remain independent.
+    for (const edit of [{ qEnd: 6 }, { direction: 0 }, { t: .25 }, { member: 'BC' }]) {
+        const draw = loadEnvelopes([model.loads[0], { ...model.loads[1], ...edit }]);
+        assert.equal(draw.maximum, 6);
+        assert.equal(draw.profiles.get('q1').divider, false);
+    }
+});
+
+test('Beam stations follow the original point forces without creating joints or renaming a remaining force', () => {
+    const { model } = courseDrawingContext('?lesson=week04-unequal');
+    const drawing = structuredClone(model);
+    const positions = () => workshopStations(model, drawing).map(({name, x}) => [name, x]);
+    assert.deepEqual(positions(), [['C', 2], ['D', 4]]);
+    assert.deepEqual(drawing, model);
+    drawing.loads[0].t = .5;
+    assert.deepEqual(positions(), [['C', 3], ['D', 4]]);
+    drawing.loads[0].t = drawing.loads[1].t;
+    assert.deepEqual(positions(), [['C', 4]]);
+    drawing.loads.shift();
+    assert.deepEqual(positions(), [['D', 4]]);
+    drawing.loads[0].t = 1;
+    assert.deepEqual(positions(), []);
+    const moving = courseDrawingContext('?lesson=week04-moving-peak').model;
+    assert.equal(compactDrawing(moving), true);
+    assert.deepEqual(workshopStations(moving, moving).map(({ name, x }) => [name, x]), [['C', 2]]);
+});
+
+test('Distributed arrows close both ends and space themselves evenly as the drawing changes size', () => {
+    const axis = { x: 0, y: 1 };
+    const start = { x: 10, y: 90, intensity: -4 };
+    const sheet = { width: 1000, height: 400, pixelsPerUnit: 1 };
+    function positions(width, pixelsPerUnit) {
+        const end = { ...start, x: start.x + width };
+        const html = distributedLoad(start, end, axis, 53, { ...sheet, pixelsPerUnit });
+        const xs = [...html.matchAll(/data-origin-x="([^"]+)"/g)].map(m => Number(m[1]));
+        assert.equal(xs[0], start.x);
+        assert.equal(xs.at(-1), end.x);
+        assert.ok(html.includes(`data-load-envelope d="M 10 37 L ${end.x} 37"`));
+        xs.forEach((x, i) => assert.ok(Math.abs(x - start.x - width * i / (xs.length - 1)) < 1e-8));
+        return xs.length;
+    }
+    assert.equal(positions(14, 1), 2);
+    assert.ok(positions(480, 1) > positions(240, 1));
+    assert.ok(positions(480, 1) > positions(480, 0.5));
+    const column = distributedLoad({ x: 90, y: 250, intensity: 4 }, { x: 90, y: 50, intensity: 4 },
+        { x: 1, y: 0 }, 53, sheet);
+    assert.ok(column.includes('data-load-envelope d="M 37 250 L 37 50"'));
+    assert.match(column, /data-origin-y="250".*data-origin-y="50"/);
+});
+
+test('Zero, triangular, reversing and clipped loads preserve their signed ordinates', () => {
+    const start = { x: 0, y: 100, intensity: 0 };
+    const end = { x: 160, y: 100, intensity: -8 };
+    const axis = { x: 0, y: 1 };
+    assert.equal(distributedLoad(start, { ...end, intensity: 0 }, axis, 40), '');
+    const triangle = distributedLoad(start, end, axis, 40);
+    assert.ok(triangle.includes('data-load-envelope d="M 0 100 L 160 60"'));
+    assert.doesNotMatch(triangle, /data-origin-x="0"/);
+    assert.match(triangle, /data-origin-x="160"/);
+    const reversal = distributedLoad({ ...start, intensity: 8, boundaryOnly: true },
+        { ...end, x: 45, boundaryOnly: true }, axis, 42);
+    assert.equal(reversal.match(/data-load-boundary/g).length, 2);
+    assert.equal(reversal.match(/data-vector="force"/g).length, 2);
+    assert.ok(reversal.includes('M 15 114 L 15 100') && reversal.includes('M 30 86 L 30 100'));
+    const clipped = distributedLoad({ ...end, x: 1e6 }, { ...end, x: -1e6 }, axis, 53,
+        { width: 640, height: 400, pixelsPerUnit: 1 });
+    assert.ok(clipped.match(/data-vector="force"/g).length < 25);
+});
+
+test('Auto fit keeps long beams, translated frames and small spans inside the sheet', () => {
+    for (const name of ['four-hinges', 'three-hinges', 'side-frame']) {
+        const model = weekOneModels['week01-' + name]();
+        for (const [width, height] of [[640, 400], [1000, 520]]) {
+            for (const factor of [0.01, 1, 10]) {
+                const nodes = model.nodes.map(p => ({ x: p.x * factor - 120, y: p.y * factor + 45 }));
+                const view = fitDrawing(nodes, width, height);
+                for (const p of nodes) {
+                    assert.ok(Math.abs(p.x - view.cx) * view.scale <= width / 2 - 94);
+                    assert.ok(Math.abs(p.y - view.cy) * view.scale <= height / 2 - 105);
+                }
+                const anchor = nodes[0];
+                const out = zoomDrawing(view, 0.8, anchor, view.scale);
+                assert.ok(out.scale < view.scale);
+                for (const [axis, centre] of [['x','cx'],['y','cy']]) {
+                    const before = (anchor[axis] - view[centre]) * view.scale;
+                    const after = (anchor[axis] - out[centre]) * out.scale;
+                    assert.ok(Math.abs(before - after) < 1e-8);
+                }
+            }
+        }
+    }
+});
+
+test('The compact key distinguishes load directions, signs, units and hidden reactions', () => {
+    const model = weekOneModels['week01-three-hinges']();
+    assert.equal(compactDrawing(model), true);
+    assert.equal(compactDrawing(example()), false);
+    const key = drawingKey(model, analyse(model).reactions);
+    assert.ok(key.includes('w_{1}=w_{2}=4'));
+    assert.ok(key.includes('w_{3}=w_{4}=12'));
+    assert.ok(key.includes('{D}_x=-71.6'));
+    assert.ok(key.includes('M_{A}=-69.2'));
+    assert.doesNotMatch(key, /math-error/);
+    model.loads[1].fy = model.loads[1].qEnd = -4;
+    const edited = drawingKey(model, []);
+    assert.doesNotMatch(edited, /Reactions|math-error/);
+    assert.ok(!edited.includes('w_{1}=w_{2}'));
+    assert.ok(edited.includes('\\leftarrow') && edited.includes('\\rightarrow'));
+});
+
+test('The separated parts reproduce all support components after load and geometry edits', () => {
+    for (const name of ['four-hinges', 'three-hinges', 'side-frame']) {
+        const model = weekOneModels['week01-' + name]();
+        for (const edited of [false, true]) {
+            if (edited) {
+                for (const node of model.nodes) node.x *= 1.25;
+                const load = model.loads[0];
+                if (load.kind === 'distributed') load.qEnd *= 1.4;
+                else {
+                    load.t = 0.6;
+                    load.fx += 7;
+                    load.fy -= 3;
+                }
+            }
+            const analysis = analyse(model);
+            const partition = rigidParts(model);
+            const { bodies, supports, values } = rigidEquilibrium(model, partition);
+            assert.equal(bodies.flatMap(b => b.loads).length, model.loads.length);
+            assert.equal(values.size, partition.r);
+            for (const u of supports) {
+                const r = analysis.reactions.find(r => r.supports.includes(u.support.id));
+                const projected = u.fx * r.fx + u.fy * r.fy + u.couple * r.mz;
+                assert.ok(Math.abs(values.get(u.label) - projected) < 1e-6, name + ' ' + u.label);
+            }
+            const internal = bodies.flatMap(body => body.unknowns.filter(a => !a.support));
+            for (const action of internal) {
+                const pair = internal.filter(a => a.label === action.label);
+                assert.equal(pair.length, 2);
+                assert.equal(pair[0].fx + pair[1].fx, 0);
+                assert.equal(pair[0].fy + pair[1].fy, 0);
+            }
+            const html = renderStability(model, analysis);
+            assert.equal(html.match(/class="rigid-diagram"/g).length, partition.n);
+            assert.doesNotMatch(html, /math-error|undefined|NaN|Infinity|classification-only/);
+            const check = html.split('Whole-structure check')[1];
+            for (const axis of ['F_x', 'F_y', 'M_{A}']) assert.ok(check.includes('\\sum ' + axis + '='));
+        }
+        model.supports.pop();
+        assert.match(renderStability(model, analyse(model)), /Unstable structure/);
+        assert.doesNotMatch(renderStability(model, analyse(model)), /rigid-diagram/);
+    }
+});
+
+test('Frame hinge forces follow the two moment equations and reverse at the continuous column', () => {
+    const frame = weekOneModels['week01-three-hinges']();
+    const html = renderStability(frame, analyse(frame));
+    for (const term of ['2{F}_x-5{F}_y=208', '-3{F}_x-5{F}_y=-150', '5{F}_x=358',
+        '2(71.6)-5{F}_y=208', '{F}_y=-12.96', 'M_{A}=-69.2', 'M_{D}=214.8']) {
+        assert.ok(html.includes(term), term);
+    }
+    const side = weekOneModels['week01-side-frame']();
+    const result = renderStability(side, analyse(side));
+    assert.match(result, /-4\{E\}_y\+\(40\)\(2\)=0/);
+    assert.ok(result.includes('(40,20)'));
+    assert.ok(result.includes('18{B}_y-(360)(9)-(60)(20)-(40)(4)=0'));
+});
+
+test('A force drawn at a beam hinge belongs to one part and the roller check retains both cases', () => {
+    const beam = weekOneModels['week01-four-hinges']();
+    for (const [member, t, expected] of [['AB', 1, -20], ['BC', 0, 0]]) {
+        Object.assign(beam.loads[0], { member, t });
+        const { values } = rigidEquilibrium(beam, rigidParts(beam));
+        assert.equal(values.get('{B}_y'), expected);
+        assert.deepEqual(['{A}_y','{C}_y','{E}_y','{F}_y','{I}_y','M_{I}'].map(k => values.get(k)),
+            [0, 40, -10, 30, 20, -300]);
+        const html = renderStability(beam, analyse(beam));
+        assert.match(html, /limiting case for contact/);
+        assert.match(html, /downwards at/);
+        assert.match(html, /Contact would be lost/);
+    }
+});
+
+test('Roller contact follows the bearing normal and the combined loading', () => {
+    const beam = example();
+    beam.supports[0].t = 0.25;
+    beam.loads[0].fy = -12;
+    for (const [angle, t, warning] of [[90, 0, 'downwards'], [90, 0.25, 'limiting case'],
+        [90, 0.5, ''], [270, 0, ''], [270, 0.5, 'upwards'], [60, 0, 'towards the supporting surface']]) {
+        beam.supports[1].angle = angle;
+        beam.loads[0].t = t;
+        for (const html of [renderStability(beam, analyse(beam)), renderCourseStatics(beam, 'AB', 0.5, 'right')]) {
+            assert.equal(html.includes('Check roller contact'), !!warning);
+            if (warning) assert.ok(html.includes(warning));
+        }
+    }
+    beam.supports[1].angle = 90;
+    beam.loads.push({ ...beam.loads[0], id: 'P2', t: 1, fy: -6 });
+    const combined = () => renderForceSuperposition(beam, 'AB', 0.5, 'right', 'start');
+    assert.doesNotMatch(combined(), /Check roller contact/);
+    beam.loads[1].fy = -2;
+    assert.equal(combined().match(/Check roller contact/g).length, 1);
+    beam.supports[0].t = 0;
+    beam.supports[1].t = 0.5;
+    beam.loads.shift();
+    assert.ok(courseStatics(beam, 'AB', 0.5, 'right').primaryReaction.fy < 0);
+    assert.doesNotMatch(combined(), /Check roller contact/);
+});
+
 test('Hinge and support motions agree at the canopy and portal joints', () => {
     const canopy = freeMotion(analyse(weekOneModels['week01-hinged-canopy']()));
     assert.ok(Math.abs(canopy.get('B').uy) > 0.1);
@@ -628,15 +910,18 @@ test('Problem 5(b) assigns the hinge load once and preserves the external reacti
     }
 });
 
-test('Two-hinge solutions do not survive unsupported loading or loss of stability', () => {
+test('An oblique load switches to rigid-part equilibrium and a mechanism suppresses both methods', () => {
     const model = weekOneModels['week01-compound-a']();
     model.loads[1].fx = 3;
-    assert.doesNotMatch(renderStability(model, analyse(model)), /Free body of DE/);
+    const edited = renderStability(model, analyse(model));
+    assert.doesNotMatch(edited, /Free body of DE/);
+    assert.match(edited, /rigid-diagram/);
+    assert.ok(edited.includes('{A}_x=-3'));
     model.loads[1].fx = 0;
     model.supports.pop();
     const html = renderStability(model, analyse(model));
     assert.match(html, /Unstable structure/);
-    assert.doesNotMatch(html, /Free body of DE/);
+    assert.doesNotMatch(html, /Free body of DE|rigid-diagram/);
 });
 
 test('At the single hinge the member carrying the applied load determines the force pair', () => {
@@ -902,7 +1187,8 @@ test('Week 02 bracing and the two different zero-count panels', () => {
 test('Truss bookmarks keep their model and follow the teaching week', () => {
     for (const [id, week, anchor] of [
         ['zero-force-truss', 2, 'zero-force'],
-        ['week02-cantilever', 3, 'joint-sequence'],
+        ['week02-cantilever', 2, 'joint-sequence'],
+        ['roof-truss', 3, 'applications'],
     ]) {
         const result = sandboxExample('?lesson=' + id + '&exercise=ideal-planar-truss');
         assert.equal(result.week, week);
@@ -1058,7 +1344,7 @@ test('The curved K-truss cut isolates BC alone and rejects an unsuitable centre'
     const {retainedSection,renderRetainedSection} = await import('../web/truss-course-statics.ts');
     const model = courseTrussDrawing('k-truss');
     const exact = solve(model).forces.find(f => f.name === 'BC');
-    close(exact.value,21.75);
+    close(exact.value,10.875);
     for (const keep of [['A','B','L'], model.joints.map(p => p.id).filter(id => !'ABL'.includes(id))]) {
         const result = retainedSection(model,keep,'L');
         assert.equal(result.partial,true);
@@ -1067,12 +1353,12 @@ test('The curved K-truss cut isolates BC alone and rejects an unsuitable centre'
         close(result.section.values[0],exact.value);
         const html = renderRetainedSection(model,keep,'L');
         assert.doesNotMatch(html,/math-error|NaN/);
-        assert.match(html,/87\}\{4/);
+        assert.match(html,/87\}\{8/);
     }
     assert.equal(retainedSection(model,['A','B','L','M'],'L'),undefined);
     const upper = retainedSection(model,['A','B','L'],'B');
     assert.equal(upper.section.unknowns[0].display,'F_{LK}');
-    close(upper.section.values[0],-21.75);
+    close(upper.section.values[0],-10.875);
     assert.equal(retainedSection(model,['A','B','L'],'A'),undefined);
 });
 
@@ -1203,4 +1489,90 @@ test('Week 03 uses the selected moment centre and checks about a different point
         assert.equal(section.balances.at(-1).check, true);
         assert.match(joint.balances[0].result, /F_{BG}=-1/);
     }
+});
+
+test('Each slab spacing gives the same load from the tributary area and the line load', async () => {
+    const { slabCase } = await import('../web/slab-load.ts');
+    const keys = new Set();
+    for (const [spacing,expected] of [[2,27],[2.5,33],[3,39]]) {
+        const search = '?lesson=tributary-load&spacing=' + spacing;
+        const { width, area, line, total } = slabCase(search);
+        const { model, storageKey } = courseDrawingContext(search);
+        keys.add(storageKey);
+        assert.equal(2*width,spacing);
+        assert.equal(total,4*area + 6);
+        assert.equal(total,6*line);
+        assert.equal(model.loads[0].fy,-line);
+        assert.equal(model.loads[0].qEnd,-line);
+        const result = courseStatics(model,'AB',0.5);
+        close(result.primaryReaction.fy,expected);
+        close(result.rollerForce,expected);
+    }
+    assert.equal(keys.size,3);
+    assert.equal(slabCase('?spacing=-2').spacing,2);
+});
+
+test('Truss lesson choices transfer the geometry, loading and free body to the solver', async () => {
+    const { trussLesson } = await import('../web/truss-lesson.ts');
+    for (const force of [0,-2,2]) {
+        const { model,joint } = trussLesson('zero-force-truss',new URLSearchParams('joint=D&lower='+force));
+        assert.equal(joint,'D');
+        checkTrussForces(model,{ DC:-force, Ay:4-force/2, By:4-force/2 });
+    }
+    for (const panel of ['open','braced','wall','cross']) {
+        const { model } = trussLesson('braced-truss',new URLSearchParams({panel}));
+        assert.equal(model.bars.length, panel === 'cross' ? 6 : panel === 'open' ? 4 : 5);
+        assert.equal(solve(model).motions.length, ['open','wall'].includes(panel) ? 1 : 0);
+    }
+    for (const side of ['left','right']) {
+        const preset = trussLesson('week02-cantilever',new URLSearchParams({method:'sections',side}));
+        const result = trussBySection(preset.model,preset.cut,'x',preset.side,'C');
+        assert.ok(result.retained.includes(side === 'left' ? 'A' : 'D'));
+        const {unknowns,values} = result.section;
+        close(values[unknowns.findIndex(f => f.display === 'F_{GF}')],-2);
+    }
+    const roof = trussLesson('roof-truss',new URLSearchParams());
+    checkTrussForces(roof.model,{UV:-9,UC:7.5,BC:4.5,WE:-7.5});
+    const result = trussBySection(roof.model,roof.cut,'x',roof.side,'C');
+    assert.deepEqual(result.retained,['A','B','U']);
+    assert.equal(trussLesson('roof-truss',new URLSearchParams('method=joints')).cut,undefined);
+    for (const keep of ['ABL','ABLM']) {
+        const preset = trussLesson('k-truss',new URLSearchParams({keep}));
+        assert.equal(preset.retained.split(', ').join(''),keep);
+        assert.equal(preset.model.joints.find(j => j.id === 'B').x,4.5);
+        assert.equal(preset.model.joints.find(j => j.id === 'C').fy,-7.5);
+    }
+});
+
+test('independent trusses open with the stated loading and separate edits from the lesson', async () => {
+    const { trussLesson } = await import('../web/truss-lesson.ts');
+    const { practiceTrussPath } = await import('../web/truss-practice.ts');
+    const cases = [
+        ['independent-lateral', undefined, { Ax:-3, Ay:2, By:6, AC:-2.5, BC:-7.5, AB:4.5 }],
+        ['independent-panel', undefined, { Ax:-4, Ay:-3, By:3, AC:5, BC:-3, CD:0, DA:0, AB:0 }],
+        ['independent-cantilever', 3, { BC:2, BG:-2, GC:3*Math.SQRT2, GF:-5 }],
+        ['independent-roof', 4.5, { Ay:7.5, Ey:10.5, UV:-6.75, UC:1.875, BC:5.625 }],
+    ];
+    // Follow each prompt after verifying the initial drawing.
+    const changes = {
+        'independent-lateral': [{ C:{fx:0} }, { Ay:4, By:4, AC:-5, BC:-5 }],
+        'independent-panel': [{ C:{fx:-4} }, { AC:-5, BC:3, CD:0, DA:0, AB:0 }],
+        'independent-cantilever': [{ G:{fy:0} }, { BC:2, BG:-2, GC:2*Math.SQRT2, GF:-4 }],
+        'independent-roof': [{ U:{fy:-12}, W:{fy:-6} }, { Ay:10.5, Ey:7.5, UV:-6.75, UC:-1.875, BC:7.875 }],
+    };
+    for (const [id, cut, forces] of cases) {
+        const query = new URL(practiceTrussPath(id), 'https://example.org/').searchParams;
+        const lesson = query.get('lesson');
+        const preset = trussLesson(lesson, query);
+        assert.equal(preset.key, id);
+        assert.equal(preset.cut, cut);
+        checkTrussForces(preset.model, forces);
+        const [changesByJoint, changedForces] = changes[id];
+        for (const joint of preset.model.joints) Object.assign(joint, changesByJoint[joint.id]);
+        checkTrussForces(preset.model, changedForces);
+        checkTrussForces(trussLesson(lesson, query).model, forces);
+        assert.notEqual(trussLesson(lesson, new URLSearchParams()).key, preset.key);
+        assert.equal(trussLesson('k-truss', query).practice, undefined);
+    }
+    assert.equal(practiceTrussPath('independent-warren'), undefined);
 });
