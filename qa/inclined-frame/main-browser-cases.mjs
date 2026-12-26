@@ -43,9 +43,9 @@ export async function runMainInclinedCases({ page, context, output, origin, base
                     // The original post is already dispatched. Run the real input
                     // handler before a worker reply can be delivered on a later task.
                     queueMicrotask(() => {
-                        const parameter = document.querySelector('#frame-parameter');
-                        parameter.value = String(edit.restore);
-                        parameter.dispatchEvent(new Event('input', {bubbles:true}));
+                        const distance = document.querySelector('#cut-distance');
+                        distance.value = String(edit.restore * Number(distance.max));
+                        distance.dispatchEvent(new Event('input', {bubbles:true}));
                         lifecycle.edit = {...post, cleared:document.querySelector('#portal-certificate').textContent === ''};
                     });
                 }
@@ -86,11 +86,26 @@ export async function runMainInclinedCases({ page, context, output, origin, base
     }
     await page.goto(origin + base);
     await importModel(request.model);
-    await page.locator('#section-member').selectOption(request.query.member);
-    await page.locator('#frame-parameter').fill(String(request.query.parameter));
-    await page.locator('#frame-side').selectOption(request.query.cutSide);
+    await page.getByRole('button', { name: 'Workspace', exact: true }).click();
+    await page.getByLabel('Show computational verification in Analyse').check();
+    await page.keyboard.press('Escape');
+    const analyse = page.locator('[data-activity=analyse]');
+    await analyse.click();
+    // AB is the only member. Use the physical distance field and the cut
+    // grip's keyboard control at this continuous interior station.
+    assert.equal(await page.locator('#section-member').inputValue(), request.query.member);
+    const distance = page.locator('#cut-distance');
+    const length = Number(await distance.getAttribute('max'));
+    assert.equal(length, Math.hypot(1, 2));
+    await distance.fill(String(length * request.query.parameter));
+    await page.locator('#sandbox-cut-grip').press(request.query.cutSide === 'left' ? 'ArrowDown' : 'ArrowUp');
+    assert.equal(await page.locator('#frame-side').inputValue(), request.query.cutSide);
     await Promise.all([page.waitForNavigation(), page.locator('#frame-generate').click()]);
+    await analyse.click();
     const first = await accepted();
+    assert.ok(await distance.isVisible());
+    assert.ok(await page.locator('#frame-parameter').isHidden());
+    assert.ok(await page.locator('#frame-side-label').isHidden());
     assert.deepEqual(first.sourceRequest.model.nodes, request.model.nodes);
     assert.equal(first.report, nativeReport);
     await page.waitForFunction(() => document.querySelector('#frame-worked-output [data-evidence="exact-enclosure"]'));
@@ -123,7 +138,7 @@ export async function runMainInclinedCases({ page, context, output, origin, base
     await page.evaluate(settings => { window.editAfterInclinedPost = settings; }, {
         member: request.query.member, parameter: 0.25, restore: request.query.parameter
     });
-    await page.locator('#frame-parameter').fill('0.25');
+    await distance.fill(String(length * 0.25));
     await page.waitForFunction(() => window.inclinedWorkerLifecycle.edit !== null);
     const reverted = await accepted();
     assert.equal(reverted.report, nativeReport);
