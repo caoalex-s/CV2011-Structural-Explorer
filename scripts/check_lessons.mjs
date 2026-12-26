@@ -31,12 +31,23 @@ for (const route of routes) {
     assert.ok(html.includes('<h1'), `${route}: missing heading`);
     assert.ok(!/class="(?:math-error|katex-error)/.test(html), `${route}: equation rendering error`);
     if (route === 'learn/') {
-        for (const weekRoute of weekRoutes) assert.ok(html.includes('href="' + base + weekRoute + '"'), weekRoute);
+        // All thirteen weeks stay in the outline. Only the four pilot
+        // weeks should offer a chapter link or any activity shortcuts.
+        for (const [index, weekRoute] of weekRoutes.entries()) {
+            const row = html.split('<li id="week-' + (index + 1) + '"')[1]?.split('</li>')[0];
+            assert.ok(row?.includes('<h4>'), weekRoute);
+            if (index < 4) assert.ok(row.includes('href="' + base + weekRoute + '"'), weekRoute);
+            else {
+                assert.ok(row.includes('class="outside-pilot"'), weekRoute);
+                assert.ok(!row.includes('<a '), weekRoute);
+            }
+        }
     } else if (weekRoutes.includes(route)) {
         assert.ok(/<summary\b[^>]*>Show worked solution<\/summary>/.test(html), `${route}: missing worked solution`);
     }
     const content = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     if (['learn/week-1/', 'learn/week-2/', 'learn/week-3/', 'learn/week-4/'].includes(route)) {
+        for (const later of weekRoutes.slice(4)) assert.ok(!content.includes('href="' + base + later), route);
         assert.doesNotMatch(content, /\b(?:worksheets?|tutorials?|lecture notes|lectures? \d+|problems? \d+|pages? \d+)\b/i);
         assert.equal((content.match(/class="chapter-group"/g) ?? []).length, 3);
         assert.equal((content.match(/<article data-transfer/g) ?? []).length, ['learn/week-2/', 'learn/week-3/'].includes(route) ? 4 : 3);

@@ -38,7 +38,7 @@ type Sheet = { width: number; height: number; pixelsPerUnit: number };
 /** Fit a whole number of equal spaces between the actual load limits.
  * Pitch follows the shaft length, with a minimum on small screens. Oblique
  * shafts need room across their lines of action as well as along the member. */
-function loadIntervals(dx: number, dy: number, axis: Point, height: number, pixelsPerUnit: number) {
+export function loadIntervals(dx: number, dy: number, axis: Point, height: number, pixelsPerUnit: number) {
     const pitch = Math.max(0.75 * height, 22 / pixelsPerUnit);
     // The member displacement is in SVG coordinates, whereas the load axis is y-up.
     const across = Math.abs(dx * axis.y + dy * axis.x);

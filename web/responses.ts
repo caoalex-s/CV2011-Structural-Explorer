@@ -1,10 +1,17 @@
 /** Section readouts, support reactions, stability, and response explanations. */
 import { evaluateSection, nodeLabels, position } from './engine.js';
 import type { Analysis, Model, Sample } from './engine.js';
-import { courseColors } from './symbols.js';
+import { courseColors, courseStroke, openJoint } from './symbols.js';
 import { memberLabel, reactionSymbols } from './model-view.js';
 import { math, measureUnits, quantity } from './math.js';
 import { element as $, escapeHtml as escape, formatNumber as number, formatSectionResult } from './ui.js';
+
+// Use the same member and hinge geometry as the drawing canvas.
+function jointKey(label: string, symbol = '') {
+    return `<div class="legend-item"><svg width="48" height="20" viewBox="0 0 48 20" aria-hidden="true">
+        <path d="M2 10H46" stroke="${courseColors.member}" stroke-width="${courseStroke.member}"/>${symbol}
+    </svg>${label}</div>`;
+}
 
 interface ResponseOptions {
     model: Model;
@@ -97,10 +104,21 @@ export function renderResponses(options: ResponseOptions) {
     $('status').innerHTML = analysis.status === 'stable'
         ? `<details class="system-status" ${statusExpanded ? 'open' : ''}><summary><span class="stability-dot" aria-hidden="true"></span>Stable <span class="status-classification">· ${classification}</span></summary><div class="status-diagnostics">Degree of static indeterminacy: ${analysis.degree}. No free motion in the small-displacement model. Restrained stiffness matrix has full rank.<br>Equilibrium residual: ${analysis.residual!.toExponential(1)}</div></details>`
         : `<span class="status-pill ${analysis.status}">${analysis.status === 'unstable' ? 'Unstable (mechanism)' : analysis.status === 'empty' ? 'Start drawing' : 'Check model'}</span><span class="status-message">${escape(analysis.message)}</span>`;
+    // In the drawing view the classification reads as a statement. Keep
+    // solver diagnostics together with the optional computational checks.
+    const diagnostic = document.querySelector('.drawing-workspace #worked-panel .portal-certificate');
+    if (diagnostic) {
+        diagnostic.querySelector('.status-diagnostics')?.remove();
+        const status = $('status').querySelector('details');
+        if (status) {
+            diagnostic.append(status.querySelector('.status-diagnostics')!);
+            status.replaceWith(...status.querySelector('summary')!.childNodes);
+        }
+    }
     $('reactions').innerHTML = analysis.reactions.map((r, i) => {
         const node = model.nodes.find(node => Math.hypot(node.x - r.x, node.y - r.y) < 1e-7);
         const joint = node ? nodeLabels(model).get(node.id) : undefined;
-        const name = joint ? `Node ${joint}` : `Support ${i + 1}`;
+        const name = joint ? `Joint ${math(joint)}` : `Support ${i + 1}`;
         const [horizontalSymbol, verticalSymbol, momentSymbol] = reactionSymbols(joint);
         const horizontal = math(horizontalSymbol + ' = ' + quantity(number(r.fx), measureUnits.force));
         const vertical = math(verticalSymbol + ' = ' + quantity(number(r.fy), measureUnits.force));
@@ -112,6 +130,9 @@ export function renderResponses(options: ResponseOptions) {
     $('section-results').hidden = !resultsVisible;
     $('response-title').textContent = descriptions[layer][0];
     $('response-description').innerHTML = descriptions[layer][1];
-    $('legend').innerHTML = `<div class="legend-item"><span class="swatch" style="background:${courseColors.force}"></span>Applied forces and moments</div><div class="legend-item"><span class="swatch" style="background:${courseColors.reaction}"></span>Reactions and displaced shape</div><p class="small">● Rigid continuity · ○ Pin / hinge<br>Spiral: rotational spring<br>Circle between rails: sliding joint<br>◇ Member-specific constraints</p><p class="small">Forces stay on their lines of action. Moment arcs are centred at their application points. A ground pin does not create an internal hinge.</p><p class="small">At a point action, choose the section immediately to its left or right. The member endpoints use their inward limits. The cut values follow the element equations between plotted points.</p>`;
+    $('legend').innerHTML = `<div class="legend-item"><span class="swatch" style="background:${courseColors.force}"></span>Applied forces and moments</div><div class="legend-item"><span class="swatch" style="background:${courseColors.reaction}"></span>Reactions and displaced shape</div>
+        ${jointKey('Rigid continuity')}
+        ${jointKey('Internal hinge', openJoint(24, 10, 5.5))}
+        <p class="small">Spiral · Rotational spring<br>Circle between rails · Sliding joint<br>◇ Member-specific constraints</p><p class="small">Forces stay on their lines of action. Moment arcs are centred at their application points. A ground pin does not create an internal hinge.</p><p class="small">At a point action, choose the section immediately to its left or right. The member endpoints use their inward limits. The cut values follow the element equations between plotted points.</p>`;
     return { sample, stationMath, face };
 }

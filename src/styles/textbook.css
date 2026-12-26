@@ -1,21 +1,11 @@
 /* Course reading view. Keep the diagram palette and mathematical type intact. */
 body.textbook {
-  --measure:72rem; --gutter:clamp(1.25rem,5vw,4.5rem);
   color:var(--ink); background:var(--paper); font-family:var(--font-ui);
 }
 html:has(.textbook) { scroll-behavior:auto; }
 .textbook :is(h1,h2,h3,h4) { color:var(--ink); font-family:var(--font-heading); font-weight:400; letter-spacing:-.022em; text-wrap:balance; }
 .textbook a:hover { color:var(--accent-hover); }
 .textbook .eyebrow { font:700 .795rem/1.4 var(--font-ui); color:var(--accent); letter-spacing:.095em; }
-.textbook .learn-header, .textbook .learn-footer {
-  max-width:none; padding-inline:max(var(--gutter), (100% - var(--measure))/2);
-}
-.textbook .learn-header { min-height:4.15rem; padding-block:0; gap:1rem; flex-wrap:nowrap; background:var(--paper); }
-.textbook .learn-brand { font:400 1.32rem/1.1 var(--font-heading); letter-spacing:-.025em; }
-.textbook .learn-header nav { width:auto; gap:1.8rem; align-self:stretch; }
-.textbook .learn-header nav a { display:flex; align-items:center; height:100%; font-weight:600; font-size:1rem; }
-.textbook .learn-header nav a[aria-current] { text-decoration:none; box-shadow:inset 0 -3px var(--accent); }
-.textbook .learn-footer { font-size:.91rem; }
 .textbook .course-home, .textbook .chapter-week {
   width:min(var(--measure), 100% - 2 * var(--gutter)); margin:auto; padding:0 0 4rem;
 }
@@ -37,8 +27,13 @@ html:has(.textbook) { scroll-behavior:auto; }
 .map-heading { flex-wrap:wrap; gap:.65rem; }
 .map-heading nav { display:flex; flex-wrap:wrap; gap:.5rem 1.55rem; }
 .map-heading a, .resume-link { font-weight:600; text-decoration:none; }
-.map-heading a { font-size:.97rem; color:var(--ink); }
-.map-heading a span { margin-right:.28rem; font-family:var(--font-heading); color:var(--accent); }
+.map-heading h2 small { display:inline-block; font:600 .94rem var(--font-ui); color:var(--muted); margin-left:.5rem; letter-spacing:normal; }
+.map-heading nav > * { font-size:.97rem; color:var(--ink); }
+.map-heading nav > * > span { margin-right:.28rem; font-family:var(--font-heading); color:var(--accent); }
+.textbook .course-map .outside-pilot,
+.textbook .course-map .outside-pilot :is(.part-number,.week-number,h3,h4,span) { color:var(--muted); }
+.course-map .outside-pilot .topic-mark { filter:grayscale(1); opacity:.55; }
+.textbook .course-part.outside-pilot { border-top-color:var(--line); }
 .map-heading a:hover,.resume-link:hover { text-decoration:underline; }
 .resume-link:not([hidden]) { display:inline-block; margin-top:1rem; }
 .course-part { scroll-margin-top:1rem; }
@@ -256,12 +251,6 @@ html:has(.textbook) { scroll-behavior:auto; }
 .choice-strip legend { padding:0; color:var(--muted); font:600 .94rem/1.4 var(--font-ui); margin-bottom:.35rem; }
 .textbook .choice-strip label { display:block; position:relative; flex:1; }
 .textbook .choice-strip input { position:absolute; clip-path:inset(50%); width:1px; height:1px; }
-.choice-strip label > span { display:block; border:1px solid var(--line); background:var(--surface); padding:.54rem .85rem; text-align:center; font:600 .95rem/1.3 var(--font-ui); cursor:pointer; white-space:nowrap; }
-.choice-strip label:first-of-type > span { border-radius:.32rem 0 0 .32rem; }
-.choice-strip label:last-of-type > span { border-radius:0 .32rem .32rem 0; }
-.choice-strip label + label { margin-left:-1px; }
-.choice-strip input:checked + span { background:var(--paper-deep); color:var(--accent-hover); border-color:var(--accent); position:relative; z-index:1; }
-.choice-strip input:focus-visible + span { outline:2px solid var(--focus); outline-offset:3px; }
 .plot-controls > label:first-child { grid-template-columns:1fr auto; gap:.2rem; }
 .lesson-plot :is(.plot-reading,.comparison-reading,.area-check) {
   display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem 1.1rem;
@@ -313,13 +302,8 @@ html:has(.textbook) { scroll-behavior:auto; }
   .textbook .course-intro { gap:.6rem; grid-template-columns:1fr .7fr; }
   .textbook .course-map li { gap:.9rem; padding-right:2rem; }
   .course-map h4 a svg { right:0; }
-  .textbook .learn-header { min-height:3.6rem; }
-  .textbook .learn-header nav { gap:1rem; }
 }
 @media (max-width:570px) {
-  .textbook .learn-brand { font-size:1.04rem; }
-  .textbook .learn-header nav { gap:.9rem; }
-  .textbook .learn-header nav a { font-size:.9rem; }
   .textbook .course-intro { display:block; padding:1.35rem 0 .9rem; }
   .textbook .course-intro h1 { font-size:2.1rem; }
   .textbook .byline { font-size:.85rem; }
@@ -354,9 +338,6 @@ html:has(.textbook) { scroll-behavior:auto; }
   .textbook #compound-beam .case-picker a { font-size:.83rem; }
   .chapter-step:not([hidden]) { width:2.35rem; }
   .chapter-toggle:not([hidden]) { font-size:.94rem; gap:.32rem; }
-  .textbook .learn-header { gap:.6rem; }
-  .textbook .learn-brand { font-size:.94rem; }
-  .textbook .learn-header nav { gap:.64rem; }
 }
 @media screen {
   .week-one-study:not(:has([data-example])) .case-picker:not([hidden]) ~ .case-content > h3 { display:none; }
@@ -475,7 +456,7 @@ body:has(.figure-viewer[open]) { overflow:hidden; }
     .case-solution.with-plot .worked-steps li { font-size:1.02rem; padding-left:2.45rem; }
     .case-solution.with-plot .worked-steps li:first-child h3 { margin-top:0; }
     .chapter-week .case-solution.with-plot .lesson-plot { position:sticky; top:1rem; margin:0; padding:.85rem; }
-    .with-plot .lesson-plot svg { font-size:19px; }
+    .with-plot .lesson-plot svg { font-size:21px; }
     .with-plot .plot-controls { gap:.45rem; }
     .with-plot .choice-strip { width:100%; }
     .with-plot .choice-strip label > span { padding:.5rem .3rem; }

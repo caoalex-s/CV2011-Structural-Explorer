@@ -29,7 +29,7 @@ const { pointForceWorked } = await import('../web/point-force-worked.ts');
 const { courseBeam, renderCourseBeam } = await import('../web/course-beam.ts');
 const { courseVirtualWork, renderCourseVirtualWork } = await import('../web/course-frame-work.ts');
 const { joint, solve } = await import('../web/ideal-truss.ts');
-const { trussByJoints, trussBySection, renderTrussJoints, renderTrussSection } = await import('../web/truss-course-statics.ts');
+const { trussByJoints, trussBySection, renderTrussJoints, renderTrussSection, renderRetainedSection } = await import('../web/truss-course-statics.ts');
 
 test('the beam solution changes shear at the point action and retains the inward end limits', () => {
     const beam = example();
@@ -364,6 +364,31 @@ test('right-hand free body clips a varying load and keeps its actual end intensi
     assert.match(html, /data-origin-x="94"/);
     assert.match(html, /L-x/);
     assert.match(html, /acts from .*?x = 4\\,.*?x = 8\\,.*?4\\,\\mathrm\{kN\/m\}.*?12\\,\\mathrm\{kN\/m\}/s);
+});
+
+test('the section moment reverses across the cut and clears the force axes', async () => {
+    const { sectionFreeBody } = await import('../web/section-free-body.ts');
+    const beam = example('cantilever');
+    for (const load of [-20,20]) {
+        beam.loads[0].fy = load;
+        const analysis = analyse(beam);
+        const cut = sampleSection(analysis, 'AB', 0.5, 'right', beam);
+        assert.ok(Math.abs(cut.M)>0);
+        for (const portion of ['start','end']) {
+            const html = sectionFreeBody(beam, analysis, 'AB', 0.5, 'right', cut, portion);
+            const face = html.match(/data-cut-face data-origin-x="([^"]+)" data-origin-y="([^"]+)"/);
+            const path = html.match(/data-cut-action="M".*?<path d="([^"]+)"/)[1].split(' ');
+            const outward = portion==='start' ? 1 : -1;
+            assert.equal(path[3],'A');
+            assert.equal(Number(path[7]),0, 'short arc');
+            // SVG sweeps clockwise in screen coordinates.
+            assert.equal(Number(path[8]),outward*cut.M>0 ? 0 : 1);
+            for (const index of [1,9]) {
+                assert.ok((Number(path[index])-Number(face[1]))*outward>10, 'clear of shear and point load');
+                assert.ok(Number(face[2])-Number(path[index+1])>10, 'clear of axial force');
+            }
+        }
+    }
 });
 
 test('a point load, an applied couple and an interior roller belong to exactly one portion at each limit', async () => {
@@ -1720,4 +1745,33 @@ test('the force isolated in the K-truss follows the moment centre', async () => 
     assert.equal(outcome.unresolved,true);
     assert.equal(outcome.section.unknowns.length,0);
     assert.doesNotMatch(momentHint(outcome),/Only/);
+});
+
+test('reaction drawings use the edited load area and its distance from the pin', () => {
+    const {model,member} = courseDrawingContext('?lesson=week04-mixed');
+    const original = structuredClone(model);
+    const draw = () => {
+        const names = new Map(workshopStations(original,model).map(point=>[point.x,point.name]));
+        return renderCourseStatics(model,member,0.5,'right','start',false,true,names);
+    };
+    assert.match(draw(), /120 kN down at 2 m, 90 kN down at 4 m. Roller B at 8 m/);
+    model.loads[0].end = 0.375;
+    model.loads[1].t = 0.75;
+    assert.match(draw(), /90 kN down at 1.5 m, 90 kN down at 6 m/);
+    assert.match(draw().split('</figure>')[0], /class="svg-variable">C<\/tspan>/);
+    model.loads[0].qEnd = 0;
+    assert.match(draw(), /45 kN down at 1 m/);
+    model.loads[1].fx = 10;
+    assert.doesNotMatch(draw(), /data-reaction-body/);
+});
+
+test('truss support diagrams identify the same loaded joints and arms as the equations', () => {
+    const truss = courseTrussDrawing('k-truss');
+    const draw = () => renderRetainedSection(truss,['A','B','L'],'L');
+    assert.match(draw(), /6 kN down at 4.5 m, 7.5 kN down at 9 m, 9 kN down at 13.5 m. Roller G at 27 m/);
+    truss.joints.find(j=>j.id==='C').fy = -6;
+    assert.match(draw(), /6 kN down at 9 m/);
+    const roof = renderTrussJoints(courseTrussDrawing('roof-truss'),'A');
+    assert.match(roof,/12 kN down at 6 m. Roller E at 12 m/);
+    assert.doesNotMatch(renderTrussJoints(courseTrussDrawing('compound-pin')),/data-reaction-body/);
 });

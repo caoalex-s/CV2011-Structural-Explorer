@@ -1,5 +1,5 @@
 import { drawingKey } from './drawing-view.js';
-import { loadLabelLatex, loadLabels } from './load-labels.js';
+import { loadLabels } from './load-labels.js';
 import { symbolLabel } from './symbols.js';
 import { position, type Model } from './engine.js';
 import { memberLabel } from './model-view.js';
@@ -53,113 +53,60 @@ function structure(model?: Model) {
     }};
 }
 
-type Step = { title: string; symbol?: string; copy: HTMLElement; picture?: HTMLElement };
-
-// The individual steps and continuous view share a single live free body.
+/** Keep the calculation in reading order. Consecutive balances can refer to
+ * one free body, including the live beam cut that the editor owns. */
 export function presentSteps(output: HTMLElement, model?: Model) {
     const children = Array.from(output.children) as HTMLElement[];
-    if (!children.some(el=>el.dataset.studyStep)) return;
-    const steps: Step[] = [];
-    for (const child of children) {
-        const title = child.dataset.studyStep;
-        if (title && child.matches('h3') && child.firstChild instanceof Text)
-            child.firstChild.data = child.firstChild.data.replace(/^\d+\.\s*/, '');
-        if (title || !steps.length) {
-            const copy = document.createElement('section');
-            copy.className = 'study-step';
-            steps.push({ title: title || 'Loads', symbol:child.dataset.loadSymbol, copy });
-        }
-        const step = steps.at(-1)!;
-        if (child.matches('#section-free-body,.truss-free-body,[data-study-figure]')) {
-            // The canvas updates the live panel's hidden state on resize.
-            // Hide a wrapper to keep that state independent of navigation.
-            step.picture = document.createElement('div');
-            step.picture.append(child);
-        } else {
-            step.copy.append(child);
-        }
+    if (!children.some(child=>child.dataset.studyStep)) {
+        startReading(output.querySelector<HTMLElement>('.joint-route,.selected-joint,h3,h4') ?? output);
+        return;
     }
+
     const reader = document.createElement('div');
     reader.className = 'study-reader';
-    const nav = document.createElement('div');
-    nav.className = 'study-nav';
-    nav.setAttribute('role','group');
-    nav.setAttribute('aria-label','Worked solution steps');
-    const figures = document.createElement('div');
-    figures.className = 'study-figures';
-    const whole = structure(model);
-    figures.append(whole.figure);
-    const text = document.createElement('div');
-    text.className = 'study-calculation';
-    const cut = steps.find(step=>step.picture?.querySelector('#section-free-body,.truss-free-body,figure[data-study-figure]'));
-    const buttons = steps.map(({title,symbol,copy,picture},i)=>{
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.innerHTML = '<span>'+(i+1)+'</span>';
-        if (symbol) button.insertAdjacentHTML('beforeend',math(loadLabelLatex(symbol)));
-        else button.append(' '+title);
-        button.onclick = () => show(i);
-        nav.append(button);
-        if (picture) figures.append(picture);
-        text.append(copy);
-        return button;
-    });
-    const all = document.createElement('button');
-    all.type = 'button';
-    all.textContent = 'All steps';
-    all.onclick = () => show(-1);
-    nav.append(all);
-    nav.hidden = steps.length < 2;
-    const next = document.createElement('button');
-    next.type = 'button';
-    next.className = 'study-next';
-    text.append(next);
-    reader.append(nav,figures,text);
-    output.replaceChildren(reader);
-    whole.fit();
-
-    function show(index: number) {
-        // A step can refer back to the previous free body. In the continuous
-        // view place the picture at the first calculation that uses it.
-        const continuous = index === -1;
-        reader.classList.toggle('study-all',continuous);
-        all.setAttribute('aria-pressed',String(continuous));
-        let active: HTMLElement = whole.figure;
-        steps.forEach(({copy,picture},i)=>{
-            buttons[i].setAttribute('aria-pressed',String(i===index));
-            copy.hidden = !continuous && i!==index;
-            const first = copy.firstElementChild;
-            if (first instanceof HTMLDetailsElement && first.dataset.studyStep && (continuous || i===index))
-                first.open = true;
-            if (continuous) {
-                copy.querySelectorAll<HTMLDetailsElement>(':scope > details').forEach(el=>el.open=true);
+    const figureSelector = '#section-free-body,.truss-free-body,[data-study-figure],[data-reaction-body]';
+    let passage: HTMLElement | undefined;
+    let step: HTMLElement | undefined;
+    for (const child of children) {
+        if (!step || child.dataset.studyStep) {
+            const sharesFigure = (child.hasAttribute('data-use-cut') && passage?.querySelector('#section-free-body,.truss-free-body'))
+                || (child.hasAttribute('data-use-reactions') && passage?.querySelector('[data-reaction-body]'));
+            if (!passage || !sharesFigure) {
+                passage = document.createElement('section');
+                passage.className = 'study-passage';
+                passage.innerHTML = '<div class="study-figures"></div><div class="study-calculation"></div>';
+                reader.append(passage);
             }
-            if (picture) {
-                if (continuous) copy.prepend(picture);
-                else figures.append(picture);
-                picture.hidden = false;
-            }
-            if (i===index) {
-                const reuse = copy.querySelector(':scope > [data-use-cut]');
-                active = picture ?? (reuse && cut?.picture ? cut.picture : whole.figure);
-            }
-        });
-        for (const figure of figures.children) (figure as HTMLElement).hidden = figure!==active;
-        next.hidden = continuous || index===steps.length-1;
-        if (!next.hidden) {
-            const target = steps[index+1];
-            if (target.symbol) next.innerHTML = math(loadLabelLatex(target.symbol))+' →';
-            else next.textContent = target.title+' →';
-            next.onclick = () => {
-                show(index+1);
-                buttons[index+1].focus({preventScroll:true});
-                nav.scrollIntoView({block:'start'});
-            };
+            step = document.createElement('section');
+            step.className = 'study-step';
+            passage.querySelector('.study-calculation')!.append(step);
+        }
+        if (child.matches(figureSelector)) {
+            passage!.querySelector('.study-figures')!.append(child);
+        } else if (child instanceof HTMLDetailsElement && child.dataset.studyStep) {
+            const title = document.createElement('h3');
+            const summary = child.querySelector('summary')!;
+            title.append(...summary.childNodes);
+            summary.remove();
+            step.append(title,...child.childNodes);
+        } else {
+            if (child.matches('h3[data-study-step]') && child.firstChild instanceof Text)
+                child.firstChild.data = child.firstChild.data.replace(/^\d+\.\s*/, '');
+            step.append(child);
         }
     }
-    show(0);
-    // A newly generated solution can expand from the drawing column into
-    // the full row. Bring the start of the calculation into view.
-    const start = matchMedia('(max-width:750px)').matches ? reader : output.closest('.sandbox-course-method')!;
+    output.replaceChildren(reader);
+    const first = reader.querySelector<HTMLElement>('.study-figures')!;
+    if (!first.childElementCount) {
+        const whole = structure(model);
+        first.append(whole.figure);
+        whole.fit();
+    }
+    startReading(reader);
+}
+
+function startReading(start: HTMLElement) {
+    start.tabIndex = -1;
+    start.focus({preventScroll:true});
     start.scrollIntoView({block:'start',behavior:'instant'});
 }

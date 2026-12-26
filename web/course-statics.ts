@@ -1,4 +1,5 @@
 /** Whole-structure and section equilibrium for rigid, determinate drawings. */
+import { beamReactionFigure } from './reaction-figure.js';
 import { contactCheck } from './roller-contact.js';
 import { retainedSegment } from './section-portion.js';
 import { angleVector, endConnection, lineLoadAxis, nodeLabels, position, type Model, type Support } from './engine.js';
@@ -28,6 +29,13 @@ function reachableNodes(model: Model, firstNode: string, skipMember?: string, st
         }
     }
     return visited;
+}
+
+// A single cut cannot isolate either end of a closed loop.
+export function attachedMembers(model: Model, selected: Model['members'][number], retainEnd: boolean) {
+    const nodes = reachableNodes(model, retainEnd ? selected.b : selected.a, selected.id);
+    if (nodes.has(retainEnd ? selected.a : selected.b)) return;
+    return model.members.filter(member => member !== selected && nodes.has(member.a));
 }
 
 /** Return the retained actions in kN and kN m. Stations are member fractions. */
@@ -193,8 +201,8 @@ export function courseStatics(model: Model, memberId: string, t: number, side: S
     // At either endpoint take the inward limit using the nonempty portion.
     const segment = retainedSegment(t, side, portion);
     const { retainEnd } = segment;
-    const retainedNodes = reachableNodes(model, retainEnd ? selected.b : selected.a, selected.id);
-    const retainedMembers = model.members.filter(member => member !== selected && retainedNodes.has(member.a));
+    const retainedMembers = attachedMembers(model, selected, retainEnd);
+    if (!retainedMembers) return;
     const retainedIds = new Set(retainedMembers.map(member => member.id));
     function includes(id: string, station: number) {
         return id === memberId ? segment.includes(station) : retainedIds.has(id);
@@ -249,8 +257,9 @@ function balance(equilibrium: string, unknown: string, terms: string, value: num
     coefficient = 1): string {
     const term = coefficient === 1 ? unknown : coefficient === -1 ? '-' + unknown
         : `(${numberLatex(coefficient)})${unknown}`;
+    const applied = terms==='0' ? '' : terms.startsWith('-') ? terms : '+'+terms;
     return `<div class="worked-equation">${math(`\\sum ${equilibrium}=0\\qquad
-        ${term}+(${terms})=0`, true)}
+        ${term}${applied}=0`, true)}
         ${math(`${unknown}=${quantity(numberLatex(sectionValue(value)), unit)}`, true)}</div>`;
 }
 
@@ -311,7 +320,7 @@ function fixedHingeEquilibrium(model: Model, result: StaticsResult) {
 
 /** Render the hand calculation before any checker-specific equations. */
 export function renderCourseStatics(model: Model, member: string, station: number, side: Side, portion: 'start' | 'end' = 'start',
-    reactionsOnly = false, checkContact = true): string {
+    reactionsOnly = false, checkContact = true, stationNames?: ReadonlyMap<number,string>): string {
     const result = courseStatics(model, member, station, side, portion);
     if (!result) return '';
     const { force, moment, length } = measureUnits;
@@ -322,21 +331,29 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         : '';
     if (reactionsOnly && hinge && roller) return fixedHingeEquilibrium(model, result) + contact;
     const appliedMoments = momentTerms(result.external, result.origin);
-    // Week 01 names the vertical roller component B_y in the support equations.
-    const verticalRoller = reactionsOnly && !hinge && roller && angleVector(roller.support.angle).y === 1;
+    // Keep the vertical roller component consistent across the drawing and balances.
+    const verticalRoller = !hinge && roller && angleVector(roller.support.angle).y === 1;
     const rollerLabel = verticalRoller ? `{${result.rollerPoint}}_y` : roller?.label;
     const momentBalance = roller
         ? balance(`M_{${primaryLabel}}`, rollerLabel!, appliedMoments, result.rollerForce, force, result.arm)
         : balance(`M_{${primaryLabel}}`, `M_{${primaryLabel}}`, appliedMoments, primaryReaction.couple, moment);
     const retained = result.retainedMembers.map(member => escapeHtml(memberLabel(model, member))).join(', ');
-    const rows = cutActions.map(action => `<tr><th scope="row">${math(action.label)}</th>
+    const rows = cutActions.map(action => `<tr><th scope="row">${math(action.label === roller?.label ? rollerLabel! : action.label)}</th>
         <td>${value(action.axial, force)}</td><td>${value(action.transverse, force)}</td>
         <td>${value(action.aboutCut, moment)}</td></tr>`).join('');
     const sign = retainEnd ? -1 : 1;
-    let equilibrium = `<h3 data-study-step="Reactions">1. Support reactions</h3>
+    const body = !hinge && roller && angleVector(roller.support.angle).y === 1 &&
+        model.nodes.every(p=>p.y===result.origin.y && p.x>=result.origin.x && p.x<=roller.point.x)
+        ? beamReactionFigure({...result.origin,id:primaryLabel},{...roller.point,id:result.rollerPoint!},
+            rollerLabel!, result.external, stationNames) : '';
+    const introduction = body ? `
+        ${result.external.some(a=>a.distribution) ? '<p>Replace each distributed load by its resultant through the centroid of the load diagram.</p>' : ''}
+        <p>Take moments about ${math(primaryLabel)} to eliminate both pin reactions. Anticlockwise moments are positive.</p>` : `
         <p>For equilibrium of the whole ${model.members.length === 1 || model.nodes.every(node => node.y === model.nodes[0].y) ? 'beam' : 'frame'}, we take forces to the right, forces upwards, and counterclockwise moments as positive. The reaction forces at ${math(primaryLabel)} pass through that point. Taking moments about ${math(primaryLabel)} therefore eliminates both force components.</p>
         ${model.loads.some(load => load.kind === 'distributed') ? '<p>The signed area of each load diagram gives the resultant, which acts through the centroid of that area. A change in sign divides the diagram into regions with separate resultants. For the section equations, only the area over the retained segment contributes.</p>' : ''}
-        ${roller ? `<p>Take the roller reaction ${math(rollerLabel!)} as positive along the support normal.</p>` : ''}
+        ${roller ? `<p>Take the roller reaction ${math(rollerLabel!)} as positive along the support normal.</p>` : ''}`;
+    let equilibrium = `<h3 data-study-step="Reactions">1. Support reactions</h3>${body}
+        ${introduction}
         ${momentBalance}
         <p>Horizontal and vertical equilibrium determine the remaining reaction components.</p>
         ${balance('F_x', `{${primaryLabel}}_x`, signedTerms(result.horizontal), primaryReaction.fx, force)}
@@ -377,7 +394,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         if (hinge) return equilibrium + hingeTransfer(result);
         if (roller) {
             const check = momentTerms([...result.external, primaryReaction], roller.point);
-            equilibrium += `<p data-study-step="Check">Taking moments about the roller eliminates its reaction and checks the other reactions.</p>
+            equilibrium += `<p data-study-step="Check" data-use-reactions>Taking moments about the roller eliminates its reaction and checks the other reactions.</p>
                 <div class="worked-equation">${math(`\\sum M_{${result.rollerPoint}}=${check}=0.`, true)}</div>`;
         }
         return equilibrium + contact;
@@ -387,7 +404,7 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
     const segment = horizontalBeam ? (retainEnd ? 'right' : 'left') : (retainEnd ? 'end' : 'start');
     const limit = station === 0 ? 'right' : station === 1 ? 'left' : side;
     return equilibrium + contact + `<h3 data-free-body-step data-study-step="Free body">2. Free body at the cut</h3>
-        <p>Keep the ${segment} portion of member ${escapeHtml(memberLabel(model, result.selected))} at ${math('x=' + quantity(numberLatex(result.station), length))} (just ${limit})${retained ? ' and the attached members ' + retained : ''}. Each force contributes its signed moment about the cut. An applied couple contributes directly, independently of its position on the retained segment.</p>
+        <p>Keep the ${segment} portion of member ${math(memberLabel(model, result.selected))} at ${math('x=' + quantity(numberLatex(result.station), length))} (just ${limit})${retained ? ' and the attached members ' + retained : ''}. Each force contributes its signed moment about the cut. An applied couple contributes directly, independently of its position on the retained segment.</p>
         ${rows ? `<div class="worked-table"><table class="data-table"><caption>External actions on the retained free body in local axes</caption><thead><tr><th>Action</th><th>Axial force</th><th>Transverse force</th><th>Moment about cut</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No external actions act on this free body.</p>'}
         <h3 data-study-step="Equilibrium" data-use-cut>3. Section equilibrium</h3>
         <p>Local ${math('x')} follows the member, and local ${math('y')} points 90 degrees counterclockwise from it. On this face, positive normal force ${math('N')} acts along ${math(retainEnd ? '-x' : '+x')}, positive shear force ${math('V')} acts along ${math(retainEnd ? '+y' : '-y')}, and positive bending moment ${math('M')} acts ${retainEnd ? 'clockwise' : 'counterclockwise'}. The normal force ${math('N')} and shear force ${math('V')} pass through the cut. Taking moments about the cut therefore gives the bending moment ${math('M')} directly.</p>
@@ -432,7 +449,7 @@ export function renderForceSuperposition(model: Model, member: string, station: 
     const contact = total.roller ? contactCheck([{ label: total.rollerPoint!, normal: total.rollerForce,
         angle: total.roller.support.angle }]) : '';
     return contact + `<p>For a linear response, each load acts separately on the same structure with unchanged supports. We add the signed contributions to the shear force ${math('V')} and bending moment ${math('M')} at ${math('x=' + quantity(numberLatex(total.station), measureUnits.length))}
-        on ${escapeHtml(memberLabel(model, total.selected))} (just ${limit}).</p>
+        on ${math(memberLabel(model, total.selected))} (just ${limit}).</p>
         <div class="worked-table"><table class="data-table"><caption>Contributions of the individual loads at the selected section</caption><thead><tr><th>Load</th><th>Shear force ${math('V')} (kN)</th><th>Bending moment ${math('M')} (kN m)</th></tr></thead>
         <tbody>${rows.join('')}<tr><th scope="row">Combined</th><td>${math(numberLatex(sectionValue(total.V)))}</td>
         <td>${math(numberLatex(sectionValue(total.M)))}</td></tr></tbody></table></div>

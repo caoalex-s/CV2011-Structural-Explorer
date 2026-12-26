@@ -1,10 +1,11 @@
+import { showChoices, symbolChoice } from './workspace-choices.js';
 /** Object properties and joint constraints. Edits pass through the app's undo boundary. */
 import { endConnection, nodeLabels, position, referenceMember } from './engine.js';
 import type { Analysis, Connection, ConnectionRule, Load, Member, Model } from './engine.js';
 import { jointConnections, memberLabel } from './model-view.js';
 import type { Selection } from './model-view.js';
 import { bindDirectionDial, directionDial } from './direction-dial.js';
-import { loadLabels, validLoadLabel } from './load-labels.js';
+import { loadLabels, loadLabelLatex, validLoadLabel } from './load-labels.js';
 import { math, quantity } from './math.js';
 import { escapeHtml as escape, formatNumber as number } from './ui.js';
 
@@ -67,17 +68,23 @@ export function renderInspector(options: InspectorOptions): void {
         clearSelection, removeSelected, projectToMember, notify: toast } = options;
     function connectionEditor(member: Member, end: 'a' | 'b'): string {
         const node = model.nodes.find(node => node.id === member[end])!;
-        const label = `${memberLabel(model, member)} at ${nodeLabels(model).get(node.id)}`;
-        if (referenceMember(model, node.id) === member.id) return `<p class="small"><b>${label}</b>: reference side</p>`;
+        const memberName = memberLabel(model, member);
+        const point = nodeLabels(model).get(node.id)!;
+        const label = `${memberName} at ${point}`;
+        const heading = `${symbolChoice(memberName)} at ${math(point)}`;
+        if (referenceMember(model, node.id) === member.id) return `<p class="small">${heading} · reference side</p>`;
         const connection = endConnection(model, member, end);
         const rows = (['axial', 'transverse', 'rotation'] as const).map(direction => {
             const value = connection[direction], name = direction === 'axial' ? 'Axial N / local x' : direction === 'transverse' ? 'Shear V / local y' : 'Moment M / rotation';
+            const caption = name.replace(/\b[NVMxy]\b/g, symbol=>math(symbol));
             const attributes = `data-connection-member="${escape(member.id)}" data-end="${end}" data-direction="${direction}"`;
-            return `<label class="field">${name}<select ${attributes} aria-label="${name}: ${label}">${[['rigid', 'Continuous'], ['free', 'Released'], ['spring', 'Elastic spring']].map(([key, caption]) => `<option value="${key}" ${key === (typeof value === 'number' ? 'spring' : value) ? 'selected' : ''}>${caption}</option>`).join('')}</select></label>${typeof value === 'number' ? `<label class="field">Stiffness (${direction === 'rotation' ? 'kN m/rad' : 'kN/m'})<input type="number" min="0" step="any" value="${value}" ${attributes} data-stiffness="true" aria-label="${direction} stiffness: ${label}"></label>` : ''}`;
+            return `<label class="field"><span>${caption}</span><select ${attributes} aria-label="${name}: ${label}">${[['rigid', 'Continuous'], ['free', 'Released'], ['spring', 'Elastic spring']].map(([key, caption]) => `<option value="${key}" ${key === (typeof value === 'number' ? 'spring' : value) ? 'selected' : ''}>${caption}</option>`).join('')}</select></label>${typeof value === 'number' ? `<label class="field">Stiffness (${direction === 'rotation' ? 'kN m/rad' : 'kN/m'})<input type="number" min="0" step="any" value="${value}" ${attributes} data-stiffness="true" aria-label="${direction} stiffness: ${label}"></label>` : ''}`;
         }).join('');
         const result = analysis.connections?.find(item => item.member === member.id && item.end === end);
         const response = result && resultsVisible ? `<p class="small">Relative rotation ${math('\\Delta\\theta = ' + quantity(number(result.relativeRotation), '\\mathrm{rad}'))}<br>Axial slip = ${number(result.axialSlip * 1000)} mm<br>Transverse slip = ${number(result.transverseSlip * 1000)} mm</p>` : '';
-        return `<details class="connection-editor" open><summary>${label}</summary>${rows}${response}</details>`;
+        if (document.body.classList.contains('drawing-workspace'))
+            return `<section class="connection-editor"><strong>${heading}</strong>${rows}${response}</section>`;
+        return `<details class="connection-editor" open><summary>${heading}</summary>${rows}${response}</details>`;
     }
     function bindConnectionEditors(container: HTMLElement) {
         container.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-connection-member]').forEach(input => input.onchange = () => {
@@ -115,13 +122,13 @@ export function renderInspector(options: InspectorOptions): void {
         }
         // Load intensity is presented downward-positive as in Tutorial 5. Stored
         // force components remain upward-positive for model-file compatibility.
-        const field = (key: string, label: string, step = 'any', direction = 1) => `<label class="field">${label}<input type="number" data-property="${key}" data-direction="${direction}" value="${Number(item[key] ?? (key === 'rotationStiffness' ? 20000 : 0)) * direction}" step="${step}"></label>`;
+        const field = (key: string, label: string, step = 'any', direction = 1) => `<label class="field"><span>${label}</span><input type="number" data-property="${key}" data-direction="${direction}" value="${Number(item[key] ?? (key === 'rotationStiffness' ? 20000 : 0)) * direction}" step="${step}"></label>`;
         let html = `<h3>${escape(selected.type[0].toUpperCase() + selected.type.slice(1))} properties</h3>`;
         if (selected.type === 'load' || selected.type === 'support') html += `<label class="field">Attached member<select data-property="member">${model.members.map(member => `<option value="${escape(member.id)}" ${member.id === item.member ? 'selected' : ''}>${memberLabel(model, member)}</option>`).join('')}</select></label>`;
         if (selected.type === 'node') {
             const node = model.nodes.find(node => node.id === selected!.id)!;
             const connected = jointConnections(model, node), reference = referenceMember(model, node.id);
-            html += `<p class="small">Node <b>${nodeLabels(model).get(node.id)}</b> · labels update automatically when nodes are added or removed.</p>` + field('x', math('x') + ' (m)') + field('y', math('y') + ' (m)');
+            html += `<p class="small">Joint ${math(nodeLabels(model).get(node.id)!)} · labels update automatically when nodes are added or removed.</p>` + field('x', math('x') + ' (m)') + field('y', math('y') + ' (m)');
             const jointNames: Record<string, string> = { rigid: 'Rigid joint', pinned: 'Internal pin / hinge', 'semi-rigid': 'Semi-rigid joint', custom: 'Member-specific constraints' };
             html += `<label class="field">Joint connection<select data-property="joint">${Object.entries(jointNames).map(([kind, label]) => `<option value="${kind}" ${kind === (node.joint || 'rigid') ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
             if (node.joint === 'semi-rigid') html += field('rotationStiffness', `Rotational stiffness ${math('k_\\theta')} (kN m/rad)`);
@@ -130,7 +137,7 @@ export function renderInspector(options: InspectorOptions): void {
         }
         if (selected.type === 'member') {
             const member = model.members.find(member => member.id === selected!.id)!;
-            html += `<p class="small">Member <b>${memberLabel(model, member)}</b></p>`
+            html += `<p class="small">Member ${symbolChoice(memberLabel(model, member))}</p>`
                 + field('EA', `Axial rigidity ${math('EA')} (kN)`)
                 + field('EI', `Flexural rigidity ${math('EI')} (${math('\\mathrm{kN}\\,\\mathrm{m}^2')})`);
             html += connectionEditor(member, 'a') + connectionEditor(member, 'b');
@@ -151,7 +158,7 @@ export function renderInspector(options: InspectorOptions): void {
                         angleField('magnitude', 'Magnitude (kN)', Number(forceMagnitude(load).toPrecision(15)))) + '</div>';
                 const components = field('fx', 'Horizontal (kN)') + field('fy', 'Vertical (kN)')
                     + '<p class="small">Positive components act right and up.</p>';
-                html += sandbox ? '<details class="force-components"><summary>Global components</summary>' + components + '</details>' : components;
+                html += sandbox ? '<div class="force-components">' + components + '</div>' : components;
             }
             if (item.kind === 'moment') {
                 html += sandbox ? '<div class="load-direction-fields">'
@@ -174,37 +181,22 @@ export function renderInspector(options: InspectorOptions): void {
             }
             html += `<details class="inspector-help"><summary>Load notation and directions</summary><p class="small">Use ${math('P')} or ${math('F')} for a force, ${math('M')} for a couple, and ${math('w')} or ${math('q')} for distributed loading. To enter ${math('P_1')} or ${math('M_0')}, type <code>P_1</code> or <code>M_0</code>. Each load has its own label.</p><p class="small">The action belongs to this member side at a joint. Arrows retain their physical line of action; moment arcs retain their application centre.</p></details>`;
         }
-        const editorKey = selected.type + ':' + selected.id;
-        const expanded = container.dataset.object === editorKey && container.querySelector('details.load-settings')?.hasAttribute('open');
-        const componentsOpen = container.dataset.object === editorKey && container.querySelector('details.force-components')?.hasAttribute('open');
-        container.dataset.object = editorKey;
         container.innerHTML = html + '<button id="delete-selected">Delete selected object</button>';
         if (document.body.classList.contains('drawing-workspace') && selected.type === 'load') {
             const heading = container.querySelector('h3')!;
             const label = loadLabels(model).get(selected.id)!;
             heading.textContent = (item.kind === 'force' ? 'Point force' : item.kind === 'moment' ? 'Applied moment' : 'Distributed load') + ' · ';
-            const [symbol, subscript] = label.split('_');
-            const notation = document.createElement('i');
-            notation.textContent = symbol;
-            if (subscript) {
-                const index = document.createElement('sub');
-                index.textContent = subscript;
-                notation.append(index);
-            }
-            heading.append(notation);
+            heading.insertAdjacentHTML('beforeend',math(loadLabelLatex(label)));
             const directions = container.querySelector('.load-direction-fields')!;
-            const components = container.querySelector<HTMLDetailsElement>('.force-components');
-            const settings = document.createElement('details');
+            const components = container.querySelector('.force-components');
+            const settings = document.createElement('div');
             settings.className = 'load-settings';
-            settings.open = !!expanded;
-            settings.innerHTML = '<summary>Attachment and notation</summary>';
             for (const child of [...container.children])
                 if (child !== heading && child !== directions && child !== components &&
                     !child.querySelector('[data-property="t"], [data-property="end"]')) settings.append(child);
             // Place exact station entries after the load's direction and strength.
             for (const input of container.querySelectorAll('[data-property="t"], [data-property="end"]'))
                 container.append(input.closest('label')!);
-            if (components) components.open = !!componentsOpen;
             container.append(settings);
         }
         container.onkeydown = event => {
@@ -303,7 +295,7 @@ export function renderInspector(options: InspectorOptions): void {
                 if (document.activeElement !== document.body) return;
                 const edited = container.querySelector<HTMLElement>('[data-property="' + CSS.escape(key) + '"]');
                 if (!edited) return;
-                const visible = [...container.querySelectorAll<HTMLElement>('input, select, button, summary, [role="slider"]')]
+                const visible = [...container.querySelectorAll<HTMLElement>('input, select, button, summary, [role="slider"], [role="radio"][tabindex="0"]')]
                     .filter(control => control.checkVisibility() && !control.matches(':disabled, input[type="radio"]:not(:checked)'));
                 const next = visible[visible.indexOf(edited) + focusStep] ?? edited;
                 next.focus({preventScroll:true});
@@ -311,6 +303,17 @@ export function renderInspector(options: InspectorOptions): void {
         }
         container.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-property]').forEach(input =>
             input.addEventListener('change', () => changeProperty(input)));
+        if (document.body.classList.contains('drawing-workspace')) {
+            for (const field of container.querySelectorAll('select')) {
+                const label = field.closest('label');
+                if (field.options.length===1 && label) label.hidden = true;
+                else {
+                    const name = field.getAttribute('aria-label') ?? label?.firstChild?.textContent ?? 'Property';
+                    const member = field.dataset.property==='member' || field.dataset.property==='referenceMember';
+                    showChoices(field,name,member ? symbolChoice : undefined);
+                }
+            }
+        }
         const dial = container.querySelector<SVGSVGElement>('.direction-dial');
         if (dial && selected.type === 'load') {
             const load = model.loads.find(load => load.id === selected.id)!;

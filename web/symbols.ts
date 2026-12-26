@@ -65,6 +65,24 @@ export function forceSymbol(x: number, y: number, fx: number, fy: number, color:
     // Keep the hit region on the actual arrow for forces in every direction.
     return `<g data-vector="force" data-origin-x="${x}" data-origin-y="${y}">${leader}<path class="hit" d="M ${tail.x} ${tail.y} L ${tip.x} ${tip.y}"/><path d="M ${tail.x} ${tail.y} L ${tip.x} ${tip.y}" stroke="${color}" stroke-width="${courseStroke.action}" fill="none"/>${arrowHead(tip.x, tip.y, ux, uy, color, length)}${label ? `<text x="${tail.x + 8}" y="${tail.y - 9}" class="svg-label" style="fill:${color}">${symbolLabel(label)}</text>` : ''}</g>`;
 }
+/** A cut shares its origin with axial force, shear and sometimes a point
+ * load. Draw the moment in the outer quadrant clear of both force axes.
+ * Angles increase anticlockwise in member axes, with screen y downwards. */
+export function sectionMomentSymbol(x: number, y: number, moment: number, outward: number) {
+    if (Math.abs(moment) < 1e-12) return '';
+    const middle = outward > 0 ? Math.PI / 4 : 3 * Math.PI / 4;
+    const sense = Math.sign(moment);
+    const halfArc = sense * Math.PI / 6;
+    const radius = 44;
+    const point = (angle: number) => ({x:x + radius*Math.cos(angle), y:y - radius*Math.sin(angle)});
+    const start = point(middle - halfArc);
+    const angle = middle + halfArc;
+    const end = point(angle);
+    const arc = `M ${start.x} ${start.y} A ${radius} ${radius} 0 0 ${sense > 0 ? 0 : 1} ${end.x} ${end.y}`;
+    const head = arrowHead(end.x, end.y, -sense*Math.sin(angle), -sense*Math.cos(angle), courseColors.force);
+    return `<g data-vector="moment" data-origin-x="${x}" data-origin-y="${y}"><path d="${arc}" fill="none" stroke="${courseColors.force}" stroke-width="${courseStroke.action}"/>${head}</g>`;
+}
+
 export function momentGeometry(x: number, y: number, moment: number, radius = 25) {
     const positive = moment >= 0, startAngle = positive ? -Math.PI / 4 : 5 * Math.PI / 4;
     const endAngle = positive ? 5 * Math.PI / 4 : -Math.PI / 4;

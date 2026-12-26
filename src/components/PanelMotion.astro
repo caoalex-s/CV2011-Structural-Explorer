@@ -5,14 +5,14 @@ const {wall} = Astro.props;
 ---
 <figure class="motion" data-mechanism={wall ? 'wall' : 'open'}>
   <svg viewBox="0 0 330 237" role="img" aria-label={wall ? 'First-order displacement of a braced panel about the left pin.' : 'Sway of an unbraced panel. The top joints move together.'}>
-    <path d={'M60 188H260V38H60Z'+(wall?' M60 188L260 38':'')} stroke={courseColors.member} stroke-width="2.5" fill="none"/>
+    <path d={'M60 188H260V38H60Z'+(wall?' M60 188L260 38':'')} class="beam-stroke"/>
     <g set:html={supportSymbol('pin',60,188)} />
     <g data-roller set:html={supportSymbol('roller',260,188,wall?-90:0)}/>
     <g data-displacement transform="translate(60 188) scale(1 -1)">
       <path fill="none" stroke={courseColors.force} stroke-dasharray="6 4" stroke-width="2.5"/>
       <g set:html={openJoint(0,0)+openJoint(200,0)+openJoint(200,150)+openJoint(0,150)}/>
     </g>
-    <g font-style="italic" font-size="15">
+    <g class="svg-variable" font-size="16">
       <text x="37" y="186">A</text><text x="246" y="211">B</text>
       <text x="270" y="43">C</text><text x="55" y="27">D</text>
     </g>

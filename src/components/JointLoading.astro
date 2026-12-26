@@ -10,12 +10,12 @@ const raw = String.raw;
   {[0,-2,2].map((load,index) => <div data-view hidden={index !== 0}>
     <figure class="cut-figure">
       <svg viewBox="0 0 324 234" role="img" aria-label={'Truss with 8 kN down at C. Vertical load at D in kN, positive upwards, '+load}>
-        <path d="M54 180H270L162 36Z M162 36V180" fill="none" stroke={courseColors.member} stroke-width="3"/>
+        <path d="M54 180H270L162 36Z M162 36V180" class="beam-stroke"/>
         <g set:html={supportSymbol('pin',54,180)+supportSymbol('roller',270,180)+
           forceSymbol(162,36,0,-1,courseColors.force,'',27,6)+
           forceSymbol(162,180,0,load,courseColors.force,'',36,6,load < 0)+
           openJoint(54,180)+openJoint(270,180)+openJoint(162,180)+openJoint(162,36)} />
-        <g font-size="15" font-style="italic">
+        <g font-size="16" class="svg-variable">
           <text x="34" y="176">A</text><text x="282" y="176">B</text>
           <text x="142" y="36">C</text><text x="142" y="199">D</text>
         </g>

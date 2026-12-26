@@ -14,16 +14,16 @@ const { force, member, muted, reaction } = courseColors;
       const factor = Math.min(1,height / 15);
       return `<g transform="translate(${50 + (i + 1) * 26} 106) scale(${factor})">${forceSymbol(0,0,0,-1,force,'',height/factor,0)}</g>`;
     }).join('')} />
-    <g stroke={member} stroke-width="2">
-      <path d="M50 109H440" stroke-width="4"/>
+    <path d="M50 109H440" class="beam-stroke"/>
+    <g class="support-stroke">
       <g transform="translate(50 109)" set:html={supportShape('pin')} />
       <g transform="translate(440 109)" set:html={supportShape('roller')} />
     </g>
-    <g font-size="19" fill={member} font-style="italic">
-      <text x="23" y="104">A</text><text x="457" y="104">B</text>
+    <g font-size="19" fill={member}>
+      <text font-style="italic" x="23" y="104">A</text><text font-style="italic" x="457" y="104">B</text>
     </g>
-    <path data-cut d="M245 18V234" stroke={member} stroke-width="1.7" stroke-dasharray="6 4" />
-    <path data-segment d="M50 202H245" stroke={member} stroke-width="4" />
+    <path data-cut d="M245 18V234" class="selected-cut" />
+    <path data-segment d="M50 202H245" class="beam-stroke" />
     <g data-resultant transform="translate(180 91)">
       <path data-leader d="M0 0V111" stroke={muted} stroke-width="1.5" stroke-dasharray="4 4"/>
       <circle r="5" fill={reaction} stroke={member} stroke-width="1"/>

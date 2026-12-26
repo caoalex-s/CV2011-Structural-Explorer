@@ -1,5 +1,8 @@
 /** Method selection and result binding for the current sandbox drawing. */
-import type { Portion } from './section-portion.js';
+import { allWeeks } from './free-drawing.js';
+import { retainedSegment, type Portion } from './section-portion.js';
+import { showChoices } from './workspace-choices.js';
+import { methodSummary } from './method-summary.js';
 import { presentSteps } from './solution-reader.js';
 import { criticalFigure } from './beam-diagrams.js';
 import { criticalSolution } from './beam-critical.js';
@@ -11,9 +14,9 @@ import { courseStatics, renderCourseStatics, renderForceSuperposition } from './
 import { analyse, position, type Analysis, type Model } from './engine.js';
 import { sampleSection } from './responses.js';
 import { sectionFreeBody } from './section-free-body.js';
-import { loadLabels } from './load-labels.js';
+import { loadLabels, loadLabelLatex } from './load-labels.js';
 import { renderLiveCourseMethod } from './sandbox-methods.js';
-import { superpositionPractice } from './week04-workshop.js';
+import { superpositionPractice, workshopStations } from './week04-workshop.js';
 import { math, numberLatex, measureUnits, quantity } from './math.js';
 import { escapeHtml } from './ui.js';
 
@@ -118,15 +121,28 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
             answers.push({symbol,unit:force,value:values.primaryReaction.fy,hint:'Check '+equilibrium+' for the whole structure.'});
         }
     } else if (values) {
-        prompt = 'Find the signed actions at '+math('x='+quantity(numberLatex(values.station),measureUnits.length))+
-            ' from the member start. Use the '+side+'-hand limit.';
+        const segment = retainedSegment(station,side,portion);
+        const atLoad = model.loads.filter(l=>l.member===member && l.kind!=='distributed' && l.t===station);
+        const atSupport = model.supports.some(s=>s.member===member && s.t===station);
+        const interior = station > 0 && station < 1;
+        const limit = interior && (atLoad.length || atSupport) ? (side==='left' ? '^-' : '^+') : '';
+        prompt = 'Find '+math('V'+limit)+' and '+math('M'+limit)+' at '+
+            math('x='+quantity(numberLatex(values.station),measureUnits.length))+'.';
+        if (limit) {
+            const labels = loadLabels(model);
+            const actions = atLoad.map(l=>math(loadLabelLatex(labels.get(l.id)!)));
+            if (atSupport) actions.push('the support reaction');
+            prompt += ' Cut just '+(side==='left' ? 'before' : 'after')+' the marked station. '+
+                (segment.includes(station) ? 'Include ' : 'Exclude ')+actions.join(' and ')+
+                (segment.includes(station) ? ' on' : ' from')+' the retained segment.';
+        }
         answers.push({symbol:'V',unit:force,value:values.V,hint:'Resolve the forces normal to the member. Check which side of the cut contains each point load.'},
             {symbol:'M',unit:measureUnits.moment,value:values.M,hint:'Take moments about the cut. Use the centroid of the load on the retained portion.'});
         hint = 'Use the retained segment. In member axes, apply '+equilibrium+' and '+math('\\sum M_{\\mathrm{cut}}=0')+
             '. A distributed load contributes only over the length you retain.';
         const sample = sampleSection(analysis,member,station,side,model);
-        if (sample) figure = '<details class="individual-body"><summary>Free body</summary>'+
-            sectionFreeBody(model,analysis,member,station,side,sample,portion,undefined,true)+'</details>';
+        if (sample) figure = '<div class="individual-body">'+
+            sectionFreeBody(model,analysis,member,station,side,sample,portion,undefined,true)+'</div>';
     }
     panel.hidden = false;
     panel.innerHTML = '<p>'+prompt+'</p><div class="attempt-fields">'+
@@ -134,18 +150,25 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
             '<option value="indeterminate">Stable and indeterminate</option><option value="unstable">Unstable</option></select></label>' : '')+
         answers.map(({symbol,unit})=>'<label>'+math(symbol+'\\;('+unit+')')+'<input type="number" step="any" autocomplete="off"></label>').join('')+
         '<button type="button">Check</button></div><div role="status"></div>'+
-        '<details><summary>Hint</summary><p>'+hint+'</p></details>'+figure;
+        '<details><summary>Hint</summary><p>'+hint+'</p>'+figure+'</details>';
     const feedback = panel.querySelector<HTMLElement>('[role=status]')!;
     const fields = panel.querySelectorAll('input');
     const classification = panel.querySelector('select');
-    panel.oninput = event => { event.stopPropagation(); feedback.replaceChildren(); };
+    if (classification) showChoices(classification,'Structure');
+    const check = panel.querySelector('button')!;
+    check.hidden = true;
+    panel.oninput = event => {
+        event.stopPropagation();
+        check.hidden = classification ? !classification.value : !Array.from(fields).some(field=>field.value!=='');
+        feedback.replaceChildren();
+    };
     panel.onkeydown = event => {
         if (event.key==='Enter' && event.target instanceof HTMLInputElement) {
             event.preventDefault();
-            panel.querySelector('button')!.click();
+            check.click();
         }
     };
-    panel.querySelector('button')!.onclick = () => {
+    check.onclick = () => {
         const category = analysis.status==='unstable' ? 'unstable' : analysis.degree ? 'indeterminate' : 'determinate';
         if (classification && classification.value!==category) {
             feedback.textContent = classification.value ? 'Check the restraint directions and the number of independent equations.' : 'Choose a classification first.';
@@ -155,9 +178,14 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
             const response = fields[i].valueAsNumber;
             // Accept answers rounded to three significant figures or two decimal places.
             const tolerance = Math.max(.0051,.005*Math.abs(value));
+            const opposite = Number.isFinite(response) && Math.abs(response-value)>tolerance && Math.abs(response+value)<=tolerance;
+            if (opposite && figure) panel.querySelector('details')!.open = true;
             const message = !Number.isFinite(response) ? 'Enter a value.' :
                 Math.abs(response-value)<=tolerance ? 'Correct.' :
-                Math.abs(response+value)<=tolerance ? 'Check the sign against the positive direction.' : hint;
+                opposite && figure ? 'Check the sign. The magnitude is correct. '+
+                    (symbol==='V' ? 'The shear force acts ' : 'The bending moment acts ')+
+                    (value < 0 ? 'opposite to' : 'in the direction of')+' the positive arrow below.' :
+                opposite ? 'Check the sign against the positive direction.' : hint;
             return '<p>'+math(symbol)+' · '+message+'</p>';
         });
         feedback.innerHTML = (classification ? '<p>Correct classification.</p>' : '')+results.join('');
@@ -165,9 +193,10 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
 }
 
 export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, sourceWeek?: number,
-    onPortionChange: () => void = () => {}) {
+    onPortionChange: () => void = () => {}, originalBeam?: Model) {
     host.id = 'sandbox-worked-methods';
     host.className = 'panel sandbox-course-method';
+    const standalone = !sourceWeek && !lesson && !allWeeks();
     const options = methodGroups.map(group =>
         '<optgroup label="' + escapeHtml(group.label) + '">' + group.options.map(value =>
             '<option value="' + value + '">' + escapeHtml(methods[value]) + '</option>').join('') + '</optgroup>').join('');
@@ -211,6 +240,10 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
     else if (lesson.startsWith('week01-')) method.value = 'stability';
     else method.value = practice ? 'force-superposition' : recommended[lesson] ?? 'sections';
     if (lesson === 'right-angle-cantilever') shearRigidity.value = '120000';
+    const summary = !sourceWeek || sourceWeek<=4 ? methodSummary(form,()=>{
+        const name = method.selectedOptions[0].text;
+        return portionField.hidden ? name : name+' · '+portion.selectedOptions[0].text;
+    },standalone) : undefined;
     const retainedPortion = (): Portion => portion.value === 'end' ? 'end' : 'start';
     let preferredPortion = retainedPortion();
     portion.onchange = () => {
@@ -229,6 +262,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
         shearFactor.disabled = virtual.hidden || shearRigidity.value === '';
     }
     updateOptions();
+    summary?.update();
     method.onchange = () => onPortionChange();
     // Keep the live figure and its handler when a cut or method changes.
     const body = document.getElementById('section-free-body') as HTMLDetailsElement;
@@ -261,7 +295,11 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
         const retained = retainedPortion();
         if (!canGenerate()) return;
         if (selected === 'stability') html = renderStability(model, current.analysis);
-        else if (selected === 'sections') html = renderCourseStatics(model, member, station, side, retained);
+        else if (selected === 'sections') {
+            const stations = originalBeam ? workshopStations(originalBeam,model) : [];
+            const names = new Map(stations.map(point=>[point.x,point.name]));
+            html = renderCourseStatics(model, member, station, side, retained, false, true, names);
+        }
         else if (selected === 'force-superposition') html = renderForceSuperposition(model, member, station, side, retained);
         else if (selected === 'virtual-work') {
             const shear = shearRigidity.value === '' ? undefined :
@@ -318,9 +356,11 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
         focus() {
             host.open = true;
             if (!output.childElementCount && (!sourceWeek || sourceWeek<=4)) prepareAttempt(attempt,current,method.value,retainedPortion());
-            const target = attempt.hidden || matchMedia('(max-width:750px)').matches ? host : document.querySelector('.beam-activities')!;
+            // Keep the selected cut and its controls in view before the first attempt.
+            const target = document.querySelector('.beam-activities:not([hidden])') ?? host;
             target.scrollIntoView({ block: 'start' });
-            method.focus({ preventScroll: true });
+            const choice = form.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
+            (summary?.change ?? choice ?? method).focus({ preventScroll: true });
         },
         update(cut: Cut) {
             current = cut;
@@ -335,6 +375,19 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
             portion.options[1].text = horizontal ? 'Right segment' : 'End of member';
             portion.disabled = cut.station === 0 || cut.station === 1;
             portion.value = portion.disabled ? (cut.station === 0 ? 'end' : 'start') : preferredPortion;
+            if (standalone) {
+                // A numerical result alone does not establish that the current
+                // cut can be solved using the equilibrium equations we teach.
+                const sections = cut.analysis.status==='stable' && !cut.analysis.degree &&
+                    !!courseStatics(cut.model,cut.member,cut.station,cut.side,retainedPortion());
+                const available = new Set(['stability']);
+                if (sections) available.add('sections');
+                if (sections && cut.model.loads.length>1) available.add('force-superposition');
+                for (const option of method.options) option.hidden = !available.has(option.value);
+                if (!available.has(method.value)) method.value = sections ? 'sections' : 'stability';
+                updateOptions();
+            }
+            summary?.update();
             const hadResult = output.childElementCount > 0;
             button.disabled = !canGenerate();
             clear(button.disabled ? cut.analysis.message : hadResult ? 'Drawing or cut changed. Generate a solution for the current state.' : '');

@@ -1,9 +1,10 @@
+import { workspaceDialog } from './workspace-choices.js';
 import { practiceTruss } from './truss-practice.js';
 import { slabCase } from './slab-load.js';
 import { readPlace, readingPath } from './reading-place.js';
 import { balanceParts } from './beam-equilibrium.js';
 /** Course navigation and the reference derivation shared by all sandbox editors. */
-import { curriculum, type WorkedExample } from './curriculum.js';
+import { curriculum, lastPilotWeek, type WorkedExample } from './curriculum.js';
 import { math } from './math.js';
 import { escapeHtml } from './ui.js';
 
@@ -69,7 +70,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
     const host = document.createElement('section');
     host.className = 'sandbox-course';
     host.setAttribute('aria-label', 'Course examples in the sandbox');
-    const options = curriculum.map(unit => '<optgroup label="Week ' + unit.week + ' · ' + escapeHtml(unit.title) + '">' +
+    const options = curriculum.map(unit => '<optgroup ' + (unit.week > lastPilotWeek ? 'disabled ' : '') + 'label="Week ' + unit.week + ' · ' + escapeHtml(unit.title) + '">' +
         unit.examples.map(example => '<option value="' + escapeHtml(sandboxExamplePath(example)) + '">' +
             escapeHtml(example.title) + '</option>').join('') + '</optgroup>').join('');
     host.innerHTML = '<form class="sandbox-course-picker"><label>Course example <select name="example">' +
@@ -92,7 +93,8 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         (workspace.querySelector('.workspace-intro') ?? workspace.firstElementChild)?.after(host);
     }
     let state: HTMLElement | null = null;
-    let changedMessage = 'The current drawing differs from the original example below.';
+    let changedMessage = placement ? 'Drawing edited' : 'The current drawing differs from the original example.';
+    let reference: ReturnType<typeof workspaceDialog> | undefined;
     const place = active && new URLSearchParams(location.search).has('fromCourse')
         ? readPlace(active.example.sandbox.id) : undefined;
     if (active) {
@@ -111,17 +113,26 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         }
         const slab = active.example.sandbox.id === 'tributary-load';
         const task = practice?.task ?? exampleTask(active.example, query);
-        const reference = '<p class="sandbox-course-task">' + courseProse(task) +
-            '</p><p class="sandbox-course-state small" role="status" hidden></p>' +
-            // The original example may have different loads. Use the generated
-            // solution for the drawing, and the return link for the written steps.
-            (practice ? '' : '<details class="sandbox-course-reference"><summary>' +
-            (slab ? 'Reference solution at 2 m spacing' : placement ? 'Original worked solution' : 'Worked solution for the original problem') + '</summary><p>' +
-            courseProse(active.example.problem) + '</p><ol>' + referenceSolution(active.example) + '</ol>' +
-            '<a href="' + escapeHtml(lessonPath) + '">Open the Week ' +
-            (place?.week ?? active.week) + ' lesson</a></details>');
-        host.insertAdjacentHTML('beforeend', placement
-            ? '<details><summary>Example notes</summary>' + reference + '</details>' : reference);
+        host.insertAdjacentHTML('beforeend','<p class="sandbox-course-task">'+courseProse(task)+'</p>'+
+            '<span class="sandbox-course-state small" role="status" hidden></span>');
+        // Keep the original loading separate from the solution generated for an
+        // edited model. Independent problems do not offer the textbook answer.
+        if (!practice) {
+            const content = '<p>'+courseProse(active.example.problem)+'</p><ol>'+referenceSolution(active.example)+'</ol>'+
+                '<a href="'+escapeHtml(lessonPath)+'">Open the Week '+(place?.week ?? active.week)+' lesson</a>';
+            if ((place?.week ?? active.week)<=4) {
+                reference = workspaceDialog(slab ? 'Reference solution at 2 m spacing' : 'Original worked solution');
+                reference.dialog.classList.add('sandbox-course-reference');
+                reference.dialog.insertAdjacentHTML('beforeend',content);
+                reference.trigger.classList.add('open-reference');
+                reference.trigger.textContent = slab ? 'Solution at 2 m spacing' : 'View original solution';
+                host.append(reference.trigger);
+                document.body.append(reference.dialog);
+            } else {
+                host.insertAdjacentHTML('beforeend','<details class="sandbox-course-reference"><summary>Original worked solution</summary>'+
+                    content+'</details>');
+            }
+        }
         state = host.querySelector('.sandbox-course-state');
     }
     const task = host.querySelector<HTMLElement>('.sandbox-course-task');
@@ -159,6 +170,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
     const snapshot = original && JSON.stringify(original);
     return {
         host,
+        reference,
         form,
         place,
         selectJoint(joint: string) {
@@ -172,6 +184,7 @@ export function mountSandboxCourse(original?: object, placement?: { picker: HTML
         update(drawing: object) {
             if (!state || !snapshot) return;
             const message = JSON.stringify(drawing) === snapshot ? '' : changedMessage;
+            reference?.trigger.classList.toggle('changed-example',!!message);
             if (state.textContent !== message) state.textContent = message;
             state.hidden = !message;
             if (task && originalTask && active && active.week <= 4) {

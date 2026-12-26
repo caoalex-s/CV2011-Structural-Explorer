@@ -1,8 +1,10 @@
 /** Course-method controls for the current ideal-truss drawing. */
+import { allWeeks } from './free-drawing.js';
+import { methodSummary } from './method-summary.js';
 import { presentSteps } from './solution-reader.js';
 import { math } from './math.js';
 import { solve, type Drawing } from './ideal-truss.js';
-import { renderTrussJoints, renderTrussSection, renderRetainedSection } from './truss-course-statics.js';
+import { trussByJoints, renderTrussJoints, renderTrussSection, renderRetainedSection } from './truss-course-statics.js';
 import { mountTrussVirtualWork } from './truss-virtual-work.js';
 
 function stability(drawing: Drawing, result: ReturnType<typeof solve>) {
@@ -22,7 +24,7 @@ function stability(drawing: Drawing, result: ReturnType<typeof solve>) {
 }
 
 export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
-    preset: { guided: boolean; checkStability?: boolean; cut?: number; side: string; retained: string },
+    preset: { useActivities: boolean; guided: boolean; checkStability?: boolean; cut?: number; side: string; retained: string },
     onReveal: (method: string) => void,
     motionFigure: (motion: ReturnType<typeof solve>['motions'][number]) => string) {
     host.className = 'panel sandbox-course-method';
@@ -65,6 +67,14 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
         axis.value = 'joints';
         retained.value = preset.retained;
     }
+    // In the interactive workspace both choices are made on the truss.
+    // The original form fields remain the single source for the calculation.
+    if (preset.useActivities) {
+        centre.parentElement!.hidden = true;
+        retained.type = 'hidden';
+    }
+    const standalone = preset.useActivities && !preset.guided && !allWeeks();
+    const summary = preset.useActivities ? methodSummary(form,()=>method.selectedOptions[0].text,standalone) : undefined;
     let focusedJoint = '';
     const clear = () => { output.replaceChildren(); status.textContent = ''; };
     function options() {
@@ -75,18 +85,23 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
         submit.innerHTML = focusedJoint && method.value === 'joints' ? 'Solve joint ' + math(focusedJoint) :
             method.value === 'stability' ? 'Check stability' : 'Generate solution';
         for (const field of [side, cut, retained]) {
-            field.parentElement!.hidden = field === retained ? !manual : manual;
-            field.disabled = cutControls.hidden || field.parentElement!.hidden;
+            const applicable = field === retained ? manual : !manual;
+            field.parentElement!.hidden = !applicable || (field === retained && preset.useActivities);
+            field.disabled = cutControls.hidden || !applicable;
         }
         axis.disabled = centre.disabled = cutControls.hidden;
         virtualPanel.hidden = pending || method.value !== 'virtual';
         submit.hidden = method.value === 'virtual';
         submit.disabled = pending;
+        summary?.update();
         if (pending) status.textContent = 'Apply the joint edits before generating a solution.';
     }
     options();
     function setDefaultCut() {
-        if (axis.value === 'joints') return;
+        if (axis.value === 'joints') {
+            if (!retained.value) retained.value = current.joints[0]?.id ?? '';
+            return;
+        }
         const coordinate = axis.value as 'x' | 'y';
         const stations = [...new Set(current.joints.map(point => point[coordinate]))].sort((a, b) => a - b);
         cut.value = stations.length > 1 ? String((stations[0] + stations[1]) / 2) : '';
@@ -119,7 +134,7 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             status.textContent = 'Enter each retained joint once. Leave at least one joint on the other side of the cut.';
             return;
         }
-        const html = method.value === 'joints' ? renderTrussJoints(current, focusedJoint) :
+        const html = method.value === 'joints' ? renderTrussJoints(current, focusedJoint, preset.useActivities) :
             axis.value === 'joints' ? renderRetainedSection(current,ids,centre.value) :
             renderTrussSection(current, cut.valueAsNumber, axis.value as 'x' | 'y',
                 side.value as 'left' | 'right', centre.value);
@@ -128,12 +143,13 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             status.textContent = 'This moment equation does not isolate a member force.';
             return;
         }
-        if (html && (preset.guided || document.body.dataset.trussActivity)) presentSteps(output);
-        if (html) onReveal(method.selectedOptions[0].text);
-        status.textContent = html ? (preset.guided ? '' : 'Solution for the current truss.') :
+        const reading = preset.guided || document.body.dataset.trussActivity;
+        status.textContent = html ? (reading ? '' : 'Solution for the current truss.') :
             method.value === 'sections'
                 ? 'Choose a cut between joints with up to three independent unknowns, or a moment centre that eliminates all but one cut force.'
                 : 'Use three independent reactions, or four reactions with a common pin that separates the truss into two parts.';
+        if (html && reading) presentSteps(output);
+        if (html) onReveal(method.selectedOptions[0].text);
     };
     return {
         clear,
@@ -149,6 +165,23 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             if (!ids.length || keep.size !== ids.length || ids.length >= current.joints.length ||
                 ids.some(id=>!current.joints.some(j=>j.id===id))) return;
             return { direction, station, keep, centre: centre.value };
+        },
+        pickSectionJoint(id: string, moveCentre: boolean) {
+            if (moveCentre || axis.value !== 'joints') {
+                if (centre.value === id) return;
+                centre.value = id;
+                centre.dispatchEvent(new Event('input', {bubbles:true}));
+                return;
+            }
+            const keep = new Set(retained.value.toUpperCase().split(/[,\s]+/).filter(Boolean));
+            if (keep.has(id)) keep.delete(id);
+            else keep.add(id);
+            if (!keep.size || keep.size === current.joints.length) {
+                status.textContent = 'Keep at least one joint on each side of the cut.';
+                return;
+            }
+            retained.value = current.joints.filter(j=>keep.has(j.id)).map(j=>j.id).join(', ');
+            retained.dispatchEvent(new Event('input', {bubbles:true}));
         },
         focusJoint(id: string) {
             if (id === focusedJoint) return;
@@ -175,6 +208,12 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             current = drawing;
             if (reset && !preset.cut && !preset.retained && !virtualLesson)
                 method.value = preset.checkStability ? 'stability' : 'joints';
+            if (standalone) {
+                const determinate = drawing.bars.length>0 && !!solve(drawing).forces && !!trussByJoints(drawing);
+                for (const option of method.options)
+                    option.hidden = option.value==='virtual' || (!determinate && option.value!=='stability');
+                if (!determinate) method.value = 'stability';
+            }
             const initial = reset || !centre.value;
             const previous = initial && preset.retained ? 'L' : initial && preset.cut ? 'C' : centre.value;
             if (initial && preset.cut) {
@@ -188,6 +227,13 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
                 axis.value = 'joints';
                 retained.value = preset.retained;
                 options();
+            }
+            // Drop deleted joints and recover a usable selection after rebuilding a model.
+            if (preset.useActivities && axis.value === 'joints') {
+                const ids = retained.value.toUpperCase();
+                const kept = drawing.joints.filter(j=>ids.includes(j.id));
+                retained.value = kept.length && kept.length < drawing.joints.length ?
+                    kept.map(j=>j.id).join(', ') : drawing.joints[0]?.id ?? '';
             }
             centre.innerHTML = drawing.joints.map(point => '<option>' + point.id + '</option>').join('');
             if (drawing.joints.some(point => point.id === previous)) centre.value = previous;

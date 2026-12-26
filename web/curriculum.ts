@@ -7,6 +7,9 @@ import { balance, check, type Balance } from './beam-equilibrium.js';
 import { weekOneCases } from './week01-workshop.js';
 import { week04WorkshopCases } from './week04-workshop.js';
 
+// Keep the full course outline visible while limiting pilot navigation.
+export const lastPilotWeek = 4;
+
 export interface WorkedExample {
     title: string;
     problem: string;

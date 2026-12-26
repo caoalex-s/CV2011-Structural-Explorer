@@ -9,13 +9,13 @@ import { beamDiagrams, criticalLinks } from './beam-diagrams.js';
 import { setWorkspaceBusy } from './workspace-readiness.js';
 import { analyse, example, lineLoadAxis, position, splitMember, nodeLabels, referenceMember } from './engine.js';
 import type { Model, Analysis, Point, Member, Support, Load, Sample } from './engine.js';
-import { courseColors, forceSymbol, momentSymbol, rotationalSpring, supportShape, symbolLabel } from './symbols.js';
+import { courseColors, courseStroke, forceSymbol, momentSymbol, openJoint, rotationalSpring, supportShape, symbolLabel } from './symbols.js';
 import { renderWorked, showWorkedSolution } from './worked.js';
 import { renderCourseConventions } from './course.js';
 import { assignLoadLabels, loadLabels } from './load-labels.js';
 import { workspaceConventions } from './axes.js';
 import { math, measureUnits, quantity } from './math.js';
-import { element as $, escapeHtml as escape, formatNumber as number, formatSectionResult, downloadJson as download } from './ui.js';
+import { element as $, showDialog, escapeHtml as escape, formatNumber as number, formatSectionResult, downloadJson as download } from './ui.js';
 import { jointConnections, memberLabel } from './model-view.js';
 import type { Selection } from './model-view.js';
 import { angleSnap, wrap } from './direction-dial.js';
@@ -25,8 +25,13 @@ import { renderResponses, sampleSection } from './responses.js';
 import { sectionFreeBody } from './section-free-body.js';
 import { createDiagramPin } from './diagram-pin.js';
 import { distributedLoad, loadEnvelopes } from './distributed-load.js';
+import { permittedMotion } from './permitted-motion.js';
+import { attachedMembers } from './course-statics.js';
+import { retainedSegment } from './section-portion.js';
+import { drawingDimensions, drawingMemberLength, distanceControl } from './sandbox-annotations.js';
 import { fitDrawing, zoomDrawing, compactDrawing, drawingKey, placeDrawingLabels } from './drawing-view.js';
 import { createSandboxCut } from './sandbox-cut.js';
+import { freeDrawingHeader } from './free-drawing.js';
 import { createDrawingWorkspace } from './drawing-workspace.js';
 import { createWorkspaceControls } from './workspace-controls.js';
 import { createLearningSession } from './learning-session.js';
@@ -47,6 +52,7 @@ renderCourseConventions();
 // On a phone the model comes first. Keep the DOM order and keyboard order together.
 const narrowWorkspace = matchMedia('(max-width: 750px)');
 function arrangeWorkspace() {
+    if (document.body.classList.contains('drawing-workspace')) return;
     for (const disclosure of document.querySelectorAll<HTMLDetailsElement>('#drawing-toolbox, .exercise-directory, .model-files')) {
         disclosure.open = !narrowWorkspace.matches && (disclosure.id === 'drawing-toolbox' || !document.body.classList.contains('drawing-workspace'));
     }
@@ -117,26 +123,29 @@ if (sandboxMethods && courseEntry && courseGuide) {
     const back = courseGuide.host.querySelector('.lesson-return');
     if (back) exampleName.append(back);
     else exampleName.textContent = 'Week ' + String(courseEntry.week).padStart(2, '0');
+    const state = courseGuide.host.querySelector('.sandbox-course-state');
+    if (state) exampleName.append(state);
     $('page-title').before(exampleName);
     const task = courseGuide.host.querySelector('.sandbox-course-task');
     if (task) document.querySelector('.workspace-intro')!.after(task);
 }
 if (drawingLesson && courseGuide) {
-    const notes = courseGuide.host.querySelector('details');
-    const lessonBanner = document.querySelector('.lesson-banner');
-    if (notes && lessonBanner) notes.append(lessonBanner);
+    const banner = document.querySelector<HTMLElement>('.lesson-banner')!;
+    banner.hidden = true;
+    courseGuide.host.append(banner);
 }
 const lessonWeek = courseGuide?.place?.week ?? courseEntry?.week;
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
-    activeExample?.sandbox.id ?? '', lessonWeek, () => render());
+    activeExample?.sandbox.id ?? '', lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined);
 const solutionAction = $('sandbox-solution-action');
 const guidedDrawing = !!(sandboxMethods && drawingLesson && lessonWeek && lessonWeek <= 4);
 const beamWorkspace = sandboxMethods && (!lesson || guidedDrawing);
 type Activity = 'model' | 'analyse' | 'solve';
-let activity: Activity = guidedDrawing ? 'model' : 'analyse';
-let inspecting = !guidedDrawing;
-let paired = lessonWeek === 4;
+const freeDrawing = sandboxMethods && !lesson && !courseEntry;
+let activity: Activity = beamWorkspace ? 'model' : 'analyse';
+let inspecting = activity==='analyse';
+let paired = freeDrawing || lessonWeek === 4;
 const activities = document.createElement('div');
 activities.className = 'beam-activities';
 activities.setAttribute('role','group');
@@ -144,7 +153,7 @@ activities.setAttribute('aria-label','Sandbox activity');
 const pairAction = document.createElement('button');
 pairAction.type = 'button';
 pairAction.id = 'pair-diagrams';
-pairAction.innerHTML = '<b aria-hidden="true">V, M</b><span>Diagrams</span>';
+pairAction.innerHTML = '<b aria-hidden="true">'+math('V,M')+'</b><span>Diagrams</span>';
 pairAction.title = 'Align the shear force and bending moment diagrams';
 if (beamWorkspace) {
     const heading = document.querySelector('.workspace-intro + .sandbox-course-task') ?? document.querySelector('.workspace-intro')!;
@@ -158,27 +167,29 @@ if (beamWorkspace) {
         action.textContent = {model:'Model',analyse:'Analyse',solve:'Solve'}[key];
         activities.append(action);
         action.onclick = () => {
+            const pinned = activities.getBoundingClientRect().top<=1;
             if (key!=='solve' && activity==='solve') courseSolution?.reset();
-            if (key==='solve' && tool!=='select') {
+            if (key!=='model' && tool!=='select') {
                 tool = 'select';
                 start = hover = null;
                 controls.showTool(tool);
                 $('tool-hint').textContent = 'Select an object to edit. Drag to move.';
             }
+            if (activity!==key) selected = null;
             activity = key;
             if (courseMethodPanel) courseMethodPanel.open = key==='solve';
-            if (key!=='analyse') $('section-free-body').removeAttribute('open');
-            if (lessonWeek===1) {
-                const reactions = document.querySelector<HTMLDetailsElement>('.support-reactions');
-                if (reactions) reactions.open = key==='analyse';
-            }
             render();
+            // Switching from a long calculation should land on the drawing,
+            // even when the next activity also fills several screens.
+            if (pinned) document.querySelector('.work-grid')!.scrollIntoView({block:'start'});
             if (key==='solve') courseSolution!.focus();
         };
     }
+    for (const symbol of $('layers').querySelectorAll('[data-layer]:not([data-layer=none]) b'))
+        symbol.innerHTML = math(symbol.textContent!);
     $('layers').prepend(pairAction);
     pairAction.onclick = () => {
-        paired = !paired;
+        paired = true;
         layer = 'M';
         render();
     };
@@ -189,12 +200,15 @@ function updateLessonView() {
     document.body.classList.toggle('lesson-reactions', guidedDrawing && lessonWeek===1 && mode==='sandbox' && !(activity==='solve' && courseSolution?.usesSection()));
     document.body.classList.toggle('beam-solving', activity==='solve' && mode==='sandbox');
     activities.hidden = mode!=='sandbox';
+    document.body.classList.toggle('beam-modelling', beamWorkspace && mode==='sandbox' && activity==='model');
+    document.body.classList.toggle('beam-analysing', beamWorkspace && mode==='sandbox' && inspecting);
     for (const action of activities.querySelectorAll('button'))
         action.setAttribute('aria-pressed',String(action.dataset.activity===activity));
     if (beamWorkspace && courseMethodPanel) courseMethodPanel.hidden = mode!=='sandbox' || activity!=='solve';
 }
 if (courseMethodPanel) {
     (courseGuide?.host ?? workedPanel).before(courseMethodPanel);
+    if (beamWorkspace && courseGuide?.reference) courseMethodPanel.append(courseGuide.reference.trigger);
     if (!beamWorkspace) solutionAction.onclick = () => courseSolution!.focus();
     courseMethodPanel.ontoggle = () => {
         solutionAction.setAttribute('aria-expanded', String(courseMethodPanel.open));
@@ -312,6 +326,7 @@ if (isCheckedWorkspace) {
     } catch { /* Ignore stale view state; the model has its own recovery above. */ }
     window.addEventListener('beforeunload', preserveCheckerView);
 }
+let updateDistance: ReturnType<typeof distanceControl>;
 let portalPanel: ReturnType<typeof createPortalPanel> | undefined;
 let portalSignature = '';
 let previewingCut = false;
@@ -508,7 +523,7 @@ function supportDrawing(support: Support) {
     const rotation = ['roller', 'guided'].includes(support.kind) ? 90 - support.angle : support.kind === 'fixed' ? memberAngle + (support.t === 1 ? 180 : 0) : 0;
     const selectedRing = selected?.id === support.id ? '<circle r="36" fill="none" stroke-dasharray="3 3" opacity=".5"/>' : '';
     const custom = support.kind === 'custom' ? `<text y="29" text-anchor="middle" stroke="none" fill="${courseColors.ink}" font-size="8">${support.fixX ? 'x' : ''}${support.fixY ? 'y' : ''}${support.fixRotation ? 'θ' : ''}</text>` : '';
-    return `<g class="clickable" data-object="support" data-id="${escape(support.id)}" transform="translate(${p.x} ${p.y}) rotate(${rotation})" stroke="${courseColors.member}" stroke-width="1.6" fill="none"><title>${escape(support.kind)} ground support</title><circle cy="15" r="25" class="node-hit" stroke="none"/>${selectedRing}${supportShape(support.kind)}${custom}</g>`;
+    return `<g class="clickable" data-object="support" data-id="${escape(support.id)}" transform="translate(${p.x} ${p.y}) rotate(${rotation})" stroke="${courseColors.member}" stroke-width="${courseStroke.support}" fill="none"><title>${escape(support.kind)} ground support</title><circle cy="15" r="25" class="node-hit" stroke="none"/>${selectedRing}${supportShape(support.kind)}${custom}</g>`;
 }
 let rotation: {
     load: Load; pointer: number; offset: number; snap: (raw: number) => number;
@@ -644,8 +659,10 @@ function jointDrawing(node: Point) {
     const others = connected.filter(item => item.member.id !== referenceMember(model, node.id));
     const pinned = others.length > 0 && others.every(item => item.rule.axial === 'rigid' && item.rule.transverse === 'rigid' && item.rule.rotation === 'free');
     const semiRigid = others.length > 0 && others.every(item => item.rule.axial === 'rigid' && item.rule.transverse === 'rigid' && typeof item.rule.rotation === 'number');
-    let shape = `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${courseColors.member}"/>`;
-    if (pinned) shape = `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="white" stroke="${courseColors.member}" stroke-width="1.6"/>`;
+    // Continuous members meet without a symbol. The invisible hit area below
+    // still anchors the label and lets students select or drag the joint.
+    let shape = '';
+    if (pinned) shape = openJoint(p.x, p.y, 5.5);
     else if (semiRigid) shape = rotationalSpring(p.x, p.y);
     else for (const { member, end, rule } of others) {
         if (Object.values(rule).every(value => value === 'rigid')) continue;
@@ -656,7 +673,7 @@ function jointDrawing(node: Point) {
             const angle = Math.atan2(opposite.y - p.y, opposite.x - p.x) * 180 / Math.PI;
             shape += `<g transform="translate(${q.x} ${q.y}) rotate(${angle})" stroke="${courseColors.member}" stroke-width="1.5"><circle r="4" fill="white"/><path d="M -9 -6 H 9 M -9 6 H 9"/></g>`;
         } else if (typeof rule.rotation === 'number' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += rotationalSpring(q.x, q.y);
-        else if (rule.rotation === 'free' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += `<circle cx="${q.x}" cy="${q.y}" r="5.5" fill="white" stroke="${courseColors.member}" stroke-width="1.6"/>`;
+        else if (rule.rotation === 'free' && rule.axial === 'rigid' && rule.transverse === 'rigid') shape += openJoint(q.x, q.y, 5.5);
         else shape += `<path d="M ${q.x} ${q.y - 7} l 7 7 l -7 7 l -7 -7 Z" fill="white" stroke="${courseColors.member}" stroke-width="1.5"/>`;
     }
     // Put labels away from the directions occupied by connected members. This
@@ -670,15 +687,25 @@ function jointDrawing(node: Point) {
         }, 0);
         return score(a) - score(b);
     })[0];
-    const title = pinned ? 'Pinned joint' : semiRigid ? 'Semi-rigid joint' : others.some(item => Object.values(item.rule).some(value => value !== 'rigid')) ? 'Joint with member-specific constraints' : 'Rigid joint';
-    return `<g class="clickable" data-object="node" data-id="${escape(node.id)}" data-joint-symbol="${pinned ? 'pinned' : semiRigid ? 'semi-rigid' : title === 'Rigid joint' ? 'rigid' : 'custom'}"><title>${title} ${nodeLabels(model).get(node.id)}</title><circle cx="${p.x}" cy="${p.y}" r="13" class="node-hit"/>${shape}${selected?.id === node.id ? `<circle cx="${p.x}" cy="${p.y}" r="15" stroke="${courseColors.force}" fill="none" stroke-dasharray="3 3"/>` : ''}<text x="${p.x + offset.x}" y="${p.y + offset.y}" text-anchor="middle" class="node-label">${nodeLabels(model).get(node.id)}</text></g>`;
+    const custom = others.some(item => Object.values(item.rule).some(value => value !== 'rigid'));
+    const kind = pinned ? 'pinned' : semiRigid ? 'semi-rigid' : custom ? 'custom' : 'rigid';
+    const title = { rigid: 'Rigid joint', pinned: 'Pinned joint', 'semi-rigid': 'Semi-rigid joint', custom: 'Joint with member-specific constraints' };
+    const label = nodeLabels(model).get(node.id);
+    const active = selected?.type === 'node' && selected.id === node.id;
+    return `<g class="clickable" data-object="node" data-id="${escape(node.id)}" data-joint-symbol="${kind}">
+        <title>${title[kind]} ${label}</title>
+        <circle cx="${p.x}" cy="${p.y}" r="13" class="node-hit${active ? ' selected' : ''}"/>
+        ${shape}
+        <text x="${p.x + offset.x}" y="${p.y + offset.y}" text-anchor="middle" class="node-label">${label}</text>
+    </g>`;
 }
 function responsesVisible() {
     return (mode !== 'sandbox' || inspecting) && (mode !== 'practice' || practiceResultsVisible) && (!portalExercise || momentExercise?.visible === true);
 }
 const charts = document.createElement('div');
 charts.className = 'beam-charts';
-charts.innerHTML = '<div class="plot-cut" role="slider" tabindex="0" aria-label="Cut from left end in metres" aria-valuemin="0"></div><div class="plot-links"></div>';
+charts.innerHTML = '<div class="plot-cut" role="slider" tabindex="0" aria-label="Cut from left end in metres" aria-valuemin="0"></div><div class="cut-limits" hidden></div><div class="plot-links"></div>';
+const limits = charts.querySelector<HTMLElement>('.cut-limits')!;
 const plotCut = charts.firstElementChild as HTMLElement;
 const plotLinks = charts.lastElementChild as HTMLElement;
 let diagramCache: { analysis: Analysis; member: string; beam?: Beam } | undefined;
@@ -691,6 +718,9 @@ function alignDiagrams() {
     }
     const beam = eligible ? diagramCache?.beam : undefined;
     pairAction.hidden = !beam;
+    // The result rows open individual diagrams. The full toolbar remains
+    // available when focus view hides the results or there is no sample.
+    $('layers').classList.toggle('direct-plots',!!beam && !!$('section-results').querySelector('[data-plot]'));
     charts.hidden = !paired || !beam;
     pairAction.setAttribute('aria-pressed',String(!charts.hidden));
     pairAction.classList.toggle('active',!charts.hidden);
@@ -705,6 +735,18 @@ function alignDiagrams() {
     const left = matrix.e-rect.left + matrix.a*screen({x:start.x-beam.offset,y:start.y}).x;
     const right = left+matrix.a*view.scale*beam.length;
     plotCut.innerHTML = beamDiagrams(beam,{width:rect.width,left,right,tension:side==='tension',cut:{x:distance,face:cutSide()}});
+    // At a jump the selected face alone cannot describe the shear change.
+    const leftLimit = sectionAt(beam, distance, 'left');
+    const rightLimit = sectionAt(beam, distance, 'right');
+    limits.hidden = Math.abs(leftLimit.V-rightLimit.V) < 1e-8;
+    if (!limits.hidden) {
+        const shear = (symbol:string, value:number) => math(symbol+'='+quantity(
+            (value > 0 ? '+' : '')+formatSectionResult(value), measureUnits.force));
+        const values = [shear('V^{-}',leftLimit.V),shear('V^{+}',rightLimit.V)];
+        if (Math.abs(leftLimit.M-rightLimit.M) < 1e-8)
+            values.push(math('M='+quantity(formatSectionResult(leftLimit.M),measureUnits.moment)));
+        limits.innerHTML = values.join(' ');
+    }
     plotCut.setAttribute('aria-valuemax',String(beam.length));
     plotCut.setAttribute('aria-valuenow',String(distance));
     function moveCut(x:number,face:'left'|'right') {
@@ -738,12 +780,18 @@ function renderCanvas() {
     const sandbox = isDrawingSandbox();
     if (sandbox && autoFit && !drag && !rotation && !start) fit();
     const fitControl = $('fit');
-    fitControl.textContent = sandbox ? 'Auto fit' : 'Fit';
-    fitControl.title = sandbox ? 'Keep the whole structure in view. Manual zoom or pan pauses automatic fitting.' : 'Fit drawing';
+    fitControl.setAttribute('aria-label',sandbox ? 'Auto fit' : 'Fit drawing');
+    fitControl.title = !sandbox ? 'Fit drawing' : autoFit ? 'Pause auto fit' : 'Auto fit · Keep the whole structure in view';
     if (sandbox) fitControl.setAttribute('aria-pressed', String(autoFit));
     else fitControl.removeAttribute('aria-pressed');
     compactLabels = sandbox && compactDrawing(model);
     svg.toggleAttribute('data-compact', compactLabels);
+    // Font sizes inside the viewBox shrink with the entire sheet. Compensate
+    // before measuring the labels and placing the cut grip.
+    if (sandbox) {
+        const scale = svg.getScreenCTM()?.a || 1;
+        svg.style.setProperty('--drawing-label-size', Math.max(16,Math.min(32,13/scale))+'px');
+    }
     const showReactions = $<HTMLInputElement>('show-reactions').checked && responsesVisible();
     const diagramNote = $('frame-diagram-note');
     diagramNote.hidden = true;
@@ -756,7 +804,7 @@ function renderCanvas() {
         }
         drawingValues.hidden = !drawingValues.childElementCount;
     } else drawingValues.hidden = true;
-    const signsExpanded = $('workspace-conventions').querySelector('details')?.open ?? false;
+    const signsExpanded = isDrawingSandbox() || ($('workspace-conventions').querySelector('details')?.open ?? false);
     $('workspace-conventions').innerHTML = workspaceConventions(model, currentMember);
     $('workspace-conventions').querySelector('details')!.open = signsExpanded;
     const grid = Math.max(0.05, Number($<HTMLInputElement>('grid-spacing').value) || 0.5);
@@ -766,11 +814,11 @@ function renderCanvas() {
     const origin = screen({ x: 0, y: 0 });
     let drawing = `<defs><pattern id="grid" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" x="${origin.x % spacing}" y="${origin.y % spacing}"><circle cx="0" cy="0" r="1" fill="#dce5df"/></pattern></defs><rect width="${canvasWidth}" height="${canvasHeight}" fill="url(#grid)"/>`;
     const aligned = alignDiagrams();
-    const pinned = diagramPin.update(isDrawingSandbox() && !aligned,model,analysis,layer,currentMember,sectionT,cutSide());
+    if (sandbox) drawingWorkspace.describeView(inspecting, aligned, layer);
+    const pinned = diagramPin.update(isDrawingSandbox() && responsesVisible() && !aligned,model,analysis,layer,currentMember,sectionT,cutSide());
     const comparison = $('diagram-comparison');
-    const aboveComparison = compactLabels ? drawingValues : diagramNote;
-    if (!comparison.hidden && aboveComparison.nextElementSibling !== comparison) aboveComparison.after(comparison);
-    if (beamWorkspace && aboveComparison.nextElementSibling!==charts && comparison.hidden) aboveComparison.after(charts);
+    // The comparison panel is the permanent end of the drawing group.
+    if (beamWorkspace && charts.nextElementSibling!==comparison) comparison.before(charts);
     const plots = pinned ? [{solution:analysis, reference:false},{solution:pinned.analysis, reference:true}] :
         [{solution:analysis,reference:false}];
     const all = analysis.elements.flatMap(e => e.samples);
@@ -786,12 +834,13 @@ function renderCanvas() {
         }
         else {
             const field = layer as 'N' | 'V' | 'M', maximum = Math.max(...all.map(p => Math.abs(p[field])), pinned?.peak ?? 0, 1e-10), scale = 70 / maximum;
+            const color = field === 'V' ? courseColors.member : courseColors.force;
             for (const plot of plots) for (const element of plot.solution.elements) {
                 const direction = field === 'M' ? (side === 'tension' ? -1 : 1) : 1;
                 const points = element.samples.map(p => screen({ x: p.x - element.s * p[field] * scale / view.scale * direction, y: p.y + element.c * p[field] * scale / view.scale * direction }));
                 const a = screen(element.samples[0]), b = screen(element.samples.at(-1)!);
                 const path = `M ${a.x} ${a.y} ` + points.map(p => `L ${p.x} ${p.y}`).join(' ') + ` L ${b.x} ${b.y} Z`;
-                drawing += `<path data-diagram="${plot.reference ? 'pinned' : 'current'}" d="${path}" fill="#087f781c" stroke="#087f78" stroke-width="1.3" pointer-events="none"/>`;
+                drawing += `<path data-diagram="${plot.reference ? 'pinned' : 'current'}" d="${path}" fill="${color}" fill-opacity=".11" stroke="${color}" stroke-width="1.3" pointer-events="none"/>`;
             }
             const section = sectionSample();
             if (section && document.body.classList.contains('drawing-workspace')) {
@@ -812,9 +861,22 @@ function renderCanvas() {
             }
         }
     }
+    if (sandbox && activity === 'solve' && courseSolution?.usesSection() && analysis.status === 'stable' && currentMember) {
+        const { retainEnd } = retainedSegment(sectionT,cutSide(),courseSolution.retainedPortion());
+        const selectedMember = model.members.find(m=>m.id===currentMember);
+        const attached = selectedMember && attachedMembers(model,selectedMember,retainEnd);
+        if (attached) {
+            const span = (id: string, start: number, end: number) => {
+                const a = screen(position(model,id,start)), b = screen(position(model,id,end));
+                return `M${a.x} ${a.y}L${b.x} ${b.y}`;
+            };
+            const path = span(currentMember,retainEnd ? 1 : 0,sectionT)+attached.map(m=>span(m.id,0,1)).join('');
+            drawing += `<path class="retained-span" pointer-events="none" d="${path}"/>`;
+        }
+    }
     for (const member of model.members) {
         const a = screen(position(model, member.id, 0)), b = screen(position(model, member.id, 1));
-        drawing += `<g class="clickable" data-object="member" data-id="${escape(member.id)}"><path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" stroke="${courseColors.member}" stroke-width="${selected?.id === member.id ? 6 : 4}" stroke-linecap="round"/><path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" class="hit"/></g>`;
+        drawing += `<g class="clickable" data-object="member" data-id="${escape(member.id)}"><path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" stroke="${courseColors.member}" stroke-width="${selected?.id === member.id ? 6 : courseStroke.member}" stroke-linecap="round"/><path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" class="hit"/></g>`;
     }
     for (const support of model.supports)
         drawing += supportDrawing(support);
@@ -829,7 +891,7 @@ function renderCanvas() {
     if (sandbox && drawingLesson && drawingLesson.week === 4 && originalLessonDrawing) {
         for (const station of workshopStations(originalLessonDrawing, model)) {
             const p = screen(station);
-            drawing += `<g data-station="${station.name}" pointer-events="none"><circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${courseColors.member}"/><text x="${p.x}" y="${p.y + 27}" text-anchor="middle" class="node-label">${station.name}</text></g>`;
+            drawing += `<g data-station="${station.name}" pointer-events="none"><circle cx="${p.x}" cy="${p.y}" r="0" fill="none"/><text x="${p.x}" y="${p.y + 27}" text-anchor="middle" class="node-label">${station.name}</text></g>`;
         }
     }
     for (const node of model.nodes) drawing += jointDrawing(node);
@@ -845,28 +907,50 @@ function renderCanvas() {
             if (Math.abs(reaction.mz) > 1e-7)
                 drawing += `<g pointer-events="none" data-moment-reaction>${momentSymbol(p.x, p.y, reaction.mz, courseColors.reaction, compactLabels && node ? '' : `M_${label} = ${number(Math.abs(reaction.mz))} kN m`, compactLabels ? 30 : 37)}</g>`;
         }
-    if (analysis.mechanism && (!sandbox || inspecting))
+    if (analysis.mechanism && sandbox && inspecting && beamWorkspace) {
+        // A sliding release can have different motions on either side of one
+        // joint. Do not join those ends with a fictitious displaced member.
+        const joints = analysis.mechanism.flatMap(p => p.node ? [{...p,id:p.node}] : []);
+        const sliding = model.members.some(m => [m.connectionA,m.connectionB].some(end =>
+            end && (end.axial==='free' || end.transverse==='free')));
+        const motion = permittedMotion(joints,sliding ? [] : model.members.map(m=>[m.a,m.b]),screen,44);
+        const note = $('status').querySelector('.status-message');
+        if (motion) drawing += motion.markup;
+        if (note) note.textContent = motion && !sliding
+            ? motion.name+'. The dashed outline shows one exaggerated small motion. Which restraint would prevent it?'
+            : 'Check the released member ends and the restraint directions. A free motion remains.';
+    } else if (analysis.mechanism && (!sandbox || inspecting))
         for (const motion of analysis.mechanism) {
             const p = screen(motion);
             drawing += `<path class="mechanism" d="M ${p.x} ${p.y} l ${motion.ux * 60} ${-motion.uy * 60}" stroke-width="3"/>`;
         }
-    const showCut = !sandbox || inspecting || lessonWeek !== 1 || (activity==='solve' && courseSolution?.usesSection());
+    const showCut = !sandbox || !beamWorkspace || inspecting || (activity==='solve' && courseSolution?.usesSection());
     if (showCut && currentMember && model.members.some(m => m.id === currentMember) && analysis.status === 'stable') {
         const a = position(model, currentMember, 0), b = position(model, currentMember, 1), p = screen(position(model, currentMember, sectionT));
         const length = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / length, ny = -(b.x - a.x) / length;
-        drawing += `<path class="cut-marker" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" stroke="#bf7650" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#bf7650"/>`;
+        drawing += `<path class="cut-marker selected-cut" d="M ${p.x - nx * 40} ${p.y - ny * 40} L ${p.x + nx * 40} ${p.y + ny * 40}" pointer-events="none"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="var(--accent)"/>`;
     }
     if (start && hover) {
         const a = screen(start), b = screen(hover);
-        drawing += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" stroke="#087f78" stroke-width="3" stroke-dasharray="6 5"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="#087f78"/>`;
+        drawing += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" stroke="var(--figure-force)" stroke-width="3" stroke-dasharray="6 5"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="var(--figure-force)"/>`;
     }
     if (hover && tool !== 'select') {
         const p = screen(hover);
-        drawing += `<circle cx="${p.x}" cy="${p.y}" r="8" fill="none" stroke="#087f78" stroke-width="1.5"/>`;
+        drawing += `<circle cx="${p.x}" cy="${p.y}" r="8" fill="none" stroke="var(--figure-force)" stroke-width="1.5"/>`;
     }
-    if (!model.members.length)
+    if (freeDrawing && mode==='sandbox' && (tool==='member' || !model.members.length)) {
+        const prompt = tool!=='member' ? 'Choose Member to begin.' : start ? 'Select the other end of the member.' :
+            model.members.length ? 'Select the start of another member or choose a different tool.' : 'Select the start of the first member.';
+        const hint = $('tool-hint');
+        if (hint.textContent!==prompt) hint.textContent = prompt;
+    } else if (!model.members.length)
         drawing += `<text x="${canvasWidth / 2}" y="${canvasHeight / 2 - 20}" text-anchor="middle" class="svg-label" style="font-size:23px">Your structure starts here.</text><text x="${canvasWidth / 2}" y="${canvasHeight / 2 + 15}" text-anchor="middle" class="svg-value">Choose Draw member, then its two endpoints.</text>`;
-    if (model.members.length && document.body.classList.contains('drawing-workspace')) {
+    const dimensions = sandbox && activity !== 'analyse' && autoFit && !drag && !rotation && !start
+        ? drawingDimensions(model, screen, canvasWidth, canvasHeight,
+            parseFloat(svg.style.getPropertyValue('--drawing-label-size')),!!showCut)
+        : '';
+    if (dimensions) drawing += dimensions;
+    else if (model.members.length && sandbox) {
         // The scale bar measures undeformed model length, independently of diagram magnification.
         const metres = 2 ** Math.floor(Math.log2(90 / view.scale));
         const end = svg.classList.contains('frame-drawing') ? (canvasWidth + metres * view.scale) / 2 : canvasWidth - 25;
@@ -909,6 +993,8 @@ function renderCanvas() {
     svg.setAttribute('role',inspect ? 'group' : 'img');
     updateCutGrip(inspect && showCut ? {
         member:member.id, start:screen(position(model,member.id,0)), end:screen(position(model,member.id,1)),
+        distance:beamWorkspace ? formatSectionResult(drawingMemberLength(model,member.id)*sectionT)+
+            ' m from '+nodeLabels(model).get(member.a) : undefined,
         parameter:sectionT, face:cutSide(), stations:[0,1,
             ...model.supports.filter(s=>s.member===member.id).map(s=>s.t),
             ...model.loads.filter(l=>l.member===member.id).flatMap(l=>l.kind==='distributed' ? [l.t,l.end] : [l.t])]
@@ -1039,6 +1125,33 @@ function render(keepInspector = false, previewCut = false) {
     if (mode === 'sandbox') courseSolution?.update({ model, member: currentMember, station: sectionT, side: cutSide(), analysis });
     const section = renderResponses({ model, analysis, currentMember, sectionT, layer, cutSide: cutSide(),
         resultsVisible: responsesVisible() });
+    if (isDrawingSandbox() && beamWorkspace && inspecting) {
+        $<HTMLDetailsElement>('section-free-body').open = true;
+        document.querySelector<HTMLDetailsElement>('.support-reactions')!.open = true;
+    }
+    if (isDrawingSandbox() && beamWorkspace && inspecting && section.sample) {
+        // Use the existing layer handlers so pins, scales and signs stay in sync.
+        for (const [index,field] of ['N','V','M'].entries()) {
+            const row = $('section-results').children[index];
+            const link = document.createElement('button');
+            link.type = 'button';
+            link.dataset.plot = field;
+            const label = row.querySelector('small')!;
+            link.setAttribute('aria-label','Show '+['normal force','shear force','bending moment'][index]+' diagram');
+            link.append(...row.childNodes);
+            row.append(link);
+            link.onclick = () => {
+                $('layers').querySelector<HTMLButtonElement>('[data-layer="'+field+'"]')!.click();
+                $('section-results').querySelector<HTMLElement>('[data-plot="'+field+'"]')?.focus({preventScroll:true});
+            };
+        }
+    }
+    const physicalCut = beamWorkspace && isDrawingSandbox() && !!member;
+    updateDistance?.(physicalCut, model, currentMember, sectionT, physicalCut
+        ? math('x')+' from '+math(nodeLabels(model).get(member.a)!)+' (m)' : '');
+    document.body.classList.toggle('free-motion',physicalCut && inspecting && analysis.status==='unstable');
+    document.body.classList.toggle('hide-section-controls',!!physicalCut &&
+        (analysis.status!=='stable' || (activity==='solve' && !courseSolution?.usesSection())));
     drawingWorkspace.update(model, selected, section.sample, section.stationMath, section.face);
     renderFreeBody(section.sample);
     const checkedScope = document.getElementById('checked-section');
@@ -1047,7 +1160,7 @@ function render(keepInspector = false, previewCut = false) {
     if (!keepInspector) inspector();
     $('edit-selection').hidden = !selected;
     (document.querySelector('.right-panel') as HTMLElement).hidden = !selected;
-    $('moment-options').hidden = layer !== 'M';
+    $('moment-options').hidden = !beamWorkspace && layer !== 'M';
     renderCanvas();
     if (mode === 'practice') {
         const previous = document.activeElement;
@@ -1389,9 +1502,9 @@ function focusSelectedEditor() {
 $('close-inspector').onclick = () => {
     selected = null;
     render();
-    document.getElementById('drawing-object')?.focus({ preventScroll: true });
+    $('canvas').focus({ preventScroll: true });
 };
-$('help-button').onclick = () => $<HTMLDialogElement>('workspace-help').showModal();
+$('help-button').onclick = () => showDialog($<HTMLDialogElement>('workspace-help'));
 $('edit-selection').onclick = () => {
     controls.setFocus(false);
     focusSelectedEditor();
@@ -1400,21 +1513,44 @@ $('undo').onclick = () => { if (!history.length)
     return; future.push(clone(model)); model = history.pop()!; selected = null; start = null; changed(); };
 $('redo').onclick = () => { if (!future.length)
     return; history.push(clone(model)); model = future.pop()!; selected = null; changed(); };
-document.addEventListener('keydown', event => { if ($('workspace').inert || (event.target as HTMLElement).matches('input,select,textarea'))
-    return; if (event.key === 'Escape') {
-    start = null;
-    drag = null;
-    controls.setFocus(false);
-    renderCanvas();
-} if (event.key === 'Delete')
-    removeSelected(); if ((event.ctrlKey || event.metaKey) && event.key === 'z') {
-    event.preventDefault();
-    $('undo').click();
-} if ((event.ctrlKey || event.metaKey) && event.key === 'y') {
-    event.preventDefault();
-    $('redo').click();
-} });
-$('load-preset').onclick = () => commit(() => { const preset = $<HTMLSelectElement>('preset').value; model = preset === 'empty' ? { nodes: [], members: [], supports: [], loads: [] } : example(preset); selected = null; start = null; currentMember = model.members[0]?.id || ''; fit(); });
+document.addEventListener('keydown', event => {
+    if ($('workspace').inert || (event.target as HTMLElement).closest('dialog, input, select, textarea, [role=radio]')) return;
+    if (event.key === 'Escape') {
+        start = null;
+        drag = null;
+        controls.setFocus(false);
+        renderCanvas();
+    }
+    if (event.key === 'Delete') removeSelected();
+    if ((event.ctrlKey || event.metaKey) && (event.key === 'z' || event.key === 'y')) {
+        event.preventDefault();
+        $(event.key === 'z' ? 'undo' : 'redo').click();
+    }
+});
+function replaceDrawing(next: Model) {
+    if (freeDrawing && mode==='sandbox') {
+        activity = 'model';
+        courseSolution?.reset();
+        if (courseMethodPanel) courseMethodPanel.open = false;
+        paired = true;
+        sectionT = 0.5;
+        $<HTMLSelectElement>('frame-side').value = 'right';
+        tool = next.members.length ? 'select' : 'member';
+        controls.showTool(tool);
+        if (next.members.length) $('tool-hint').textContent = 'Select an object to edit. Drag to move.';
+    }
+    commit(() => {
+        model = next;
+        selected = null;
+        start = hover = null;
+        currentMember = model.members[0]?.id || '';
+        fit();
+    });
+}
+$('load-preset').onclick = () => {
+    const preset = $<HTMLSelectElement>('preset').value;
+    replaceDrawing(preset === 'empty' ? { nodes:[], members:[], supports:[], loads:[] } : example(preset));
+};
 $<HTMLSelectElement>('section-member').onchange = () => { currentMember = $<HTMLSelectElement>('section-member').value; updateEvidenceBinding(); render(); };
 const stationSlider = $<HTMLInputElement>('section-position');
 // Pointer movement uses 1000 steps. An exact typed station can lie between them.
@@ -1581,7 +1717,7 @@ function record(event: string, answer: string, units: string): Promise<Attempt> 
             session.sawPracticeAid(model, Object.keys(stepDefinitions), 'reveal') }, event, answer, units);
 }
 // Components bind once. Model edits and navigation still share this controller.
-const drawingWorkspace = createDrawingWorkspace(object => {
+const drawingWorkspace = createDrawingWorkspace(beamWorkspace, object => {
     tool = 'select';
     controls.showTool(tool);
     $('tool-hint').textContent = 'Select an object to edit. Drag to move.';
@@ -1599,8 +1735,9 @@ const drawingWorkspace = createDrawingWorkspace(object => {
         $<HTMLSelectElement>('frame-side').value = sectionT === 1 ? 'left' : 'right';
     } else if (selected.type === 'member') currentMember = selected.id;
     selected = null;
-    render();
-    $('frame-side').focus();
+    if (beamWorkspace && activity==='model') solutionAction.click();
+    else render();
+    document.querySelector<HTMLElement>('#frame-side-label [tabindex="0"]')?.focus();
 });
 const controls = createWorkspaceControls({
     selectTool: next => {
@@ -1634,6 +1771,31 @@ portalPanel = createPortalPanel(() => model, value => commit(() => {
     if (mode === 'practice' && practiceResultsVisible) sessionStorage.setItem(modelStorageKey + '/practice-focus', '1');
 }, (drawing, member, rows) => momentExercise?.checked(drawing,member,rows), message => momentExercise?.status(message));
 
+if (beamWorkspace) updateDistance = distanceControl(value => {
+    sectionT = value;
+    render(true);
+});
+
+if (freeDrawing) {
+    document.body.classList.add('free-drawing');
+    freeDrawingHeader({
+        kind:'beam', heading:$('page-title'), storage:modelStorageKey,
+        actions:document.querySelector<HTMLElement>('.workspace-actions')!,
+        commands:document.querySelector<HTMLElement>('.header-actions')!,
+        read:()=>model, empty:()=>!model.nodes.length,
+        start:()=>replaceDrawing({nodes:[],members:[],loads:[],supports:[]}),
+        preset:$('load-preset'),
+        restore:next=>{
+            if (analyse(next).status==='invalid') throw Error('Invalid drawing');
+            replaceDrawing(next);
+            return true;
+        },
+    });
+}
+if (freeDrawing && !model.nodes.length) {
+    tool = 'member';
+    controls.showTool(tool);
+}
 if (!restoredPortalView) fit();
 controls.showLayer(layer);
 setMode(location.hash.slice(1) || (restoredPortalView ? mode : 'sandbox'));

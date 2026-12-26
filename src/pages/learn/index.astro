@@ -3,7 +3,7 @@ import '../../styles/textbook.css';
 import BridgePlate from '../../components/BridgePlate.astro';
 import TopicMark from '../../components/TopicMark.astro';
 import LessonLayout from '../../layouts/LessonLayout.astro';
-import { curriculum } from '../../../web/curriculum';
+import { curriculum, lastPilotWeek } from '../../../web/curriculum';
 const base = import.meta.env.BASE_URL;
 const topicAnchors: Record<number, string> = { 1: 'models', 2: 'trusses', 4: 'beams', 6: 'frames', 8: 'deflections' };
 const parts = [
@@ -32,7 +32,7 @@ const activities: Record<number, [string, string][]> = {
   8: [['Beam in Sandbox', '?lesson=beam-basics#sandbox']],
 };
 ---
-<LessonLayout textbook title="Structural analysis course" description="CV2011 worked solutions and activities for Weeks 1 to 13.">
+<LessonLayout textbook title="Structural analysis course" description="CV2011 course outline with worked solutions and activities for Weeks 01–04.">
   <div class="course-home">
     <header class="course-intro">
       <div><p class="eyebrow">CV2011</p><h1>Structural Analysis 1</h1>
@@ -42,25 +42,27 @@ const activities: Record<number, [string, string][]> = {
     </header>
     <section class="course-map" aria-label="Course weeks">
       <div class="map-heading">
-        <h2>Contents</h2>
+        <h2>Contents <small>Pilot · Weeks 01–{String(lastPilotWeek).padStart(2, '0')}</small></h2>
         <nav aria-label="Course parts">{parts.map(part =>
-          <a href={'#' + part.id}><span>{part.number}</span> {part.short}</a>)}</nav>
+          part.first <= lastPilotWeek
+            ? <a href={'#' + part.id}><span>{part.number}</span> {part.short}</a>
+            : <span class="outside-pilot"><span>{part.number}</span> {part.short}</span>)}</nav>
       </div>
-      {parts.map(part => <section id={part.id} class="course-part">
+      {parts.map(part => <section id={part.id} class:list={['course-part', { 'outside-pilot': part.first > lastPilotWeek }]}>
         <header>
           <span class="part-number">Part {part.number}</span>
           <div><h3>{part.title}</h3><p>{part.intro}</p></div>
         </header>
         <ol start={part.first}>{curriculum.filter(unit => unit.week >= part.first && unit.week <= part.last).map(unit =>
-          <li id={'week-' + unit.week}>
+          <li id={'week-' + unit.week} class:list={{ 'outside-pilot': unit.week > lastPilotWeek }}>
             <span class="week-number"><span>Week</span>{String(unit.week).padStart(2, '0')}</span>
             <TopicMark week={unit.week} />
             <div id={topicAnchors[unit.week]}>
-              <h4><a href={base + 'learn/week-' + unit.week + '/'}>{unit.title}
+              <h4>{unit.week > lastPilotWeek ? unit.title : <a href={base + 'learn/week-' + unit.week + '/'}>{unit.title}
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19"/></svg>
-              </a></h4>
+              </a>}</h4>
               <p>{unit.methods}</p>
-              {activities[unit.week] && <div class="lesson-links">{activities[unit.week].map(([label, path]) =>
+              {unit.week <= lastPilotWeek && activities[unit.week] && <div class="lesson-links">{activities[unit.week].map(([label, path]) =>
                 <a href={base + path}>{label}</a>
               )}</div>}
             </div>
@@ -75,8 +77,9 @@ const activities: Record<number, [string, string][]> = {
   function showBookmark() {
     const link = document.querySelector<HTMLAnchorElement>('.resume-link')!;
     const place = readPlace();
-    link.hidden = !place;
-    if (place) {
+    const available = place && document.querySelector('#week-' + place.week + ' h4 a');
+    link.hidden = !available;
+    if (place && available) {
       link.href = import.meta.env.BASE_URL + readingPath(place);
       link.textContent = 'Continue reading · ' + place.label + ' →';
     }

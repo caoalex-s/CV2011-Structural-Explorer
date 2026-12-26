@@ -5,7 +5,7 @@ import { loadLabelLatex, loadLabels } from './load-labels.js';
 import { memberLabel } from './model-view.js';
 import { math, measureUnits, quantity } from './math.js';
 import { sampleSection } from './responses.js';
-import { courseColors, forceSymbol, momentSymbol } from './symbols.js';
+import { courseColors, forceSymbol, momentSymbol, sectionMomentSymbol } from './symbols.js';
 import { escapeHtml, formatSectionResult, sectionValue } from './ui.js';
 
 type Side = 'left' | 'right';
@@ -86,8 +86,8 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
     const endForceSymbol = endFx && endFy ? `R_{${node}}` : `${node}_{${endFx ? 'x' : 'y'}}`;
     if (endFx || endFy) label(endX - outward * 43, y + 49, endForceSymbol, 'end-force');
     if (endMoment) label(endX - outward * 49, y - 55, `M_{${node}}`, 'end-couple');
-    if (cutFx) label(cutX + outward * 53, y - 22, 'N(x)', 'normal');
-    if (cutFy) label(cutX + outward * 49, y + 42, 'V(x)', 'shear');
+    if (cutFx) label(cutX + outward * 57, y + 16, 'N(x)', 'normal');
+    if (cutFy) label(cutX + outward * 49, y + 48, 'V(x)', 'shear');
     // Keep the labels outside the distributed load envelope. Arrows and
     // moment arcs retain the same origin on the physical cut.
     if (cutMoment) label(cutX + outward * 49, y - 61, 'M(x)', 'moment');
@@ -96,6 +96,7 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
     const includes = (station: number) => segment.includes(station) && (station !== opposite || freeTip);
     const memberLoads = model.loads.filter(load => load.member === memberId);
     const envelopes = loadEnvelopes(memberLoads);
+    const envelopeHeight = 43;
     for (const load of memberLoads) {
         const label = labels.get(load.id)!;
         let drawing = '';
@@ -115,7 +116,7 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
                 boundaryOnly: station === t || station === opposite && !freeTip ||
                     model.loads.some(other => other.member === memberId && other.kind === 'force' && other.t === station),
             });
-            drawing = distributedLoad(limit(first), limit(stop), { x: axial, y: transverse }, 43, undefined, envelopes.maximum, profile.divider);
+            drawing = distributedLoad(limit(first), limit(stop), { x: axial, y: transverse }, envelopeHeight, undefined, envelopes.maximum, profile.divider);
             const station = (value: number) => math('x = ' + quantity(formatSectionResult(value), measureUnits.length));
             const loadIntensity = (value: number) => math(quantity(formatSectionResult(value), '\\mathrm{kN/m}'));
             loadLabel(x((first + stop) / 2), y - 64, loadLabelLatex(label));
@@ -130,15 +131,22 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
             // so it cannot cover the shear arrow below the beam.
             const atCut = load.t === t;
             const above = atCut || Y < 0;
-            const arrowLength = above ? 59 : 42;
+            // Stack a transverse point force above a coincident load envelope.
+            // Its shaft and dotted extension stay on the physical line of action.
+            const stacked = Math.abs(X)<1e-9 && (atCut || Y<0) && memberLoads.some(other=>
+                other.kind==='distributed' && Math.max(from,other.t)<Math.min(to,other.end) &&
+                other.t<=load.t && other.end>=load.t);
+            const gap = stacked ? envelopeHeight + 5 : atCut ? 15 : 0;
+            const arrowLength = stacked ? 34 : above ? 59 : 42;
             if (sectionValue(Math.hypot(X, Y))) {
-                const labelX = atCut ? cutX - outward * 30 : x(load.t) - 30 * X / Math.hypot(X, Y);
+                const labelX = atCut || stacked ? x(load.t) - outward * 30 :
+                    x(load.t) - 30 * X / Math.hypot(X, Y);
                 loadLabel(labelX, above ? y - 77 : y + 59, latex);
             } else if (sectionValue(C)) {
                 loadLabel(x(load.t) - outward * 36, y + 53, latex);
             }
             drawing = externalAction(load.t, X, Y, C, math(latex), courseColors.force,
-                atCut ? 8 : 0, atCut && Y > 0, arrowLength);
+                gap, atCut && Y > 0, arrowLength);
         } else continue;
         appliedNames.push(label);
         arrows += `<g data-load-id="${escapeHtml(load.id)}">${drawing}</g>`;
@@ -152,17 +160,17 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
             loadLabel(atCut ? cutX - outward * 30 : x(support.t), atCut ? y - 63 : y + 61, latex, 'end-force');
             arrows += externalAction(support.t, c*reaction.fx+s*reaction.fy, transverse,
                 reaction.mz, 'Support reaction ' + math(latex), courseColors.reaction,
-                atCut ? 8 : 0, atCut && transverse > 0);
+                atCut ? 15 : 0, atCut && transverse > 0);
         }
     }
     actionRow(t, cutFx, cutFy, cutMoment, 'Cut action');
     // Give the zigzag room by leaving a small gap along the action line.
-    arrows += `<g data-cut-action="N">${forceSymbol(cutX, y, cutFx, 0, courseColors.force, '', 36, 8, cutFx*outward > 0)}</g>
-        <g data-cut-action="V">${forceSymbol(cutX, y, 0, cutFy, courseColors.force, '', 36, 8, cutFy < 0)}</g>
-        <g data-cut-action="M">${momentSymbol(cutX, y, cutMoment, courseColors.force, '', 21)}</g>`;
+    arrows += `<g data-cut-action="N">${forceSymbol(cutX, y, cutFx, 0, courseColors.force, '', 36, 13, cutFx*outward > 0)}</g>
+        <g data-cut-action="V">${forceSymbol(cutX, y, 0, cutFy, courseColors.force, '', 36, 15, cutFy < 0)}</g>
+        <g data-cut-action="M">${sectionMomentSymbol(cutX, y, cutMoment, outward)}</g>`;
     const station = formatSectionResult(t*length);
-    const body = `Member ${escapeHtml(memberLabel(model, member))}`;
-    const caption = `${body} at x = ${station} m (just ${side})`;
+    const name = memberLabel(model, member);
+    const caption = `Member ${escapeHtml(name)} at x = ${station} m (just ${side})`;
     const cutActions = [
         math('N = ' + quantity(formatSectionResult(cut.N), measureUnits.force)),
         math('V = ' + quantity(formatSectionResult(cut.V), measureUnits.force)),
@@ -171,14 +179,14 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
     const reversed = (['N','V','M'] as const).filter(name=>Number(formatSectionResult(cut[name]))<0);
     const directions = reversed.length ? ' For '+math(reversed.join(', '))+
         ', the negative sign reverses the assumed direction.' : '';
-    const figure = `<figure><figcaption>${body} at ${math('x = ' + quantity(station, measureUnits.length))} (just ${side})</figcaption><div class="section-fbd-plot"><svg id="section-fbd${suffix}" viewBox="0 0 ${width} ${height}" role="img"
+    const figure = `<figure><figcaption>Member ${math(name.replace(' ','\\,'))} at ${math('x = ' + quantity(station, measureUnits.length))} (just ${side})</figcaption><div class="section-fbd-plot"><svg id="section-fbd${suffix}" viewBox="0 0 ${width} ${height}" role="img"
         data-member="${escapeHtml(memberId)}" data-parameter="${t}" data-side="${side}" data-portion="${retainEnd ? 'end' : 'start'}" aria-label="${caption}. Retained ${retainEnd ? 'end' : 'start'} portion. Applied actions: ${escapeHtml(appliedNames.join(', ') || 'none')}." aria-describedby="fbd-description${suffix}">
         <title>${caption}. Retained ${retainEnd ? 'end' : 'start'} portion in member axes.</title>
         <path class="section-fbd-guide" d="M${left} ${dimensionY}H${right}M${left} ${dimensionY-9}v18M${right} ${dimensionY-9}v18
             M${left-5} ${dimensionY+5}l10-10M${right-5} ${dimensionY+5}l10-10"/>
         <path class="section-fbd-member" d="M${left} ${y}H${right}" stroke="${courseColors.member}"/>
         <path class="section-fbd-face" data-cut-face data-origin-x="${cutX}" data-origin-y="${y}" stroke="${courseColors.member}"
-            d="M${cutX} ${y-23}v15l7 4-14 8 7 4v15"/>
+            d="M${cutX} ${y-8}v3l5 2.5-10 5 5 2.5v3"/>
         ${arrows}</svg><div class="section-fbd-labels" aria-label="Diagram notation">${annotations.join('')}</div></div>
         ${crowdedLabels.length ? `<p>Additional actions on this portion include ${crowdedLabels.join(', ')}.</p>` : ''}
         `;

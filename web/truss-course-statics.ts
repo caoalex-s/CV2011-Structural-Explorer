@@ -1,4 +1,5 @@
 /** Hand-solution sequences for editable ideal trusses. */
+import { trussReactionFigure } from './reaction-figure.js';
 import { jointFreeBody } from './joint-free-body.js';
 import { directionTriangle } from './truss-directions.js';
 import { sectionSketch, sectionFreeBody } from './truss-section-sketch.js';
@@ -342,17 +343,17 @@ export function retainedSection(drawing: Drawing, ids: string[], centreId: strin
         retained: drawing.joints.filter(retained).map(point => point.id) };
 }
 
-export function renderTrussJoints(drawing: Drawing, focus = ''): string {
+export function renderTrussJoints(drawing: Drawing, focus = '', continuous = false): string {
     const outcome = trussByJoints(drawing);
     if (!outcome) return '';
     const work = workedSteps(drawing);
     if (!work) return '';
     const zeroSteps = outcome.zeroSteps.map(({point,zero,chord}) => {
         const body = {centre:point, unknowns:zero, values:zero.map(() => 0), known:[]};
-        const heading = '<h4>Joint ' + math(point.id) + '</h4>' +
-            jointFreeBody(point.id,[...zero,...chord],[]);
+        const heading = '<h4>Joint ' + math(point.id) + '</h4><div class="joint-step">' +
+            jointFreeBody(point.id,[...zero,...chord],[])+'<div>';
         if (!chord.length) return heading + '<p>Only two non-collinear member forces remain at this unloaded joint. Neither can balance the other.</p>' +
-            work.complete(body,false);
+            work.complete(body,false)+'</div></div>';
         const [dx,dy] = chord[0].projections!;
         const axis = !dy ? 'y' : !dx ? 'x' : undefined;
         const line = axis ? work.line(body,axis) :
@@ -361,7 +362,7 @@ export function renderTrussJoints(drawing: Drawing, focus = ''): string {
             math(chord[1].display!) + ' coincide. Resolve perpendicular to this line.' +
             (axis ? '' : ' Here ' + math('\\theta') + ' is the angle from the chord to the third member, so ' +
                 math('\\sin\\theta\\ne0') + '.') + '</p>' + line + work.answer(zero[0]) +
-            '<p>The two collinear forces balance each other. Their magnitudes need not be zero.</p>';
+            '<p>The two collinear forces balance each other. Their magnitudes need not be zero.</p></div></div>';
     });
     const steps = outcome.steps.map(step => {
         const id = step.centre.id;
@@ -369,13 +370,13 @@ export function renderTrussJoints(drawing: Drawing, focus = ''): string {
         const reactions = step.known.filter(force=>!force.projections && !force.label.startsWith('P_'));
         const given = step.known.filter(force=>force.label.startsWith('P_') && (force.x || force.y))
             .map(force=>equations(force.label+'='+quantity('('+force.x+','+force.y+')',measureUnits.force))).join('');
-        const transferred = known.length ? '<p>Carry '+math(known.map(f=>f.display??f.label).join(', '))+
-            ' across to '+math(id)+'. Each member acts in opposite directions at its two ends.</p>'+known.map(work.answer).join('') : '';
+        const transferred = known.length ? '<div class="known-forces"><p>Carry '+math(known.map(f=>f.display??f.label).join(', '))+
+            ' across to '+math(id)+'. Each member acts in opposite directions at its two ends.</p>'+known.map(work.answer).join('')+'</div>' : '';
         return '<h4>Joint '+math(id)+'</h4><div class="joint-step">'+jointFreeBody(id,step.unknowns,step.known)+
             '<div>'+given+reactions.map(work.answer).join('')+transferred+work.complete(step,false)+'</div></div>';
     });
     const first = outcome.reactionsAt;
-    const reactions = '<h3>Support reactions</h3>' + work.complete(outcome.support,true);
+    const reactions = '<h3>Support reactions</h3>' + trussReactionFigure(drawing) + work.complete(outcome.support,true);
     const section = (heading: string, body: string) => body ? '<h3>'+heading+'</h3>'+body : '';
     const prior = section('Zero-force members',zeroSteps.join('')) +
         section('Joint equilibrium',steps.slice(0, first).join(''));
@@ -404,6 +405,24 @@ export function renderTrussJoints(drawing: Drawing, focus = ''): string {
         selected = '<h4>Check at joint '+math(focus)+'</h4>'+jointFreeBody(focus,[],known)+
             work.complete({centre:joint,known,unknowns:[],values:[]},false);
     }
+    if (continuous) {
+        // Highlight the requested joint in place, preserving the order in
+        // which the support reactions and member forces become available.
+        const joint = '<section class="selected-joint" data-joint="'+focus+'">'+selected+'</section>';
+        const work = zero >= 0 || index >= 0 ? sequence.replace(selected,()=>joint) : sequence+joint;
+        // Derive the route from the actual balances, including the point at
+        // which reactions first enter and a final verification joint if needed.
+        const order = outcome.steps.map(step => step.centre.id);
+        order.splice(first,0,'');
+        order.unshift(...outcome.zeroSteps.map(step=>step.point.id));
+        if (zero<0 && index<0) order.push(focus);
+        const target = zero>=0 ? zero : index<0 ? order.length-1 :
+            outcome.zeroSteps.length+index+(index>=first ? 1 : 0);
+        const route = order.map((id,i) => '<li'+(i===target ? ' class="joint-goal"' : '')+'>'+
+            (id ? math(id) : 'Reactions')+'</li>').join('');
+        return '<div class="joint-route"><h3>Find the forces at joint '+math(focus)+'</h3>'+
+            '<ol aria-label="Order of equilibrium calculations">'+route+'</ol></div>'+work+conclusion;
+    }
     // Separate a compound truss at the pin before using the support reactions.
     const prerequisite = outcome.support.part ? reactions : '';
     const remainder = outcome.support.part ? prior + section('Joint equilibrium',steps.slice(first).join('')) : sequence;
@@ -419,7 +438,7 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
     if (!work) return '';
     const { support, section, retained, cutForces, partial } = outcome;
     const reactions = section.known.some(f => f.point.support !== 'free') ?
-        '<h3 data-study-step="Reactions">Support reactions</h3>' + work.complete(support,true) : '';
+        '<h3 data-study-step="Reactions">Support reactions</h3>' + trussReactionFigure(drawing) + work.complete(support,true) : '';
     const activeAt = (point: Joint) => cutForces.filter(f => Math.abs(moment(f,point)) > 1e-9);
     const active = activeAt(section.centre);
     const through = cutForces.filter(f => !active.includes(f));

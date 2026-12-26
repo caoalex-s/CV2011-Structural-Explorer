@@ -250,7 +250,7 @@ dialog .actions { margin: 22px 0; }
     .chapter-week .unit-nav nav { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
     .chapter-week .unit-nav { margin-bottom:1.2rem; }
     .chapter-week .derivation .derivation { margin-inline-start:0; padding-inline-start:.5rem; }
-    .chapter-week .lesson-plot svg { font-size:19px; }
+    .chapter-week .lesson-plot svg { font-size:21px; }
     .chapter-week .cut-figure { padding:.35rem; }
 }
 @media print {

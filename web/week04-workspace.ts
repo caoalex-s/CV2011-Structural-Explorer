@@ -27,7 +27,8 @@ const courseGuide = mountSandboxCourse(fixture);
 const field = (id: string) => el<HTMLInputElement | HTMLSelectElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
 const original = sandboxExample(location.search)?.example;
-const reference = courseGuide.host.querySelector<HTMLDetailsElement>('.sandbox-course-reference');
+const reference = courseGuide.reference;
+if (reference) document.querySelector('.section-prediction')!.append(reference.trigger);
 const requestedCentre = new URLSearchParams(location.search).get('centre');
 if (requestedCentre === 'B' || requestedCentre === 'C' || requestedCentre === 'G')
     field('section-centre').value = requestedCentre;
@@ -39,7 +40,7 @@ function updateReference(centre: string) {
     const choice = centre === 'B' || centre === 'C' ? centre : 'G';
     if (!reference || !original || choice === referenceCentre) return;
     referenceCentre = choice;
-    reference.querySelector('ol')!.innerHTML = referenceSolution({ ...original, steps: sectionSteps(choice) });
+    reference.dialog.querySelector('ol')!.innerHTML = referenceSolution({ ...original, steps: sectionSteps(choice) });
 }
 const prediction = () => Object.fromEntries(members.map(m => [m, field('predict-' + m).value]));
 const query = (): Query => ({ cut: Number(field('section-cut').value), side: field('section-side').value as Query['side'], centre: field('section-centre').value });
@@ -116,12 +117,11 @@ for (const m of members)
 // member states requested in the prediction.
 const history = () => session.sectionEvents().filter(a =>
     JSON.stringify(a.model) === JSON.stringify(drawing) && a.section === query().cut);
-if (reference) reference.ontoggle = () => {
-    if (!reference.open) return;
+reference?.trigger.addEventListener('click',()=>{
     const context = { model: fixture, section: 3, side: 'left', step: 'week04_sections', hintUsed: false, solutionRevealed: true };
     const answer = JSON.stringify({ centre: referenceCentre, source: 'Original worked solution' });
     pending = session.record(context, 'reveal', answer, 'kN', pending);
-};
+});
 function log(event: string, assisted: boolean, elapsedMs: number) {
     const q = query();
     const context = { model: drawing, section: q.cut, side: q.side, step: 'week04_sections', hintUsed: false, solutionRevealed: assisted };

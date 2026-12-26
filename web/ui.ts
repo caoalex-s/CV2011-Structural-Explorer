@@ -2,6 +2,36 @@
 export const element = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as T;
 
+/** Open a modal that can also be dismissed by clicking its backdrop. */
+export function showDialog(dialog: HTMLDialogElement) {
+    if (!dialog.hasAttribute('closedby')) {
+        dialog.setAttribute('closedby', 'any');
+        if (!('closedBy' in dialog)) installBackdropFallback(dialog);
+    }
+    dialog.showModal();
+}
+
+// Older browsers send backdrop clicks to the dialog itself, as they do
+// for its padding. Require both ends of the gesture to be outside.
+function installBackdropFallback(dialog: HTMLDialogElement) {
+    function onBackdrop(event: MouseEvent) {
+        if (event.target !== dialog) return false;
+        const { left, right, top, bottom } = dialog.getBoundingClientRect();
+        return event.clientX < left || event.clientX >= right ||
+            event.clientY < top || event.clientY >= bottom;
+    }
+    let startedOutside = false;
+    dialog.addEventListener('pointerdown', event => {
+        startedOutside = event.isPrimary && event.button === 0 && onBackdrop(event);
+    }, true);
+    dialog.addEventListener('pointercancel', () => { startedOutside = false; });
+    dialog.addEventListener('click', event => {
+        const dismiss = startedOutside && onBackdrop(event);
+        startedOutside = false;
+        if (dismiss) dialog.close();
+    });
+}
+
 export function escapeHtml(value: unknown): string {
     const entities: Record<string, string> = {
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

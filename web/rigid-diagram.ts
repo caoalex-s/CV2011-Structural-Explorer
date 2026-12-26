@@ -84,9 +84,9 @@ export function rigidDiagram(model: Model, body: Body, part: number) {
             ({ x: p.x + gap * dx, y: p.y + gap * dy }));
         positions.sort((a, b) => clearance(b) - clearance(a));
         occupied.push(positions[0]);
-        const joint = continuous.has(name)
-            ? `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${member}"/>` : openJoint(p.x, p.y);
-        return (hinge ? joint : '') + labelAt(positions[0], name, member);
+        // A hinge force can act on a continuous column without releasing it.
+        const joint = hinge && !continuous.has(name) ? openJoint(p.x, p.y) : '';
+        return joint + labelAt(positions[0], name, member);
     }).join('');
     const dimensions = [...lengths].map(([length, names]) =>
         math(names.join('=') + '=' + quantity(numberLatex(length), measureUnits.length)));

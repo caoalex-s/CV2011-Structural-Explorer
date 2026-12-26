@@ -84,7 +84,11 @@ export function checkForce(value: number, expected: number) {
     if (!Number.isFinite(value)) return 'Enter a signed force.';
     const tolerance = Math.max(1e-9,.005*Math.abs(expected));
     if (Math.abs(value-expected)<=tolerance) return 'Correct.';
-    if (Math.abs(value+expected)<=tolerance) return 'Check the sign. Tension is positive.';
+    if (Math.abs(value+expected)<=tolerance) {
+        const state = expected<0 ? math(compressionSymbol)+' Compression pushes on the joint. Use a negative force.'
+            : math(tensionSymbol)+' Tension pulls on the joint. Use a positive force.';
+        return 'Check the sign. The magnitude is correct. '+state;
+    }
     return 'Check the force components and the equilibrium equations.';
 }
 
@@ -140,18 +144,19 @@ export function forceAttempt(host: HTMLElement, drawing: Drawing, method: string
         '<p>Member forces in '+math('\\mathrm{kN}')+' · '+math(tensionSymbol)+' positive · '+math(compressionSymbol)+' negative</p>'+
         '<div class="attempt-fields">'+fields+'<button type="button">Check</button></div><div role="status"></div>' :
         '<p>This cut and moment centre do not isolate a member force.</p>')+
-        '<details><summary>Hint</summary><p>'+hint+'</p>'+triangles+'</details>'+
-        (figure ? '<details><summary>Free body</summary>'+figure+'</details>' : '');
+        '<details><summary>Hint</summary><p>'+hint+'</p>'+figure+triangles+'</details>';
     if (!targets.length) return;
     const feedback = host.querySelector<HTMLElement>('[role=status]')!;
     const fieldsByIndex = host.querySelectorAll('input');
     const check = host.querySelector('button')!;
+    check.hidden = true;
     check.onclick = ()=>{
         feedback.innerHTML = targets.map((f,i)=>'<p>'+math(forceName(f.name))+' · '+
             checkForce(fieldsByIndex[i].valueAsNumber,f.value)+'</p>').join('');
     };
     host.oninput = event=>{
         event.stopPropagation();
+        check.hidden = !Array.from(fieldsByIndex).some(field=>field.value!=='');
         feedback.replaceChildren();
     };
     host.onkeydown = event=>{

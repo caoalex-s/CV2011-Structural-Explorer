@@ -13,7 +13,7 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
     const result = criticalSections(beam);
     const selected = cut && sectionAt(beam,cut.x,cut.face);
     const guides = [0,...beam.intervals.map(p=>p.to)];
-    let graphic = guides.map(s=>`<path d="M${x(s)} 0V284" stroke="#c5cfcb" stroke-dasharray="3 4"/>`).join('');
+    let graphic = guides.map(s=>`<path d="M${x(s)} 0V284" class="plot-guide"/>`).join('');
     const occupied: number[] = [];
     for (const s of [0,beam.length,...guides.slice(1,-1)]) {
         const pos = Math.max(22,Math.min(width-22,x(s)));
@@ -24,7 +24,7 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
     for (const field of ['shear','moment'] as const) {
         const moment = field==='moment';
         const base = moment ? 218 : 79;
-        const color = moment ? courseColors.member : courseColors.force;
+        const color = moment ? courseColors.force : courseColors.member;
         const extrema = beam.intervals.flatMap(part=>{
             const terms = part[field], span = part.to-part.from;
             const derivative = terms.slice(1).map((v,i)=>v*(i+1));
@@ -32,7 +32,7 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
         });
         const peak = Math.max(0,...extrema.map(p=>Math.abs(p.v)));
         const y = (v:number) => base-(moment && tension ? -1 : 1)*44*v/(peak||1);
-        graphic += `<path d="M${left} ${base}H${right}" stroke="#84928e"/>
+        graphic += `<path d="M${left} ${base}H${right}" class="plot-axis"/>
           <text x="12" y="${base-64}" text-anchor="start" fill="${color}" font-weight="600">${symbolLabel(moment?'M (kN m)':'V (kN)')}</text>`;
         let previous = base;
         // A cubic Hermite segment reproduces the complete interval polynomial.
@@ -43,11 +43,11 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
             const v = terms[0], w = evaluate(terms,span);
             const slope = evaluate(terms.slice(1).map((t,i)=>t*(i+1)),span);
             const curve = `C${a+dx} ${y(v+span*terms[1]/3)} ${b-dx} ${y(w-span*slope/3)} ${b} ${y(w)}`;
-            graphic += `<path d="M${a} ${base}V${y(v)}${curve}V${base}Z" fill="${color}" fill-opacity=".09"/>
-                <path d="M${a} ${previous}V${y(v)}${curve}" fill="none" stroke="${color}" stroke-width="2"/>`;
+            graphic += `<path d="M${a} ${base}V${y(v)}${curve}V${base}Z" fill="${color}" class="plot-shade" fill-opacity=".09"/>
+                <path d="M${a} ${previous}V${y(v)}${curve}" class="response-curve" stroke="${color}"/>`;
             previous = y(w);
         }
-        graphic += `<path d="M${right} ${previous}V${base}" stroke="${color}" stroke-width="2"/>`;
+        graphic += `<path d="M${right} ${previous}V${base}" class="response-curve" stroke="${color}"/>`;
         const placed: {x:number;y:number}[] = [];
         for (const point of extrema.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))) {
             if (Math.abs(point.v)<1e-8) continue;
@@ -60,9 +60,9 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
         }
         if (moment) for (const s of result.reversals)
             graphic += `<circle cx="${x(s)}" cy="${base}" r="4" stroke="${color}" stroke-width="2" fill="white"/>`;
-        if (cut && selected) graphic += `<circle cx="${x(cut.x)}" cy="${y(moment?selected.M:selected.V)}" fill="var(--accent)" stroke="white" stroke-width="1.5" r="5"/>`;
+        if (cut && selected) graphic += `<circle cx="${x(cut.x)}" cy="${y(moment?selected.M:selected.V)}" class="cut-ordinate" r="5"/>`;
     }
-    if (cut) graphic = `<path d="M${x(cut.x)} 0V283" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>`+graphic;
+    if (cut) graphic = `<path d="M${x(cut.x)} 0V283" class="selected-cut"/>`+graphic;
     return `<svg class="beam-plots" viewBox="0 0 ${width} 310" role="img" text-anchor="middle"
         aria-label="Shear force and bending moment from the left end. Positive moment on the ${tension?'tension':'compression'} side.">${graphic}</svg>`;
 }

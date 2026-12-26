@@ -1,5 +1,6 @@
 ---
 import Formula from './Math.astro';
+import { loadIntervals } from '../../web/distributed-load';
 import { analyse } from '../../web/engine';
 import { courseStatics } from '../../web/course-statics';
 import { sampleSection } from '../../web/responses';
@@ -10,6 +11,8 @@ interface Props { beam: WorkshopCase; description: string; showArea?: boolean; c
 const { beam, description, showArea = false } = Astro.props;
 const model = beam.create();
 const stations = beamStations(model);
+const guides = new Set([0, 1, ...model.supports.map(support => support.t),
+  ...model.loads.flatMap(load => load.kind === 'distributed' ? [load.t, load.end] : [load.t])]);
 const comparison = Astro.props.compareWith?.create();
 const uniformComparison = beam.sandbox.id === 'week04-distributed';
 const mainLabel = uniformComparison ? String.raw`6\,\mathrm{kN/m}` : String.raw`12\,\mathrm{kN}\text{ at }2\,\mathrm{m}`;
@@ -25,9 +28,10 @@ const rows = [
   { field: 'uy', label: 'v', baseline: 319, color: courseColors.reaction },
 ] as const;
 const curves = rows.map(row => {
-  const scale = 36 / Math.max(...samples.map(sample => Math.abs(sample[row.field])));
+  const scale = 36 / (Math.max(...samples.map(sample => Math.abs(sample[row.field]))) || 1);
   const points = samples.map(sample => `${toX(sample.x)},${-sample[row.field] * scale}`).join(' ');
-  return { ...row, scale, points };
+  // Close the action diagrams at the beam ends. A free end can deflect.
+  return { ...row, scale, points: row.field === 'uy' ? points : `70,0 ${points} 490,0` };
 });
 // Evaluate equilibrium at the exact slider station, including both sides of a jump.
 // Only the magnified elastic curve and tangent use the sampled displacement solution.
@@ -72,6 +76,8 @@ const isOverhang = model.supports.some(support => support.t > 0 && support.t < 1
 const isPair = forces.length === 2;
 const loadStart = Math.min(...distributed.map(load => load.t));
 const loadEnd = Math.max(...distributed.map(load => load.end));
+const loadHeight = 32;
+const intervals = distributed.length ? loadIntervals(420 * (loadEnd - loadStart), 0, { x: 0, y: -1 }, loadHeight, 1) : 0;
 function intensityAt(t: number) {
   return distributed.reduce((sum, load) => {
     if (t < load.t || t > load.end) return sum;
@@ -82,17 +88,19 @@ const peakIntensity = Math.max(0, ...distributed.flatMap(load => [intensityAt(lo
 ---
 <figure class="lesson-plot" data-beam={beam.sandbox.id} data-readings={JSON.stringify(readings)}>
   <figcaption>{description}.</figcaption>
-  <svg viewBox="0 0 550 386" role="img" aria-label={description + ' Aligned shear, bending moment and magnified deflection diagrams.'}>
+  <svg viewBox="0 0 562 388" role="img" aria-label={description + ' Aligned shear, bending moment and magnified deflection diagrams.'}>
+    {Array.from(guides, t => <path class="plot-guide" d={`M${toX(t * length)} 95V359`} />)}
+    <path data-marker class="selected-cut" transform={`translate(${first.x} 0)`} d="M0 59V359"/>
     <path d="M70 64H490" class="beam-stroke" />
     {model.supports.map(support => <g transform={`translate(${toX(support.t * length)} 64)${support.kind === 'fixed' && support.t === 1 ? ' scale(-1 1)' : ''}`} class="support-stroke" set:html={supportShape(support.kind)} />)}
     <text font-style="italic" x={couples.some(load => load.t === 0) ? '27' : '42'} y="69">A</text><text font-style="italic" x="518" y="69">{isOverhang ? 'D' : 'B'}</text>
-    {distributed.length > 0 && <g stroke={courseColors.force} fill="none">
-      <line x1={toX(loadStart * length)} y1={61 - 32 * intensityAt(loadStart) / peakIntensity}
-            x2={toX(loadEnd * length)} y2={61 - 32 * intensityAt(loadEnd) / peakIntensity} stroke-width="1.6" />
-      {Array.from({ length: 15 }, (_, i) => {
-        const t = loadStart + (loadEnd - loadStart) * i / 14;
+    {distributed.length > 0 && <g fill="none">
+      <line x1={toX(loadStart * length)} y1={61 - loadHeight * intensityAt(loadStart) / peakIntensity}
+            x2={toX(loadEnd * length)} y2={61 - loadHeight * intensityAt(loadEnd) / peakIntensity} stroke={courseColors.force} stroke-width="1.6" />
+      {Array.from({ length: intervals + 1 }, (_, i) => {
+        const t = loadStart + (loadEnd - loadStart) * i / intervals;
         const intensity = intensityAt(t);
-        const height = 32 * intensity / peakIntensity;
+        const height = loadHeight * intensity / peakIntensity;
         if (!height || forces.some(load => Math.abs(t - load.t) < 0.025)) return null;
         // Scale the arrowhead with short arrows at the shallow end of a triangle.
         const factor = Math.min(1, height / 11);
@@ -106,7 +114,7 @@ const peakIntensity = Math.max(0, ...distributed.flatMap(load => [intensityAt(lo
       set:html={momentSymbol(toX(couple.t * length), 64, couple.mz, courseColors.force, '', 20)} />)}
     {isPair && forces.map((load) => <text x={toX(load.t * length) + 9} y="20">{Math.abs(load.fy)} kN</text>)}
     {stations.map(({ name, t }) => (
-      <text font-style="italic" x={toX(t * length) + 11} y={name === 'B' ? 52 : 86} text-anchor="middle">{name}</text>
+      <text font-style="italic" paint-order="stroke" stroke="var(--surface)" stroke-width="3" x={toX(t * length) + 11} y={name === 'B' ? 52 : 86} text-anchor="middle">{name}</text>
     ))}
     {reversed && [1, 2].map((distance, i) => (
       <g stroke={i ? courseColors.member : courseColors.force}>
@@ -116,14 +124,20 @@ const peakIntensity = Math.max(0, ...distributed.flatMap(load => [intensityAt(lo
     ))}
     {curves.map(row => <g transform={`translate(0 ${row.baseline})`}>
       <text x="39" y="5" font-style="italic" fill={row.color}>{row.label}</text>
-      <path d="M70 0H490" stroke={courseColors.muted} />
+      <path d="M70 0H490" class="plot-axis" />
       {row.field === 'V' && areaSections.map(area => (
         <rect data-shear-area data-start={area.start} data-end={area.end} x={readings[area.start].x}
           y={area.y} height={area.height} width="0" fill={area.shear > 0 ? courseColors.force : courseColors.reaction} fill-opacity=".2"/>
       ))}
-      <polyline data-curve={row.field} points={row.points} stroke={row.color} stroke-width="2.5" fill="none"/>
+      <g data-response={row.field}>
+        {(row.field === 'M' || (row.field === 'V' && !showArea)) &&
+          <polygon class="plot-shade" points={row.points} fill={row.color} />}
+        <polyline class="response-curve" data-curve={row.field} points={row.points} stroke={row.color}/>
+        {row.field !== 'uy' && <g data-ordinates={row.field} data-scale={row.scale} visibility="hidden">
+          <circle class="cut-ordinate" r="5"/><circle class="cut-ordinate" r="5"/>
+        </g>}
+      </g>
     </g>)}
-    <path data-marker transform={`translate(${first.x} 0)`} d="M0 59V359" stroke={courseColors.muted} stroke-dasharray="4 4"/>
     <line data-tangent stroke={courseColors.force} stroke-width="2.6" stroke-dasharray="7 4"/>
     <circle data-dot cx={first.x} cy={first.y} r="4" fill={courseColors.reaction}/>
     {Array.from({length: length + 1}, (_, x) => <text x={toX(x)} y="379" text-anchor="middle">{x}</text>)}
@@ -184,13 +198,27 @@ const peakIntensity = Math.max(0, ...distributed.flatMap(load => [intensityAt(lo
       ];
     }
     const second = figure.querySelector<HTMLOutputElement>('.comparison-reading');
+    // At concentrated actions the two faces can have different ordinates.
+    // Reflect the complete moment group so the markers stay on the curve.
+    const ordinates = figure.querySelectorAll<SVGGElement>('[data-ordinates]');
     function update() {
       const point = readings[cut.valueAsNumber];
       const distance = cut.valueAsNumber / 10 + ' m';
       cut.setAttribute('aria-valuetext', distance);
       figure.querySelector('output')!.innerHTML = math(quantity(String(cut.valueAsNumber / 10), measureUnits.length));
       figure.querySelector('[data-marker]')!.setAttribute('transform', `translate(${point.x} 0)`);
-      figure.querySelector('[data-curve="M"]')!.setAttribute('transform', side.querySelector('input[value="tension"]:checked') ? 'scale(1 -1)' : 'scale(1 1)');
+      for (const group of ordinates) {
+        const [before, after] = group.dataset.ordinates === 'V'
+          ? [point.before, point.shear] : [point.momentBefore, point.moment];
+        const scale = Number(group.dataset.scale);
+        group.setAttribute('transform', `translate(${point.x} 0)`);
+        group.removeAttribute('visibility');
+        const [first, second] = group.querySelectorAll('circle');
+        first.setAttribute('cy', String(-before * scale));
+        second.setAttribute('cy', String(-after * scale));
+        second.setAttribute('visibility', before === after ? 'hidden' : 'visible');
+      }
+      figure.querySelector('[data-response="M"]')!.setAttribute('transform', side.querySelector('input[value="tension"]:checked') ? 'scale(1 -1)' : 'scale(1 1)');
       const dot = figure.querySelector('[data-dot]')!;
       dot.setAttribute('cx', point.x);
       dot.setAttribute('cy', point.y);

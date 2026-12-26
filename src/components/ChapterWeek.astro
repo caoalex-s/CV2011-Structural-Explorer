@@ -1,4 +1,5 @@
 ---
+import { lastPilotWeek } from '../../web/curriculum';
 interface Props {
   week: number;
   title: string;
@@ -43,7 +44,9 @@ const base = import.meta.env.BASE_URL;
     <nav class="next-actions actions" aria-label="Previous and next lesson">
       {week === 1 ? <a class="text-link" href={base + 'learn/'}>← Contents</a> :
         <a class="text-link" href={base + 'learn/week-' + (week - 1) + '/#' + previousEnd[week]}>← Week {String(week - 1).padStart(2, '0')}</a>}
-      <a class="text-link" href={base + 'learn/week-' + (week + 1) + '/'}>Week {String(week + 1).padStart(2, '0')} →</a>
+      {week === lastPilotWeek
+        ? <a class="text-link" href={base + 'learn/'}>Back to contents →</a>
+        : <a class="text-link" href={base + 'learn/week-' + (week + 1) + '/'}>Week {String(week + 1).padStart(2, '0')} →</a>}
     </nav>
   </article>
 </div>

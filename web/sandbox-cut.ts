@@ -5,6 +5,7 @@ export interface CutTrack {
     start: {x: number; y: number};
     end: {x: number; y: number};
     parameter: number;
+    distance?: string;
     face: 'left' | 'right';
     stations: number[];
 }
@@ -18,7 +19,7 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
     grip.setAttribute('aria-label','Cut position on selected member');
     grip.setAttribute('aria-valuemin','0');
     grip.setAttribute('aria-valuemax','1');
-    grip.innerHTML = '<title>Drag cut along member. Left and right arrows move the cut. Up and down choose the right or left face.</title><rect class="cut-hit" x="-28" y="-22" width="56" height="44" fill="transparent"/><rect class="cut-tab" x="-26" y="-13" width="52" height="26" rx="6"/><path class="grip-axis" d="M-6 0H6m-3-3 3 3-3 3M-3-3l-3 3 3 3"/><text x="6" text-anchor="middle" y="4">Cut</text>';
+    grip.innerHTML = '<title>Drag cut along member. Left and right arrows move the cut. Up and down choose the right or left face.</title><rect class="cut-hit" x="-28" y="-22" width="56" height="44" fill="transparent"/><rect class="cut-tab" x="-19" y="-10" width="38" height="20" rx="5"/><path class="grip-axis" d="M-5 0H5m-2-2 2 2-2 2M-3-2l-2 2 2 2"/><text x="6" text-anchor="middle" y="4">Cut</text>';
     const axis = grip.querySelector('.grip-axis')!;
     const leader = document.createElementNS(ns,'path');
     leader.setAttribute('class','cut-grip-leader');
@@ -37,7 +38,7 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
         const dx = next.end.x-next.start.x, dy = next.end.y-next.start.y;
         const length = Math.hypot(dx,dy);
         if (length === 0) return;
-        axis.setAttribute('transform',`translate(-13 0) rotate(${Math.atan2(dy,dx)*180/Math.PI})`);
+        axis.setAttribute('transform',`translate(-10 0) rotate(${Math.atan2(dy,dx)*180/Math.PI})`);
         const x = next.start.x+dx*next.parameter, y = next.start.y+dy*next.parameter;
         // Prefer the space below a beam or beside a column. Keep the touch
         // target away from action labels, joints and the point-force handle.
@@ -46,7 +47,7 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
             gx += drag.offsetX; gy += drag.offsetY;
         } else {
             const obstacles = Array.from(svg.querySelectorAll<SVGGraphicsElement>(
-                '[data-object] text,[data-vector] text,[data-vector] .hit,[data-object="support"],.node-label,.cut-ordinate,.drawing-scale'
+                '.model-dimensions path,.model-dimensions text,[data-object] text,[data-vector] text,[data-vector] .hit,[data-object="support"],.node-label,.cut-ordinate,.drawing-scale'
             ), element=>element.getBoundingClientRect());
             // The transparent first circle is the full force-rotation target.
             // Give it priority over captions even in a crowded support region.
@@ -64,7 +65,8 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
                 for (const rect of obstacles) {
                     const w = Math.min(centre.x+29,rect.right)-Math.max(centre.x-29,rect.left);
                     const h = Math.min(centre.y+23,rect.bottom)-Math.max(centre.y-23,rect.top);
-                    if (w>0 && h>0) cost += w*h;
+                    // A vertical shaft has a zero-width bounding box.
+                    if (w>=0 && h>=0) cost += Math.max(w,5)*Math.max(h,5);
                 }
                 if (cost < best) {best=cost; gx=px; gy=py;}
             }
@@ -73,7 +75,8 @@ export function createSandboxCut(svg: SVGSVGElement, change: (t: number, face: '
         leader.setAttribute('d',`M${x} ${y}L${gx} ${gy}`);
         grip.setAttribute('transform',`translate(${gx} ${gy}) scale(${1/scale})`);
         grip.setAttribute('aria-valuenow',String(next.parameter));
-        grip.setAttribute('aria-valuetext',`${next.member}, t = ${next.parameter}, just ${next.face}`);
+        const location = next.distance ?? `${next.member}, t = ${next.parameter}`;
+        grip.setAttribute('aria-valuetext',`${location}, ${next.face} limit`);
     }
     grip.onpointerdown = event => {
         if (!track || event.button !== 0 || drag) return;

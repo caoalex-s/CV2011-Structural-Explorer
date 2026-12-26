@@ -7,6 +7,7 @@
     --figure-member: #16334A;
     --figure-force: #2F6F73;
     --figure-reaction: #C9A227;
+    --reaction-ink: #886212;
     --figure-muted: #657177;
     --font-ui: 'Source Sans 3', 'Segoe UI', sans-serif;
     --font-math: KaTeX_Math, 'Times New Roman', serif;
@@ -42,8 +43,74 @@
     background: var(--paper);
 }
 
+/* The Course and both Sandbox editors share a page frame. Keep its margins
+   independent of the tighter canvas margins on small phones. */
+body:is(.textbook,.drawing-workspace,.truss-workspace) {
+    --measure:72rem;
+    --site-gutter:clamp(1.25rem,5vw,4.5rem);
+    --gutter:var(--site-gutter);
+    --site-inset:max(var(--site-gutter), (100% - var(--measure))/2);
+    background:var(--paper);
+}
+@media screen {
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header {
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap;
+        height:auto; min-height:4.15rem; padding:0 var(--site-inset); gap:1rem;
+        background:var(--paper); border-bottom:1px solid var(--line);
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header .site-title {
+        font:400 1.32rem/1.1 var(--font-heading); letter-spacing:-.025em;
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header :is(.brand,.site-title):hover {
+        color:var(--accent-hover);
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav {
+        display:flex; align-self:stretch; align-items:center; flex-wrap:nowrap;
+        gap:1.8rem; margin:0; width:auto; padding:0;
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav :is(a,button) {
+        display:flex; align-items:center; height:100%; font:600 1rem/1.55 var(--font-ui);
+        color:var(--muted); border:0; border-radius:0; padding:0; text-decoration:none;
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav :is(a,button):hover {
+        color:var(--accent-hover);
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav [aria-current=page] {
+        color:var(--accent)!important; text-decoration:none; box-shadow:inset 0 -3px var(--accent);
+    }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-footer {
+        display:flex; flex-flow:row wrap; justify-content:space-between; gap:1rem;
+        margin:0; padding:1.75rem var(--site-inset); border-top:1px solid var(--line);
+        font:400 .91rem/1.55 var(--font-ui); color:var(--muted);
+    }
+}
+@media screen and (max-width:760px) {
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header { min-height:3.6rem; }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav { gap:1rem; }
+}
+@media screen and (max-width:570px) {
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header .site-title { font-size:1.04rem; }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav { gap:.9rem; }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav :is(a,button) { font-size:.9rem; }
+}
+@media screen and (max-width:370px) {
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header { gap:.6rem; }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header .site-title { font-size:.94rem; }
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav { gap:.64rem; }
+}
+
 /* All interactive diagrams use the same structural notation. */
 svg .svg-variable { font-family:var(--font-math); font-style:italic; }
+/* A section line identifies a position, independently of the sign of the
+   response. Its dots mark the actual ordinates on the displayed curves. */
+svg .selected-cut { stroke:var(--accent); stroke-width:1.5; stroke-dasharray:5 4; fill:none; }
+svg .cut-ordinate { fill:var(--accent); stroke:var(--surface); stroke-width:1.5; }
+svg .plot-guide { stroke:#c5cfcb; stroke-dasharray:3 4; }
+svg .plot-axis { stroke:var(--figure-muted); stroke-width:1; }
+svg .response-curve { stroke-width:2; fill:none; }
+svg .plot-shade { fill-opacity:.09; stroke:none; }
+:is(.lesson-plot svg,.beam-plots,.retained-load svg) text { font-family:var(--font-math-roman); }
+:is(.lesson-plot svg,.retained-load svg) :is(text,tspan)[font-style=italic] { font-family:var(--font-math); }
 svg .beam-stroke { stroke:var(--figure-member); stroke-width:3; fill:none; }
 svg .support-stroke { stroke:var(--figure-member); stroke-width:1.6; fill:none; }
 svg .axis-stroke, svg .dimension-stroke { stroke:var(--figure-muted); stroke-width:1; fill:none; }
@@ -52,3 +119,23 @@ svg .section-dot { fill:var(--figure-reaction); }
 svg .moment-fill, svg .shear-fill { stroke:currentColor; stroke-width:1.8; fill:currentColor; fill-opacity:.1; }
 svg .moment-fill { color:var(--figure-force); }
 svg .shear-fill { color:var(--figure-member); }
+
+/* Course fieldsets and the keyboard-operated Sandbox radio groups share
+   one selected state. Activity tabs and lists of methods remain distinct. */
+.choice-strip label > span, .workspace-choices.choice-strip [role=radio] {
+    box-sizing:border-box;
+    border:1px solid var(--line); color:var(--ink); background:var(--surface);
+    padding:var(--choice-padding,.54rem .85rem); text-align:center;
+    font:600 var(--choice-size,.95rem)/1.3 var(--font-ui); cursor:pointer; white-space:nowrap;
+}
+.choice-strip label > span { display:block; }
+.choice-strip label:first-of-type > span, .workspace-choices.choice-strip [role=radio]:first-child { border-radius:.32rem 0 0 .32rem; }
+.choice-strip label:last-of-type > span, .workspace-choices.choice-strip [role=radio]:last-child { border-radius:0 .32rem .32rem 0; }
+.choice-strip label + label, .choice-strip [role=radio] + [role=radio] { margin-left:-1px; }
+.choice-strip input:checked + span, .workspace-choices.choice-strip [role=radio][aria-checked=true] {
+    background:var(--paper-deep); color:var(--accent-hover); border-color:var(--accent); position:relative; z-index:1;
+}
+.choice-strip input:focus-visible + span, .workspace-choices.choice-strip [role=radio]:focus-visible {
+    outline:2px solid var(--focus); outline-offset:2px; position:relative; z-index:2;
+}
+.choice-strip label:hover > span, .workspace-choices.choice-strip [role=radio]:hover { background:var(--paper-deep); }

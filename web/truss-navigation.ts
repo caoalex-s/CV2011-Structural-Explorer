@@ -1,3 +1,6 @@
+import { exampleGallery } from './example-gallery.js';
+import { allWeeks } from './free-drawing.js';
+import { groupCommands, selectionPreference, exampleLibrary, workspaceDialog } from './workspace-choices.js';
 /** Both truss exercises share the same course links and learning-record controls. */
 export function showTrussNavigation(exercise: 'simple-beams' | 'ideal-planar-truss' | 'week04-truss-sections') {
     const nav = document.querySelector<HTMLElement>('.topbar nav')!;
@@ -14,7 +17,7 @@ export function showTrussNavigation(exercise: 'simple-beams' | 'ideal-planar-tru
 
 /** Keep the question beside its drawing and the untouched example after the
  * student's work. Move the existing elements so form and replay handlers stay live. */
-export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLFormElement }) {
+export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLFormElement }, useActivities = false) {
     const workspace = document.getElementById('workspace')!;
     const heading = workspace.querySelector('h1')!;
     const intro = workspace.querySelector('.exercise-intro')!;
@@ -22,18 +25,27 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     const task = guide.host.querySelector('.sandbox-course-task');
     const nav = document.querySelector('.topbar nav')!;
     const actions = document.querySelector('.header-actions')!;
-    const examples = document.createElement('details');
-    examples.className = 'truss-examples';
-    examples.innerHTML = '<summary>Course examples</summary><div></div>';
-    const links = examples.querySelector('div')!;
-    links.append(guide.form, ...Array.from(nav.children).slice(2));
+    const examples = workspaceDialog('Examples');
+    const commands = workspaceDialog('Workspace');
+    const links = document.createElement('div');
+    links.className = 'workspace-actions';
+    links.append(examples.trigger,commands.trigger);
+    const destinations = Array.from(nav.children).slice(2);
+    if (useActivities && !back && !task && !allWeeks()) {
+        for (const link of destinations) link.remove();
+        exampleGallery(examples.dialog, guide.form);
+    } else examples.dialog.append(exampleLibrary(guide.form), ...destinations);
+    guide.form.remove();
+    commands.dialog.append(actions);
+    actions.addEventListener('click',()=>commands.dialog.close(),true);
+    document.body.append(examples.dialog,commands.dialog);
     nav.children[1].setAttribute('aria-current','page');
     document.querySelector<HTMLAnchorElement>('.topbar .brand')!.href = 'learn/';
     if (back) {
         heading.before(back);
         workspace.querySelector('.course-reference')!.remove();
     }
-    heading.after(examples);
+    heading.after(links);
     if (task) {
         if (document.body.classList.contains('section-workspace')) task.remove();
         else intro.after(task);
@@ -41,7 +53,7 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     const history = document.getElementById('history')!;
     if (!guide.host.children.length) guide.host.remove();
     else history.before(guide.host);
-    history.before(actions);
+
     const grid = workspace.querySelector('.work-grid');
     if (!grid) return;
     const drawing = grid.querySelector('.canvas-column')!;
@@ -51,9 +63,12 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     const prediction = document.getElementById('prediction')!.parentElement!;
     drawing.id = 'truss-model';
     editor.id = 'truss-tools';
-    drawing.insertAdjacentHTML('beforeend','<a class="truss-jump" href="#truss-tools">Edit the truss ↓</a>');
-    editor.append(toolbar);
-    editor.insertAdjacentHTML('beforeend','<a class="truss-jump" href="#truss-model">Back to the drawing ↑</a>');
+    if (useActivities) {
+        commands.dialog.querySelector('header')!.after(selectionPreference('Show joint lists'));
+        actions.prepend(...toolbar.children);
+        groupCommands(actions);
+        toolbar.remove();
+    } else editor.append(toolbar);
     grid.prepend(drawing);
     drawing.after(method);
     grid.after(prediction);
@@ -79,9 +94,12 @@ export function trussActivities(before: Element, change: (key:TrussActivity)=>vo
         button.dataset.activity = key;
         button.textContent = labels[key];
         button.onclick = ()=>{
-            if (document.body.dataset.trussActivity===key) return;
-            select(key);
-            change(key);
+            const pinned = group.getBoundingClientRect().top<=1;
+            if (document.body.dataset.trussActivity!==key) {
+                select(key);
+                change(key);
+            }
+            if (pinned) before.scrollIntoView({block:'start'});
         };
         group.append(button);
     }

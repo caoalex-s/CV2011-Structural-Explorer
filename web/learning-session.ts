@@ -1,7 +1,7 @@
 /** Verifier connection and pseudonymous records. Sandbox edits never enter this queue. */
 import type { Drawing } from './ideal-truss.js';
 import type { Model } from './engine.js';
-import { element as $, escapeHtml as escape, downloadJson as download } from './ui.js';
+import { element as $, showDialog, escapeHtml as escape, downloadJson as download } from './ui.js';
 import { conceptWasAssisted, selectSubmissions } from './learning-progress.js';
 import type { SubmissionGroup } from './learning-progress.js';
 
@@ -184,7 +184,7 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
         $<HTMLInputElement>('course-id').value = config.courseId;
         $<HTMLInputElement>('access-token').value = config.token;
         $<HTMLInputElement>('instructor-token').value = config.instructor;
-        $<HTMLDialogElement>('settings').showModal();
+        showDialog($<HTMLDialogElement>('settings'));
     };
     $('save-settings').onclick = async () => {
         config = {

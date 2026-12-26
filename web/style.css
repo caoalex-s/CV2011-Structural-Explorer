@@ -624,6 +624,20 @@ dialog {
     pointer-events: all;
 }
 
+/* Editor feedback stays on the hit area, which is omitted from worked figures. */
+#canvas [data-object="node"] .node-hit.selected {
+    stroke: var(--figure-force);
+    stroke-width: 2;
+    stroke-dasharray: 3 3;
+}
+@media (hover: hover) {
+    #canvas [data-object="node"]:hover .node-hit:not(.selected) {
+        stroke: var(--accent);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 3;
+    }
+}
+
 .mechanism {
     stroke: #b44b4b;
     stroke-dasharray: 6 4;

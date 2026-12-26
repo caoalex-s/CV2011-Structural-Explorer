@@ -6,6 +6,8 @@
   <div class="figure-stage"></div>
 </dialog>
 <script>
+  import { showDialog } from '../../web/ui.js';
+
   const viewer = document.querySelector<HTMLDialogElement>('.figure-viewer');
   if (viewer) {
     const stage = viewer.querySelector<HTMLElement>('.figure-stage')!;
@@ -41,7 +43,7 @@
         figure.replaceWith(space);
         stage.append(figure);
         setZoom(false);
-        viewer.showModal();
+        showDialog(viewer);
         viewer.scrollTop = 0;
         viewer.addEventListener('close', () => {
           space.replaceWith(figure);

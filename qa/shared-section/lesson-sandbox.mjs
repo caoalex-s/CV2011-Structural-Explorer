@@ -18,6 +18,11 @@ try {
             await visit('?exercise=ideal-planar-truss&lesson='+lesson);
             await activity('solve');
         };
+        const options = async (field,value) => {
+            await page.locator('.method-summary button').click();
+            await page.locator('select[name='+field+'] + .workspace-choices [data-value="'+value+'"]').click();
+            await page.keyboard.press('Escape');
+        };
         const submit = page.locator('.sandbox-course-method form > button').first();
         const body = page.locator('#section-free-body');
         const results = page.locator('#lesson-results');
@@ -50,12 +55,13 @@ try {
         await forces.locator('[data-force=BC]').fill('-10');
         await forces.locator('button').click();
         assert.match(await forces.innerText(),/Check the sign/);
+        assert.match(await forces.innerText(),/Compression pushes on the joint/);
         assert.match(await forces.innerText(),/Correct/);
         await forces.locator('[data-force=AC]').fill('-10');
         await forces.locator('[data-force=AC]').press('Enter');
         assert.equal(((await forces.innerText()).match(/Correct/g)??[]).length,2);
         assert.equal(await output.innerText(),'');
-        await page.locator('#inspect-joint').selectOption('A');
+        await page.locator('#truss-canvas [data-node=A]').click();
         assert.equal(await forces.locator('[data-force=AC]').inputValue(),'');
         assert.equal(await forces.locator('[role=status]').innerText(),'');
         await truss('braced-truss&panel=open');
@@ -65,7 +71,7 @@ try {
 
         await truss('week02-cantilever&joint=G');
         for (const joint of ['G','C']) {
-            await page.locator('#inspect-joint').selectOption(joint);
+            await page.locator('#truss-canvas [data-node='+joint+']').click();
             assert.equal(await output.locator('.selected-joint').count(),0);
             assert.equal(await task.locator('annotation').first().textContent(),joint);
             await submit.click();
@@ -76,12 +82,12 @@ try {
         const cut = page.locator('#truss-canvas [data-region=cut]');
         assert.deepEqual(await cut.evaluateAll(lines=>lines.map(l=>l.dataset.member).sort()),['BC','GC','GF']);
         await forces.locator('[data-force=GF]').fill('0');
-        await page.locator('[name=side]').selectOption('right');
+        await options('side','right');
         assert.equal(await forces.locator('[data-force=GF]').inputValue(),'');
         assert.equal(await page.locator('[data-member=AB]').getAttribute('data-region'),'other');
-        await page.locator('[name=centre]').selectOption('G');
+        await page.locator('#truss-canvas [data-node=G]').click();
         assert.equal(await page.locator('.cut-preview annotation').last().textContent(),'G');
-        await page.locator('[name=method]').selectOption('joints');
+        await options('method','joints');
         assert.equal(await cut.count(),0);
 
         await visit('?lesson=week04-mixed');
@@ -98,10 +104,13 @@ try {
         assert.equal(await slider.isVisible(),false);
         assert.equal(await body.isVisible(),false);
         const trial = page.locator('.beam-attempt');
+        assert.ok(await trial.locator('button').isHidden());
+        assert.ok(await page.locator('.open-reference').isHidden());
         await trial.locator('summary').last().click();
         assert.ok(await trial.locator('#section-fbd-trial').isVisible());
         assert.equal(await page.locator('.fbd-values:visible').count(),0);
         await trial.locator('input').first().fill('75');
+        assert.ok(await trial.locator('button').isVisible());
         await trial.locator('input').last().fill('300');
         await trial.locator('button').click();
         assert.match(await trial.innerText(),/Check the sign/);
@@ -109,59 +118,43 @@ try {
         await trial.locator('input').first().press('Enter');
         assert.equal((await trial.innerText()).match(/Correct\./g)?.length,2);
         assert.equal(await page.locator('.study-reader').count(),0);
-        await page.locator('#frame-side').selectOption('left');
+        await page.locator('#frame-side + .workspace-choices [data-value=left]').click();
         assert.equal(await trial.locator('input').first().inputValue(),'');
         assert.equal(await trial.locator('[role=status]').innerText(),'');
-        await page.locator('#frame-side').selectOption('right');
+        await page.locator('#frame-side + .workspace-choices [data-value=right]').click();
         await submit.click();
-        const navigation = page.locator('.study-nav');
         const figure = page.locator('[data-method-output] #section-fbd');
-        assert.equal(await page.locator('.study-step:visible').count(),1);
-        assert.ok(await page.locator('.study-model').isVisible());
-        assert.equal(await figure.isVisible(),false);
-        await navigation.getByRole('button',{name:/Free body/}).click();
-        assert.ok(await figure.isVisible());
-        await page.locator('.study-next').click();
-        assert.ok(await figure.isVisible());
-        assert.equal(await navigation.getByRole('button',{name:/Equilibrium/}).getAttribute('aria-pressed'),'true');
-        await navigation.getByRole('button',{name:'All steps'}).click();
+        assert.equal(await page.locator('.study-nav,.study-next').count(),0);
         assert.equal(await page.locator('.study-step:visible').count(),5);
-        assert.equal(await figure.count(),1);
-        await navigation.getByRole('button',{name:/Reactions/}).click();
-        assert.equal(await figure.isVisible(),false);
-        await submit.click();
-        await navigation.getByRole('button',{name:/Free body/}).click();
         assert.ok(await figure.isVisible());
+        assert.equal(await figure.count(),1);
+        assert.ok(await page.locator('.open-reference').isVisible());
+        assert.equal(await page.locator('.study-reader .critical-figure svg:visible').count(),2);
         await page.locator('#beam-model').click();
         assert.equal(await body.isVisible(),false);
-        await page.locator('#drawing-object').selectOption({index:2});
+        await page.locator('#drawing-object').press('p');
         const load = page.locator('#inspector [data-property=magnitude]');
         await load.fill('1');
         await load.press('Tab');
         await page.locator('#sandbox-solution-action').click();
         assert.equal(await page.locator('.beam-expressions').count(),0);
         await submit.click();
-        await navigation.getByRole('button',{name:/Intervals/}).click();
-        assert.ok(await page.locator('.critical-figure svg:visible').isVisible());
+        assert.ok(await page.locator('.critical-figure svg:visible').first().isVisible());
         assert.match(await page.locator('.beam-expressions').innerText(),/Signed areas/);
         assert.match(await page.locator('.beam-expressions').innerText(),/shear keeps the same sign/);
-        await navigation.getByRole('button',{name:/Critical sections/}).click();
-        assert.ok(await page.locator('.critical-figure svg:visible').isVisible());
+        assert.ok(await page.locator('.critical-figure svg:visible').first().isVisible());
         assert.match(await page.locator('.critical-sections').textContent(),/136\.504/);
         assert.equal(await page.locator('.math-error').count(),0);
         await visit('?lesson=week04-superposition');
         await page.locator('#sandbox-solution-action').click();
         await submit.click();
         // Distributed load, point force, signed sum and independent check.
-        const actions = [[6,-3],[8,-8],[14,-11],[14,-11]];
+        const actions = [[6,-3],[8,-8],[14,-11]];
         for (const [index,[shear,moment]] of actions.entries()) {
-            await navigation.locator('button').nth(index).click();
-            const values = await page.locator('.study-figures .fbd-values:visible annotation').allTextContents();
+            const values = await page.locator('.study-figures .fbd-values:visible').nth(index).locator('annotation').allTextContents();
             assert.ok(values.includes('V = '+shear+'\\,\\mathrm{kN}'));
             assert.ok(values.includes('M = '+moment+'\\,\\mathrm{kN}\\,\\mathrm{m}'));
-            assert.equal(await page.locator('.study-figures .section-fbd-plot:visible').count(),1);
         }
-        await navigation.getByRole('button',{name:'All steps'}).click();
         assert.equal(await page.locator('.study-reader .section-fbd-plot:visible').count(),3);
         assert.equal(await page.locator('#section-fbd').count(),1);
         assert.deepEqual(errors,[]);

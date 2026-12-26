@@ -78,7 +78,7 @@ export function createDiagramPin(storageKey: string) {
         if (pinned.field !== layer) reason = 'Select ' + titles[pinned.field] + ' to compare this pin.';
         else if (!available) reason = 'Comparison paused. The current drawing has no stable numerical solution.';
         else if (geometry(model) !== pinned.geometry) reason = 'Comparison paused. Member geometry or orientation has changed.';
-        panel.style.setProperty('--current-curve',layer === 'displacement' ? courseColors.reaction : '#087f78');
+        panel.style.setProperty('--current-curve',layer === 'displacement' ? courseColors.reaction : layer === 'V' ? courseColors.member : courseColors.force);
         const fields = (id: string, value: string) => { document.getElementById(id)!.textContent = value; };
         const result = (drawing: Model, solution: Analysis) => {
             const sample = sampleSection(solution,member,t,side,drawing);

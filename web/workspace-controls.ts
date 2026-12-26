@@ -1,5 +1,5 @@
 /** Drawing and response controls. Callbacks leave model state with the application. */
-import { forceSymbol, momentSymbol, supportShape } from './symbols.js';
+import { commands, drawingTools, structureIcon } from './workspace-icons.js';
 import { element } from './ui.js';
 
 interface ControlActions {
@@ -32,20 +32,22 @@ function bindChoiceGroup(root: HTMLElement, attribute: string, select: (value: s
 /** Bind once to the workspace shell, using the canvas symbol geometry in its menu. */
 export function createWorkspaceControls(actions: ControlActions) {
     const tools = element('tools');
-    for (const kind of ['pin', 'roller', 'fixed', 'guided']) {
-        tools.querySelector(`[data-tool="${kind}"] span`)!.innerHTML =
-            `<svg class="tool-icon" viewBox="-28 -4 56 44" aria-hidden="true"><g stroke="currentColor" stroke-width="2" fill="none">${supportShape(kind)}</g></svg>`;
+    for (const [kind, symbol] of Object.entries(drawingTools)) {
+        tools.querySelector(`[data-tool="${kind}"] span`)!.innerHTML = symbol;
     }
-    const loadIcons: Record<string, string> = {
-        force: forceSymbol(20, 35, 0, -1, 'currentColor', '', 30, 0),
-        moment: momentSymbol(20, 20, 1, 'currentColor', '', 14),
-        distributed: '<path d="M 5 5 H 35" fill="none" stroke="currentColor" stroke-width="1.8"/>'
-            + [5, 15, 25, 35].map(x => forceSymbol(x, 35, 0, -1, 'currentColor', '', 30, 0)).join(''),
-    };
-    for (const [kind, shape] of Object.entries(loadIcons)) {
-        tools.querySelector(`[data-tool="${kind}"] span`)!.innerHTML =
-            `<svg class="tool-icon load-tool-icon" viewBox="0 0 40 40" aria-hidden="true">${shape}</svg>`;
+    element('layers').querySelector('[data-layer="none"] b')!.innerHTML = structureIcon;
+    for (const id of ['undo','redo','zoom-out','zoom-in','fit'] as const) {
+        const button = element(id);
+        const label = button.getAttribute('aria-label') ?? 'Fit';
+        button.title ||= label;
+        // Keep text in the original desktop toolbar outside the drawing workspace.
+        const caption = id==='undo' || id==='redo' ? `<span class="history-label">${label}</span>` :
+            id==='fit' ? '<span>Fit</span>' : '';
+        button.innerHTML = commands[id]+caption;
     }
+    const focus = element('focus-workspace');
+    focus.setAttribute('aria-label','Focus view');
+    focus.innerHTML = commands.expand+'<span>Focus view</span>';
 
     const showTool = bindChoiceGroup(tools, 'tool', tool => {
         const hints: Record<string, string> = {
@@ -76,11 +78,9 @@ export function createWorkspaceControls(actions: ControlActions) {
         /** Hide panels without changing the model, view scale, or drawing tool. */
         setFocus(focused: boolean): void {
             document.querySelector('.work-grid')!.classList.toggle('is-focused', focused);
-            const button = element('focus-workspace');
-            button.setAttribute('aria-pressed', String(focused));
-            button.textContent = focused ? 'Show side panels' : 'Focus view';
-            button.title = focused ? 'Restore drawing tools and object properties (Esc)'
-                : 'Hide side panels and enlarge the drawing';
+            focus.setAttribute('aria-pressed', String(focused));
+            focus.innerHTML = focused ? commands.collapse+'<span>Show side panels</span>' : commands.expand+'<span>Focus view</span>';
+            focus.title = focused ? 'Exit focus view (Esc)' : 'Focus view · Enlarge the drawing';
         },
     };
 }

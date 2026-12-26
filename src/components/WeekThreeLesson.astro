@@ -154,7 +154,7 @@ const centres = [
     <p><CourseProse text="Keep the left part. Use metres and kilonewtons. Which centre isolates $F_{BC}$? Which isolates $F_{GF}$? Find the centre that leaves two unknowns. Take anticlockwise moments as positive." /></p>
       <fieldset class="choice-strip" id="truss-centre">
         <legend>Moment centre</legend>
-        {centres.map(({joint}) => <label><input type="radio" name="centre" value={joint} checked={joint === 'G'} /><span>{joint}</span></label>)}
+        {centres.map(({joint}) => <label><input type="radio" name="centre" value={joint} checked={joint === 'G'} /><span><Math tex={joint} /></span></label>)}
       </fieldset>
       <div aria-live="polite">
         {centres.map(({ joint, explanation, sum }) => (
