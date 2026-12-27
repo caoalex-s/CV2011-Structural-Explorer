@@ -56,6 +56,7 @@ const filters = [['all','All'], ...weeks.map(({week})=>['week-'+week,'Week 0'+we
   </div>
 </LessonLayout>
 <script>
+  import { matchesPracticeSet } from '../../../web/practice-navigation';
   import { readAttempt, summary } from '../../practice/progress';
   const resume=document.querySelector<HTMLAnchorElement>('.continue-practice')!;
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-filter]'));
@@ -74,7 +75,7 @@ const filters = [['all','All'], ...weeks.map(({week})=>['week-'+week,'Week 0'+we
       if (row.hidden || !state || result?.status!=='partial' || state.updated<=latest) continue;
       latest=state.updated;
       const url=new URL(row.querySelector('a')!.href);
-      if (!url.hash && (state.filter===row.dataset.week || state.filter===row.dataset.assessment)) url.hash=state.filter;
+      if (!url.hash && matchesPracticeSet(state.filter,row.dataset.week!,row.dataset.assessment!)) url.hash=state.filter;
       url.searchParams.set('resume','1');
       resume.href=url.href;
       resume.textContent='Continue practice · '+row.querySelector('strong')!.textContent+' ('+String.fromCharCode(97+result.next)+') →';
@@ -82,12 +83,22 @@ const filters = [['all','All'], ...weeks.map(({week})=>['week-'+week,'Week 0'+we
     }
   }
   function filter() {
-    const active = links.find(link=>link.hash===location.hash) ?? links[0];
-    for(const link of links) link.setAttribute('aria-current',String(link===active));
-    const selection=active.dataset.filter;
-    for(const row of rows) {
-      row.hidden = selection!=='all' && row.dataset.week!==selection && row.dataset.assessment!==selection;
-      row.querySelector('a')!.hash = selection==='all' ? '' : active.hash;
+    const hash=location.hash.slice(1);
+    const active=rows.some(row=>matchesPracticeSet(hash,row.dataset.week!,row.dataset.assessment!))?hash:'';
+    const week=active.startsWith('week-')?active.slice(0,6):'';
+    const level=['quiz','exam'].find(level=>active.endsWith(level))??'';
+    // Select a week and a level independently. Select either again to clear it.
+    for (const link of links) {
+      const key=link.dataset.filter!;
+      const selected=key===week || key===level;
+      const next=selected?'':key;
+      const parts=key.startsWith('week-')?[next,level]:[week,next];
+      link.hash=key==='all'?'all':parts.filter(Boolean).join('-')||'all';
+      link.setAttribute('aria-current',String(key==='all'?!active:selected));
+    }
+    for (const row of rows) {
+      row.hidden=!!active && !matchesPracticeSet(active,row.dataset.week!,row.dataset.assessment!);
+      row.querySelector('a')!.hash=active;
     }
     for (const group of document.querySelectorAll<HTMLElement>('.bank-week')) {
       group.hidden = !group.querySelector('li:not([hidden])');

@@ -5,7 +5,7 @@ import { renderRigidEquilibrium } from './rigid-worked.js';
 import { courseColors } from './symbols.js';
 import { math } from './math.js';
 import { memberLabel } from './model-view.js';
-import { compoundBeamSolution } from './compound-beam.js';
+import { compoundBeamSolution, type CompoundCut } from './compound-beam.js';
 import { renderCourseStatics } from './course-statics.js';
 
 export function rigidParts(model: Model) {
@@ -91,7 +91,7 @@ function motionDiagram(model: Model, analysis: Analysis) {
         The solid lines show the original position. The dashed lines and dots show the displaced members and moving joints at an exaggerated scale.</figcaption></figure>`;
 }
 
-export function renderStability(model: Model, analysis: Analysis): string {
+export function renderStability(model: Model, analysis: Analysis, cut?: CompoundCut): string {
     const count = rigidParts(model);
     if (!count) return '<p data-count-unavailable>The Week 01 count assumes rigid parts joined by ideal hinges. A closed rigid loop, spring, or sliding connection requires a different choice of free bodies.</p>';
     const { parts, hinges, supports, external, n, r, D } = count;
@@ -132,8 +132,9 @@ export function renderStability(model: Model, analysis: Analysis): string {
         '</p>' + motionDiagram(model, analysis);
     if (analysis.status !== 'stable') return '';
     if (D !== analysis.degree) return result + '<p data-classification-only>Some constraints are dependent. Check for overlapping restraints before interpreting the count.</p>';
-    if (D === 0 && n === 3 && hinges.length === 2) {
-        const worked = compoundBeamSolution(model, hinges);
+    const singleHinge = n === 2 && hinges.length === 1 && model.supports.length === 3;
+    if (D === 0 && (singleHinge || (n === 3 && hinges.length === 2))) {
+        const worked = compoundBeamSolution(model, hinges, cut);
         if (worked) return result + worked;
     }
     const classification = D === 0 ? 'Statically determinate' : 'Statically indeterminate, degree ' + D;

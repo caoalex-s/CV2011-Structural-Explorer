@@ -1,4 +1,6 @@
 import { practiceOrder } from '../../web/practice-navigation.js';
+import { withSketch } from './beam-sketches.js';
+import { extension } from './extension.js';
 import { transfer } from './transfer.js';
 import { compression, tension } from '../../web/truss-notation.js';
 
@@ -451,7 +453,7 @@ const existing: Problem[] = [
                 ],
             },
             {
-                question: 'Draw the shear force and bending moment diagrams. Mark the bending moment at $B$.',
+                question: 'Find the bending moment at $B$. How does the shear force change across the roller?',
                 hint: 'Use the area under the shear force diagram to find the change in bending moment from $D$ to $B$.',
                 answers: [
                     { label: '$M_B$', unit: moment, value: -32, retry: 'Start with the bending moment just to the right of $D$. Add the area under the shear force diagram up to $B$.' },
@@ -472,7 +474,7 @@ const existing: Problem[] = [
                 title: 'Free end',
                 diagram: 'end-plots',
                 caption: 'Shear force and bending moment on $BE$',
-                text: 'The point load at $E$ reduces the shear force to zero. The area under the shear force diagram from $B$ to $E$ brings the bending moment back to zero.',
+                text: 'The shear force just inside the beam is $10\\,\\mathrm{kN}$. The tip load closes the shear force diagram at $E$. The area under the shear force diagram from $B$ to $E$ brings the bending moment back to zero.',
                 equations: [
                     tex`V(E^-)-10=22-6(2)-10=0`,
                     tex`M_E=-32+\tfrac12(22+10)2=0`,
@@ -487,7 +489,7 @@ const existing: Problem[] = [
         introduction: tex`The beam has internal hinges at $D$ and $E$. The vertical reactions are $A_y=-\tfrac{11}{6}\,\mathrm{kN}$, $C_y=\tfrac{13}{3}\,\mathrm{kN}$, $F_y=15\,\mathrm{kN}$ and $G_y=2.5\,\mathrm{kN}$. Take upward reactions and sagging moments as positive.`,
         parts: [
             {
-                question: 'Draw the shear force and bending moment diagrams from $A$ to $D$. Show the effect of the applied moment at $B$ and mark the bending moment at $C$.',
+                question: 'Find the shear force and bending moment from $A$ to $D$. What changes at $B$? Find the bending moment at $C$.',
                 hint: 'What changes as you pass the applied moment at $B$?',
                 answers: [
                     { label: '$M_C$', unit: moment, value: -2.5, retry: 'Include the jump in bending moment at $B$.' },
@@ -504,7 +506,7 @@ const existing: Problem[] = [
                 ],
             },
             {
-                question: 'Continue both diagrams to $E$. Find the bending moment halfway between the hinges.',
+                question: 'How does the shear force change between $D$ and $E$? Find the bending moment halfway between the hinges.',
                 hint: 'The bending moment is zero at each hinge. Find the area under the shear force diagram over half the span.',
                 answers: [
                     { label: '$M_{\\mathrm{mid}}$', unit: moment, value: 3.75, retry: 'Use the distance from $D$ to the point load.' },
@@ -519,7 +521,7 @@ const existing: Problem[] = [
                 ],
             },
             {
-                question: 'Complete both diagrams to $G$. Mark the bending moment at $F$ and the shear force just to its right.',
+                question: 'Consider $EG$. Find the bending moment at $F$ and the shear force just to its right.',
                 hint: 'Find the shear force on either side of $F$. Use the area from $E$ to $F$ to find $M_F$.',
                 answers: [
                     { label: '$M_F$', unit: moment, value: -5, retry: 'The shear force is negative throughout $EF$. Use the area of the trapezium.' },
@@ -561,9 +563,9 @@ const existing: Problem[] = [
     },
 ];
 
-const bank = [...existing,...transfer];
+const bank = [...existing,...transfer,...extension];
 export const problems = practiceOrder.map(({id,week,number})=>{
     const problem = bank.find(item=>item.id===id);
     if (!problem || problem.week!==week) throw new Error('Check Practice order for '+id);
-    return {...problem,number};
+    return {...withSketch(problem),number};
 });

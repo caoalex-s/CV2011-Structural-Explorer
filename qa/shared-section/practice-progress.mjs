@@ -94,6 +94,26 @@ try {
         for (const [i,value] of ['2','4','10','20','240'].entries()) await field(i).fill(value);
         await check();
         assert.match(await status(),/Completed · With hints/);
+        // A saved pre-sketch attempt should reopen with just its paper check pending.
+        await visit('m9/');
+        for (const [i,value] of ['-3','3','-3','-9','-3','9'].entries()) await field(i).fill(value);
+        await check();
+        await page.evaluate(()=>{
+            const key='cv2011-practice-v1:'+document.body.dataset.base+':m9';
+            const saved=JSON.parse(localStorage.getItem(key));
+            saved.complete.pop();
+            saved.reviews.pop();
+            localStorage.setItem(key,JSON.stringify(saved));
+        });
+        await page.reload();
+        assert.equal(await field(3).inputValue(),'-9');
+        assert.match(await status(),/In progress · 3 of 4 parts/);
+        await page.locator('[data-review]').check();
+        assert.match(await status(),/Completed · Without help/);
+        await page.reload();
+        assert.ok(await page.locator('[data-review]').isChecked());
+        await reset();
+        assert.equal(await page.locator('[data-review]').isChecked(),false);
         await visit('m4/');
         await field(4).fill('-24');
         await check();

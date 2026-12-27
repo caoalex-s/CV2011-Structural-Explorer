@@ -8,6 +8,17 @@ const tex=String.raw;
 // Keys are the part and field names in the form. All other errors retain
 // the problem author's prompt. Never send the entered text to the renderer.
 const prompts: Record<string,Prompt[]> = {
+    's3(b)0': [{value:8,text:'Which end did you measure from? Use the distance between the point load and $A$.'}],
+    's4(b)1': [{value:8,text:'The reaction is the hypotenuse of the force triangle. How do you combine perpendicular components?'}],
+    'h6(b)0': [{value:0,text:'Check which part you kept. The upward hinge force on $HC$ acts downwards on $ABH$.'}],
+    'j8(c)0': [{value:-6,text:'The reaction balances the vertical component of the diagonal. Resolve the force using the panel dimensions.'}],
+    'j9(b)0': [{value:0,text:'The joint carries an external point load. Which member can balance it?',diagram:'hint-j9'}],
+    't8(c)0': [{value:32/3,text:'Take moments about $F$. The point load at $E$ has a different moment arm from the reaction at $A$.'}],
+    't9(b)0': [{value:20,text:'This is the magnitude of the end diagonal force. Isolate the left part and compare the two external vertical forces.'}],
+    'm8(a)1': [{value:2,text:'This distance is measured from the deeper end. The question asks for the distance from $A$.'}],
+    'm9(c)0': [{value:15,text:'The applied moment affects moment equilibrium. Does it enter vertical force equilibrium?',diagram:'hint-m9'}],
+    'm10(c)1': [{value:12,text:'This is the support reaction. Include the line load between the support and the cut.'}],
+    'm11(c)2': [{value:4,text:'Compare the peak on $HC$ with the moment under the point load on $AB$.'}],
     'l2(a)0': [{value:4,text:'This is the full bay width. Where does the strip for $A$ end?',diagram:'hint-l2'}],
     'l2(a)1': [{value:2,text:'The two dashed lines bound the strip for $B$. Include the slab on both sides of the beam.',diagram:'hint-l2'}],
     'l2(b)0': [{value:5,text:tex`The surface load is in $\mathrm{kN/m^2}$. Use $w_A=p b_A$ to find the line load.`}],

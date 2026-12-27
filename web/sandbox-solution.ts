@@ -193,7 +193,7 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
 }
 
 export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, sourceWeek?: number,
-    onPortionChange: () => void = () => {}, originalBeam?: Model) {
+    onPortionChange: () => void = () => {}, originalBeam?: Model, initialMethod?: Method) {
     host.id = 'sandbox-worked-methods';
     host.className = 'panel sandbox-course-method';
     const standalone = !sourceWeek && !lesson && !allWeeks();
@@ -238,7 +238,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
     const practice = superpositionPractice.find(item => item.sandbox.id === lesson);
     if (rollerSection) method.value = 'sections';
     else if (lesson.startsWith('week01-')) method.value = 'stability';
-    else method.value = practice ? 'force-superposition' : recommended[lesson] ?? 'sections';
+    else method.value = initialMethod ?? (practice ? 'force-superposition' : recommended[lesson] ?? 'sections');
     if (lesson === 'right-angle-cantilever') shearRigidity.value = '120000';
     const summary = !sourceWeek || sourceWeek<=4 ? methodSummary(form,()=>{
         const name = method.selectedOptions[0].text;
@@ -294,7 +294,10 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
         let html = '';
         const retained = retainedPortion();
         if (!canGenerate()) return;
-        if (selected === 'stability') html = renderStability(model, current.analysis);
+        if (selected === 'stability') {
+            const includeCuts = standalone || sourceWeek===4;
+            html = renderStability(model, current.analysis, includeCuts ? current : undefined);
+        }
         else if (selected === 'sections') {
             const stations = originalBeam ? workshopStations(originalBeam,model) : [];
             const names = new Map(stations.map(point=>[point.x,point.name]));

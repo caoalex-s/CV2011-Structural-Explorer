@@ -4,7 +4,7 @@ import { courseColors, symbolLabel } from './symbols.js';
 import { math, numberLatex, quantity, measureUnits } from './math.js';
 
 type Cut = { x: number; face: 'left'|'right' };
-type Layout = { width: number; left: number; right: number; tension?: boolean; cut?: Cut };
+type Layout = { width: number; left: number; right: number; tension?: boolean; cut?: Cut; hinges?: number[] };
 const label = (v: number) => String(+v.toPrecision(4)).replace('-','−');
 
 export function beamDiagrams(beam: Beam, layout: Layout) {
@@ -58,8 +58,15 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
             graphic += `<text x="${u}" y="${ty}" fill="${color}">${label(point.v)}</text>`;
             placed.push({x:u,y:ty});
         }
-        if (moment) for (const s of result.reversals)
+        if (moment) for (const s of result.reversals) {
+            if (layout.hinges?.some(h=>Math.abs(s-h)<1e-8)) continue;
             graphic += `<circle cx="${x(s)}" cy="${base}" r="4" stroke="${color}" stroke-width="2" fill="white"/>`;
+        }
+        if (moment) for (const s of layout.hinges??[]) {
+            const point=sectionAt(beam,s,'right');
+            if(Math.abs(point.M)<1e-8 && Math.abs(sectionAt(beam,s,'left').M)<1e-8)
+                graphic += `<rect x="${x(s)-4}" y="${base-4}" width="8" height="8" stroke="${color}" stroke-width="2" fill="white"/>`;
+        }
         if (cut && selected) graphic += `<circle cx="${x(cut.x)}" cy="${y(moment?selected.M:selected.V)}" class="cut-ordinate" r="5"/>`;
     }
     if (cut) graphic = `<path d="M${x(cut.x)} 0V283" class="selected-cut"/>`+graphic;
@@ -67,9 +74,9 @@ export function beamDiagrams(beam: Beam, layout: Layout) {
         aria-label="Shear force and bending moment from the left end. Positive moment on the ${tension?'tension':'compression'} side.">${graphic}</svg>`;
 }
 
-export function criticalFigure(beam: Beam, cut?: Cut) {
-    return '<figure class="critical-figure" data-study-figure>'+beamDiagrams(beam,{width:420,left:44,right:376,cut})+
-        '<figcaption>'+(cut?'The dashed line marks the selected cut. ':'')+'Positive moments on the compression side.</figcaption></figure>';
+export function criticalFigure(beam: Beam, cut?: Cut, hinges?:number[]) {
+    return '<figure class="critical-figure" data-study-figure>'+beamDiagrams(beam,{width:420,left:44,right:376,cut,hinges})+
+        '<figcaption>'+(cut?'The dashed line marks the selected cut. ':'')+(hinges?'Squares mark hinges with zero moment on both sides. Circles mark changes of curvature within a continuous part. ':'')+'Positive moments on the compression side.</figcaption></figure>';
 }
 
 export function criticalLinks(beam: Beam) {

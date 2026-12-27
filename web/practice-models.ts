@@ -17,6 +17,11 @@ function truss(points:Points, members:string, roller:string, loads:Record<string
 // Fresh objects keep edits to related load cases independent.
 export function practiceTrussModel(id:string):Drawing|undefined {
     switch(id) {
+        case 'j8': case 'j9':
+            return truss({A:[0,0],B:[4,0],C:[8,0],D:[4,3]},'AB BC AD BD DC','C',id==='j8'?{D:12}:{B:12});
+        case 't8': case 't9':
+            return truss({A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},
+                'AB BC CD AE BE EF BF CF FD','D',{E:id==='t8'?6:12,F:12});
         case 'j1':
             return truss({A:[0,0],B:[4,4],C:[4,1],D:[8,1],E:[8,5],F:[12,0]},
                 'AB AC BC DE DF EF CD BE AF','F',{});
@@ -56,6 +61,19 @@ export function practiceBeamModel(id:string):Model|undefined {
             else model.loads=[force('AB',.5,8)];
             return model;
         }
+        case 's3': case 's4': case 'm8': case 'm9': case 'm10': {
+            const span=structure({A:[0,0],B:[6,0]},['AB'],{A:'pin',B:'roller'});
+            if (id==='s4') span.supports[1].angle=45;
+            if (id==='s3'||id==='s4') span.loads=[force('AB',1/3,12)];
+            if (id==='m8') span.loads=[{...uniform('AB',0),qEnd:-6}];
+            if (id==='m9') span.loads=[{...force('AB',.5,0),id:'MC',kind:'moment',mz:-18}];
+            if (id==='m10') span.loads=[uniform('AB',2),force('AB',.5,12)];
+            return span;
+        }
+        case 'h6': case 'm11':
+            return structure({A:[0,0],B:[4,0],H:[6,0],C:[10,0]},['ABHC'],
+                {A:'pin',B:'roller',C:'roller'},'H',[force('AB',.5,12),
+                    id==='h6'?force('HC',.5,8):uniform('HC',2)]);
         case 'm4':
             return structure({A:[0,0],B:[6,0],E:[8,0]},['ABE'],{A:'pin',B:'roller'},'',[
                 force('AB',1/3,8),{...force('AB',2/3,0),id:'MD',kind:'moment',mz:-12},

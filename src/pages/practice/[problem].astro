@@ -2,6 +2,8 @@
 import LessonLayout from '../../layouts/LessonLayout.astro';
 import CourseProse from '../../components/CourseProse.astro';
 import Formula from '../../components/Math.astro';
+import SketchLauncher from '../../components/SketchLauncher.astro';
+import BeamSketch from '../../components/BeamSketch.astro';
 import FigureViewer from '../../components/FigureViewer.astro';
 import '../../styles/textbook.css';
 import '../../styles/practice.css';
@@ -19,9 +21,28 @@ const parts = p.parts.map((part, index) => ({
   ...part,
   letter: '(' + String.fromCharCode(97 + index) + ')',
 }));
+const sketchTask = parts.find(part=>part.diagram===p.id+'-sketch');
 const hasUnits = parts.some(part => part.answers?.some(answer => answer.unit));
 const base=import.meta.env.BASE_URL;
 const directory=base+'practice/';
+const weekSet='week-'+p.week;
+const availableSets=[weekSet,p.assessment,weekSet+'-'+p.assessment];
+// Ask for a prediction before moving to another load case.
+const variations:Record<string,[string,string]>={
+  s3:['s4','Incline the bearing at $B$. Which reaction components change?'],
+  s4:['s3','Return the bearing to level ground. Which components vanish?'],
+  h6:['m11','Spread the same total load uniformly over $HC$. Will the hinge force change?'],
+  m11:['h6','Replace the line load by its resultant. Compare the hinge force and the moment at midspan.'],
+  j8:['j9','Move the point load from $D$ to $B$. Which member now carries the load up to $D$?'],
+  j9:['j8','Move the load back to $D$. Do the forces at $A$ change?'],
+  t8:['t9','Make the two loads equal. Predict the force in the diagonal $BF$.'],
+  t9:['t8','Reduce the load at $E$. Do the two chords still carry equal force magnitudes?'],
+  m8:['m3','What changes in the shear diagram where a line load ends before a point load?'],
+  m10:['m9','Apply a clockwise moment alone at $C$. Which diagram now has a jump?'],
+  m9:['m10','Compare the effect of a point load at $C$ with that of the applied moment.'],
+};
+const variation=variations[p.id];
+const related=variation && problems.find(item=>item.id===variation[0]);
 const models:Record<string,string[][]>={
   s1:[['s1','Floor roller'],['s1-wall','Wall roller']],
   s2:[['s2','Truss I'],['s2-flat','Truss II']],
@@ -32,6 +53,9 @@ const models:Record<string,string[][]>={
 const sandbox=(id:string)=>base+'?practice='+id+([2,3].includes(p.week)?'&exercise=ideal-planar-truss':'')+'#sandbox';
 const index=problems.findIndex(q=>q.id===p.id);
 const hintCaptions: Record<string, string> = {
+  s3:'Sliding bearing',s4:'Normal to the bearing',h6:'Internal hinge',
+  j8:'Joint $A$',j9:'Joint $B$',t8:'One possible section',t9:'Section across the middle panel',
+  m8:'Partial line load',m9:'Cuts on either side of $C$',m10:'Midspan',m11:'Hinge at $H$',
   s1:'Roller orientation',j1:'Roof joint',t3:'One possible section',t5:'Inclined chord',t6:'Joint $B$',t7:'Common pin',m3:'Load boundaries',
   l2: 'Midway between the beams',
   h5: 'Free body of span $DE$',
@@ -55,22 +79,43 @@ const caption:Record<string,string>={
     <header class="problem-head">
       <p class="eyebrow">{p.difficulty} · {assessmentLabels[p.assessment]}</p>
       <h1><span class="problem-number">{p.number}</span> {p.title}</h1>
-      <a class="problem-course" data-course href={base+'learn/week-'+p.week+'/?fromPractice='+p.id+'#'+p.lesson}>Week 0{p.week} · {p.topic} ↗</a>
+      <a class="problem-course" data-course data-sets={availableSets.join(' ')} href={base+'learn/week-'+p.week+'/?fromPractice='+p.id+'#'+p.lesson}>Week 0{p.week} · {p.topic} ↗</a>
+      <!-- This link is usable before the deferred answer checker arrives. -->
+      <script is:inline>
+        {
+          const link = document.currentScript.previousElementSibling;
+          const set = location.hash.slice(1);
+          if (link.dataset.sets.split(' ').includes(set)) {
+            const url = new URL(link.href);
+            url.searchParams.set('set',set);
+            link.href = url.href;
+          }
+        }
+      </script>
       <p class="credit">{p.source.includes('Original problem')?'':'Adapted from '}{p.source}</p>
     </header>
     <div class="problem-body">
       <section aria-label="Problem">
-        <figure class="cut-figure bank-figure" aria-label={p.description}>
+        <figure class:list={['cut-figure bank-figure', {'sketch-figure':sketchTask}]} aria-label={p.description}>
           {p.id==='j1' && <img class="bank-roof" src={base+'week02/roof-3d.svg'} alt="Purlins running between roof trusses"/>}
           <div set:html={diagram(p.id)}></div>
           <figcaption><CourseProse text={caption[p.id]??'Loading and supports'}/></figcaption>
         </figure>
+        {sketchTask && <SketchLauncher part={sketchTask.letter}/>}
         <p class="prompt"><CourseProse text={p.introduction}/></p>
+        {p.week===4 && p.id!=='m3' && <p class="sketch-prompt"><CourseProse text={String.raw`Before calculating, predict the shapes of $V$ and $M$. Plot positive $M$ above the beam, on the compression side. Assume constant $EI$.`}/></p>}
         <ol class="part-list">
           {parts.map(part => (
-            <li><span class="part-letter">{part.letter}</span><span><CourseProse text={part.question}/></span></li>
+            <li>
+              <span class="part-letter">{part.letter}</span>
+              <div>
+                <CourseProse text={part.question}/>
+                {part===sketchTask && <SketchLauncher />}
+              </div>
+            </li>
           ))}
         </ol>
+        {sketchTask && <BeamSketch id={p.id} />}
       </section>
       <section class="attempt" aria-label="Check results">
         <h2>Check your results</h2>
@@ -160,6 +205,9 @@ const caption:Record<string,string>={
           </figure>
         </section>
       ))}
+      {related && (
+        <p class="prediction"><CourseProse text={variation[1]}/> <a href={directory+related.id+'/'}>{related.number} {related.title} →</a></p>
+      )}
       {p.id==='j7' && (
         <p class="prediction"><CourseProse text="Move the point load at $9$ to $7$. Will member $3$–$6$ still carry zero force?"/> <a href={directory+'t4/'}>Loss of symmetry →</a></p>
       )}
@@ -183,16 +231,6 @@ const caption:Record<string,string>={
         <>
           <section class="bank-comparison solution-row">
             <div>
-              <h3>Whole beam</h3>
-              <p><CourseProse text="At $D$ and $E$ the bending moment is zero. At the point load on $DE$, the shear force jumps from positive to negative. On $FG$, it decreases continuously through zero. Each change in sign gives a local maximum of the bending moment."/></p>
-            </div>
-            <figure class="cut-figure bank-figure">
-              <div set:html={diagram('assembled')}></div>
-              <figcaption>Loading, shear force and bending moment</figcaption>
-            </figure>
-          </section>
-          <section class="bank-comparison solution-row">
-            <div>
               <h3>Line load on <Formula tex="EG"/></h3>
               <p><CourseProse text={String.raw`Increase the line load on $EG$ from $2$ to $5\,\mathrm{kN/m}$. The reactions at $F$ and $G$ increase. The load on $DE$ stays the same, so the hinge force at $E$ remains $2.5\,\mathrm{kN}$. The reactions at $A$ and $C$ are unchanged.`}/></p>
               <a href={directory+'h5/'}>Suspended span →</a>
@@ -209,6 +247,10 @@ const caption:Record<string,string>={
         {p.id==='s2' && <p><CourseProse text="Both models use a unit point load at $D$. Compare the directions in which the joints can move."/></p>}
         {p.id==='t5' && <p><CourseProse text="In Solve, intersect $BC$ and $EF$ to locate $O$. Change the height of $F$ and predict how the intersection moves."/></p>}
         {p.id==='t7' && <p><CourseProse text="Keep $A,B$ and take moments about $C$. The forces in $AC$ and $BC$ together give the pin force on the left part. Now keep $C,D,E$. Which forces reverse direction?"/></p>}
+        {p.id==='m8' && <p><CourseProse text={String.raw`At $x=3\,\mathrm m$, is $V$ positive or negative? Move the cut to the right until $V=0$. Compare the moments at the two cuts.`}/></p>}
+        {p.id==='m9' && <p><CourseProse text="Compare the two faces at $C$. Which equilibrium equation contains the applied moment?"/></p>}
+        {p.id==='m10' && <p><CourseProse text="Use superposition at $C$. Compare the two shear contributions on each side of the point load."/></p>}
+        {p.id==='m11' && <p><CourseProse text="In Solve, compare the zeros of $M$ on $AB$ and at $H$. In Analyse, move the cut between them. Which fibres are in tension?"/></p>}
         {p.id==='m7' && <p><CourseProse text="In Analyse, select $FG$. Move the cut to the point where $V=0$ and read $M$. How does this value compare with the largest $|M|$ on the whole beam?"/></p>}
         {p.id==='t6' && <p><CourseProse text="Switch the moment centre from $L$ to $B$. Which chord force can you find directly?"/></p>}
         {['t4','j7'].includes(p.id) && <p><CourseProse text="In Sandbox, joints $1$ to $12$ have labels $A$ to $L$. Member $3$–$6$ is $CF$."/></p>}

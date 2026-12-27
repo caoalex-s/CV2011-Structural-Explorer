@@ -89,7 +89,7 @@ const metres = (x:number) => quantity(n(x),measureUnits.length);
 const momentValue = (v:number) => quantity(n(v),measureUnits.moment);
 const line = (s:string) => '<div class="worked-equation">'+math(s,true)+'</div>';
 
-export function criticalSolution(beam: Beam, axis: 'x'|'X') {
+export function criticalSolution(beam: Beam, axis: 'x'|'X', hinges:number[] = []) {
     const result = criticalSections(beam);
     const positions = (values:number[]) => math(axis+'='+quantity(values.map(n).join(', '),measureUnits.length));
     const steps = result.candidates.filter(p=>p.stationary).map(({part,x,value})=>{
@@ -117,7 +117,11 @@ export function criticalSolution(beam: Beam, axis: 'x'|'X') {
     }).join('');
     const flat = result.plateaux.map(p=>'<p>Throughout '+math(n(p.from)+'<'+axis+'<'+n(p.to))+
         ', '+math('V('+axis+')=0')+' and '+math('M('+axis+')='+momentValue(p.moment[0]))+'.</p>').join('');
-    const zeroEquations = result.reversals.map(x=>{
+    // Opposite moment signs across a hinge need not imply a continuous tangent.
+    const atHinge = (x:number)=>hinges.some(h=>Math.abs(x-h)<1e-8);
+    const interior = result.reversals.filter(x=>!atHinge(x));
+    const releases = result.reversals.filter(atHinge);
+    const zeroEquations = interior.map(x=>{
         const p = beam.intervals.find(p=>p.from<=x && x<=p.to)!;
         const variable = p.from ? '('+axis+'-'+n(p.from)+')' : axis;
         return line('M('+axis+')='+polynomial(p.moment,variable)+'=0')+line(axis+'='+metres(x));
@@ -125,8 +129,9 @@ export function criticalSolution(beam: Beam, axis: 'x'|'X') {
     const sense = result.minimum>=0 && result.maximum>0 ? 'The curvature is positive wherever the moment is nonzero.' :
         result.maximum<=0 && result.minimum<0 ? 'The curvature is negative wherever the moment is nonzero.' :
         !result.magnitude ? 'The curvature is zero throughout.' : 'The moment does not change sign at any interior zero.';
-    const reversal = result.reversals.length ? '<p>The moment passes through zero and changes sign at '+
-        positions(result.reversals)+'. The curvature reverses there.</p>' : '<p>'+sense+'</p>';
+    const reversal = interior.length ? '<p>The moment passes through zero and changes sign at '+
+        positions(interior)+'. The curvature reverses there.</p>' : releases.length ? '' : '<p>'+sense+'</p>';
+    const rotation = releases.length ? '<p>At '+positions(releases)+', the bending moments on the adjoining spans approach zero from opposite signs. The hinge permits different rotations on the two sides.</p>' : '';
     const touches = result.touches.length ? '<p>At '+positions(result.touches)+', the moment reaches zero without changing sign.</p>' : '';
     const jumps = result.jumps.length ? '<p>At '+positions(result.jumps)+', the moment jumps between opposite signs. Neither limiting moment is zero.</p>' : '';
     return '<section class="critical-sections" data-study-step="Critical sections"><h3>Critical sections</h3>'+
@@ -135,5 +140,5 @@ export function criticalSolution(beam: Beam, axis: 'x'|'X') {
         line('M_{\\max}='+momentValue(result.maximum))+line('M_{\\min}='+momentValue(result.minimum))+
         line('\\max |M|='+momentValue(result.magnitude)+(result.magnitude ? '\\quad '+peakPosition : ''))+
         '<h3>Curvature</h3><p>For positive flexural rigidity, '+math('\\kappa=M/(EI)')+
-        '. The moment and curvature have the same sign.</p>'+zeroEquations+reversal+touches+jumps+'</section>';
+        '. The moment and curvature have the same sign.</p>'+zeroEquations+reversal+rotation+touches+jumps+'</section>';
 }

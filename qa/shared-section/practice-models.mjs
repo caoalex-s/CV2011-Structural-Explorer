@@ -4,7 +4,7 @@ const [moduleUrl,base] = process.argv.slice(2);
 const {chromium} = await import(moduleUrl);
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
 const root = new URL('practice/',base);
-const exercises = ['m7','s1','l2','h5','s2','j1','j3','j7','t3','t4','t5','t6','t7','m3','m4'];
+const exercises = ['s3','s4','h6','j8','j9','t8','t9','m8','m9','m10','m11','m7','s1','l2','h5','s2','j1','j3','j7','t3','t4','t5','t6','t7','m3','m4'];
 
 try {
     for (const width of [390,1280]) {
@@ -14,7 +14,7 @@ try {
         page.setDefaultTimeout(12000);
         const seen = new Set();
         for (const id of exercises) {
-            const filter = width===390 ? (['h5','j7','t6','m7'].includes(id)?'#exam':'#quiz') : '';
+            const filter = width===390 ? (['h5','h6','j7','t6','t8','m7','m8','m11'].includes(id)?'#exam':'#quiz') : '';
             const url = new URL(id+'/'+filter,root).href;
             await page.goto(url);
             await page.locator('[aria-controls=solution]').click();
@@ -54,6 +54,16 @@ try {
                 const output = page.locator(truss?'[data-truss-method-output]':'[data-method-output]').first();
                 assert.ok((await output.textContent()).trim(),model);
                 assert.equal(await output.locator('.math-error,.katex-error,[data-unresolved]').count(),0,model);
+                if (id==='h6'||id==='m11') {
+                    const bodies=await output.locator('svg[aria-label^="Free body of"]').evaluateAll(items=>items.map(node=>node.getAttribute('aria-label')));
+                    assert.deepEqual(bodies,['Free body of HC','Free body of AH'],id);
+                }
+                if (id==='m7'||id==='m11') {
+                    assert.equal(await output.locator('.beam-interval').count(),id==='m11'?4:7);
+                    assert.equal(await output.locator('.critical-figure').last().locator('rect').count(),id==='m11'?1:2);
+                    assert.match(await output.textContent(),/The hinge permits different rotations/);
+                }
+                if (id==='m10') assert.equal(await page.locator('#sandbox-worked-methods select[name=method]').inputValue(),'force-superposition');
                 if (id==='t5') assert.equal(await output.locator('.truss-free-body [aria-label*="Moment centre O"]').count(),1);
                 if (id==='t7') {
                     assert.match(await output.textContent(),/C_y=0-4=-4/);
@@ -65,9 +75,9 @@ try {
                 await page.waitForURL(url);
             }
         }
-        assert.equal(seen.size,19);
+        assert.equal(seen.size,30);
         assert.deepEqual(errors,[]);
-        console.log('Verified all 19 Practice models, solutions and return links at '+width);
+        console.log('Verified all 30 Practice models, solutions and return links at '+width);
         await page.close();
     }
 } finally {

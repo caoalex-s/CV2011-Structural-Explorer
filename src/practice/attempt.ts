@@ -1,3 +1,5 @@
+import { setupSketch } from './sketch-editor.js';
+import { matchesPracticeSet } from '../../web/practice-navigation.js';
 import { newAttempt, parseAnswer, readAttempt, saveAttempt, strongest, summary } from './progress.js';
 import type { Problem } from './problems.js';
 
@@ -5,11 +7,12 @@ import type { Problem } from './problems.js';
 const page=document.querySelector<HTMLElement>('[data-problem]')!;
 const items: Pick<Problem,'id'|'title'|'week'|'assessment'>[]=JSON.parse(page.dataset.items!);
 const filter=location.hash.slice(1);
-const subset=items.filter(item=>filter===item.assessment || filter==='week-'+item.week);
+const subset=items.filter(item=>matchesPracticeSet(filter,'week-'+item.week,item.assessment));
 const position=subset.findIndex(item=>item.id===page.dataset.problem);
 if (position>=0) {
     const current=subset[position];
-    const label=filter.startsWith('week-') ? 'Week 0'+current.week : filter==='quiz' ? 'Quiz level' : 'Exam level';
+    const level=current.assessment==='quiz'?'Quiz':'Exam';
+    const label=filter.startsWith('week-') ? 'Week 0'+current.week+(filter.endsWith(current.assessment)?' · '+level:'') : level+' level';
     const directory=document.body.dataset.base+'practice/';
     const back=directory+location.hash;
     const previous=subset[position-1], following=subset[position+1];
@@ -30,8 +33,8 @@ if (position>=0) {
         next.setAttribute('aria-label',following?'Next problem, '+following.title:'Finish set');
     }
     document.querySelector<HTMLAnchorElement>('.site-header [aria-current=page]')!.href=back;
-    // Course and Sandbox need their own anchors. Carry the filter separately.
-    for (const link of page.querySelectorAll<HTMLAnchorElement>('[data-course], .practice-models a')) {
+    // The Course link already carries the set before this module loads.
+    for (const link of page.querySelectorAll<HTMLAnchorElement>('.practice-models a')) {
         const url=new URL(link.href);
         url.searchParams.set('set',filter);
         link.href=url.href;
@@ -71,6 +74,15 @@ function updateProgress(save=true) {
         warning.hidden=saveAttempt(id,state);
     }
 }
+
+// As with hints, the level of help applies to subsequent answers only.
+const sketch=page.querySelector<HTMLElement>('.beam-sketch');
+const restoreSketch=sketch && setupSketch(sketch,(drawing,help)=>{
+    state.sketch=drawing;
+    state.help=strongest(state.help,help);
+    updateProgress();
+    return warning.hidden;
+});
 
 function reveal(button:HTMLButtonElement,open:boolean) {
     const panel=document.getElementById(button.getAttribute('aria-controls')!)!;
@@ -129,6 +141,7 @@ form.oninput=event=>{
 };
 form.onreset=()=>{
     state=newAttempt(entries.length,parts.length);
+    restoreSketch?.();
     entries.forEach(clear);
     toggles.forEach(button=>reveal(button,false));
     parts.forEach(part=>{
@@ -164,7 +177,7 @@ form.onsubmit=event=>{
     } else if (hits===entries.length) {
         outcome.textContent=state.complete.every(Boolean)
             ? 'Correct. Compare your working with the solution.'
-            : 'Correct. Check the remaining part on paper and tick the box when you have finished.';
+            : 'Correct. Complete the remaining checks and tick each box when you have finished.';
     } else if (hits===attempted) {
         outcome.textContent='Correct so far. Continue with the remaining parts.';
     } else {
@@ -174,6 +187,7 @@ form.onsubmit=event=>{
 
 function restore() {
     state=readAttempt(id,entries.length,parts.length) ?? newAttempt(entries.length,parts.length);
+    restoreSketch?.(state.sketch);
     entries.forEach((entry,index)=>{
         clear(entry);
         const answer=state.answers[index];

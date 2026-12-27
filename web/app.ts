@@ -141,7 +141,9 @@ if (drawingLesson && courseGuide) {
 const lessonWeek = courseGuide?.place?.week ?? courseEntry?.week;
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
-    activeExample?.sandbox.id ?? (bankBeam && ['s1','s1-wall','h5','l2','l2-edge'].includes(practiceId)?'week01-bank':''), lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined);
+    activeExample?.sandbox.id ?? (bankBeam && ['s1','s1-wall','h5','l2','l2-edge','s3','s4','h6'].includes(practiceId)?'week01-bank':''),
+    lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined,
+    bankBeam && practiceId==='m10' ? 'force-superposition' : undefined);
 const solutionAction = $('sandbox-solution-action');
 const guidedDrawing = !!(sandboxMethods && drawingLesson && lessonWeek && lessonWeek <= 4);
 const beamWorkspace = sandboxMethods && (!lesson || guidedDrawing);

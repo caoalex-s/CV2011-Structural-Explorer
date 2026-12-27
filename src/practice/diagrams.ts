@@ -1,4 +1,5 @@
-import { practiceTrussModel } from '../../web/practice-models.js';
+import { analyse, evaluateSection, position } from '../../web/engine.js';
+import { practiceBeamModel, practiceTrussModel } from '../../web/practice-models.js';
 import { courseColors, forceSymbol, horizontalDimension, momentSymbol, openJoint, supportSymbol, symbolLabel } from '../../web/symbols.js';
 
 const { member, force, ink, muted, reaction } = courseColors;
@@ -15,11 +16,11 @@ const repeat = (n:number, draw:(i:number)=>string) => Array.from({length:n},(_,i
 const svg = (body:string,height:number,width=660) =>
     `<svg class="${width>=600?'broad':width>=480?'medium':'compact'}${height>600?' stacked-plot':''}" viewBox="0 0 ${width+6} ${height+10}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" font-size="19"><g transform="translate(3 5)">${body}</g></svg>`;
 
-function distributed(start:number,end:number,y:number,text:string) {
+function distributed(start:number,end:number,y:number,text:string,labelX=(start+end)/2) {
     const intervals = Math.max(2,Math.round((end-start)/24));
     return path(`M${start} ${y-47}H${end}`,force,1.5)
         + repeat(intervals+1,i=>arrow(start+(end-start)*i/intervals,y,0,-1))
-        + label((start+end)/2,y-58,text,force);
+        + label(labelX,y-58,text,force);
 }
 
 const accent = '#96513b';
@@ -278,31 +279,23 @@ function coupleCuts() {
 
 // Scales are constant within each diagram. The parabolas use exact Bézier
 // controls at the intersection of the end tangents, including the short peak.
-function plots(hinged:boolean) {
-    const stations=hinged?[50,162,218,274,358,442,498,610]:[50,190,330,470,610];
-    const guides=stations.filter(x=>hinged||x!==330).map(x=>`<path d="M${x} -10V427" stroke="#cbd1ce" stroke-dasharray="4 5"/>`).join('');
-    const names=hinged?['A','B','C','D','','E','F','G']:['A','C','D','B','E'];
+function overhangPlots() {
+    const stations=[50,190,330,470,610];
+    const guides=stations.filter(x=>x!==330).map(x=>guide('M'+x+' -10V427','#cbd1ce')).join('');
     const axes=path('M50 142H610 M50 319H610',muted,1.2)
-      +label(99,24,'V (kN)',force)+label(105,255,'M (kN m)',member)
-      +stations.map((x,i)=>label(x,451,names[i])).join('');
-    const shear=hinged?'M50 142V160.33H218V117H358V167H442L498 217V67L610 167V142'
-        :'M50 142V150H190V182H470V54L610 102V142';
-    const bending=hinged?'M50 319L162 392.33V332.33L218 369L274 319L358 244L442 319Q470 344 498 419Q554 269 610 319'
-        :'M50 319L190 331L330 391V355L470 415Q540 349 610 319';
-    const vLabels=hinged?[[104,183,'−1.83'],[288,104,'2.5'],[402,191,'−2.5'],[459,225,'−7.5'],[515,55,'7.5'],[607,190,'−2.5']]
-        :[[115,173,'−2'],[286,207,'−10'],[470,42,'22'],[610,90,'10']];
-    const mLabels=hinged?[[121,408,'−3.67'],[178,305,'−0.67'],[241,393,'−2.5'],[358,230,'3.75'],[449,422,'−5'],[573,290,'0.625']]
-        :[[190,359,'−4'],[312,414,'−24'],[360,342,'−12'],[424,430,'−32']];
-    const values=(items:(string|number)[][],color:string)=>items.map(([x,y,n])=>label(+x,+y,String(n),color)).join('');
-    const jump = guide('M330 -28V269 M330 311V391',accent)+path('M330 391V355',accent,4)
+        +label(99,24,'V (kN)',force)+label(105,255,'M (kN m)',member)
+        +stations.map((x,i)=>label(x,451,'ACDBE'[i])).join('');
+    const shear='M50 142V150H190V182H470V54L610 102V142';
+    const bending='M50 319L190 331L330 391V355L470 415Q540 349 610 319';
+    const values=(items:[number,number,string][],color:string)=>items.map(([x,y,n])=>label(x,y,n,color)).join('');
+    const jump=guide('M330 -28V269 M330 311V391',accent)+path('M330 391V355',accent,4)
         +highlight(330,182,9)+label(330,299,'ΔM = +12',accent);
-    return svg(beamDrawing(hinged,hinged,false)+'<g transform="translate(0 187)">'
-      +guides+axes+path(shear,force,2.6,'#2f6f7314')+path(bending,member,2.6,'#16334a10')
-      +values(vLabels,force)+values(mLabels,member)
-      +(hinged?'<path d="M582 142V306.5" stroke="#96513b" stroke-dasharray="5 4"/><circle cx="582" cy="306.5" r="4" fill="#96513b"/>'
-        :jump)+'</g>',666);
+    return svg(beamDrawing(false,false,false)+'<g transform="translate(0 187)">'
+        +guides+axes+path(shear,force,2.6,'#2f6f7314')+path(bending,member,2.6,'#16334a10')
+        +values([[115,173,'−2'],[286,207,'−10'],[470,42,'22'],[610,90,'10']],force)
+        +values([[190,359,'−4'],[312,414,'−24'],[360,342,'−12'],[424,430,'−32']],member)
+        +jump+'</g>',666);
 }
-
 
 // The two E–G free bodies share the same scale. The force exerted by
 // DE at E is fixed by equilibrium of DE, independently of the line load.
@@ -598,6 +591,18 @@ function hintHinges() {
 
 export function diagram(name:string):string {
     const [problem,view] = name.startsWith('hint-')?[name.slice(5),'hint']:name.split('-');
+    if(problem==='s3'||problem==='s4') return bearings(problem,view);
+    if(problem==='j8'||problem==='j9') return twoPanels(problem,view);
+    if(problem==='t8'||problem==='t9') return parallelChords(problem,view);
+    if(view==='sketch') return sketchComparison(problem);
+    if(problem==='m10'&&(view==='line'||view==='point')) return sketchComparison(problem,view);
+    if(name==='m8-plot') return partialTriangle();
+    if(name==='m9-plot') return momentCut(true);
+    if(name==='m9-left') return momentCut(false);
+    if(name==='m10-plot') return combinedCut();
+    if(name==='m11-plot') return singleHinge('m11','transfer');
+    if(problem==='h6'||problem==='m11') return singleHinge(problem,view);
+    if(['m8','m9','m10'].includes(problem)) return simpleSpan(problem,view);
     if(problem==='s1') return rollerCases(view);
     if(problem==='j1') return families(view);
     if(problem==='m3') return partialLoad(view);
@@ -652,9 +657,8 @@ export function diagram(name:string):string {
         case 'cut': return splitTruss()+retainedTruss();
         case 'symmetry': return diagonalComparison(false)+diagonalComparison(true);
         case 'couple': return coupleCuts();
-        case 'overhang-plots': return plots(false);
+        case 'overhang-plots': return overhangPlots();
         case 'hinge-plots': return rightSpanPlots();
-        case 'assembled': return plots(true);
         case 'hinge-comparison': return hingeComparison();
         default: throw new Error('Unknown practice diagram '+name);
     }
@@ -675,7 +679,7 @@ function sectionTruss(id:string,view:string) {
     };
     let lines=drawing.bars.map(([a,b])=>path('M'+pos(a)+'L'+pos(b))).join('');
     const right=x(12);
-    const whole=view==='body';
+    const whole=view==='body'||(id==='t8'&&view==='cut');
     const loads=drawing.joints.map(point=>{
         const px=x(point.x), py=y-point.y*scale;
         const lower=point.y===0, load=-point.fy;
@@ -700,7 +704,7 @@ function sectionTruss(id:string,view:string) {
           +highlight(x(-2),y,7)+label(x(-2),y-19,'O',accent)+horizontalDimension(x(-2),left,y+119,'2 m');
     }
     if(view==='hint') overlay=k||linked?highlight(x(k?4:6),y):path('M'+pos('E')+'L'+pos('F'),force,4);
-    if(view==='hint' && id==='t3') overlay+=guide('M'+x(6)+' 42V'+(y+45),accent)+highlight(x(4),y,12);
+    if(view==='hint' && ['t3','t8','t9'].includes(id)) overlay+=guide('M'+x(6)+' 42V'+(y+45),accent)+highlight(x(4),y,12);
     if(view==='cut') overlay=guide(k?'M266 46V165Q266 184 224 184Q191 184 191 214V240Q191 265 224 265Q266 265 266 286V370':'M'+x(6)+' 42V'+(y+45),accent);
     return svg(lines+loads+overlay+dims+depth,y+137,right+116);
 }
@@ -801,6 +805,8 @@ function partialLoad(view:string) {
         +label(305,131,'C')+label(425,131,'D')+vertical(425,100,'12 kN');
     const loading=distributed(65,305,100,'2 kN/m');
     const supports=pin(65,100)+roller(545,100);
+    if(view==='editor') return svg(beam+loading+supports
+        +dimensionChain([65,305,425,545],174,['4','2','2']),187,610);
     if(view==='check') {
         // One scale for the three moment curves. Positive values plot upwards.
         return svg(beam+loading+supports+guide('M305 146V482 M425 146V482','#bcc6c4')
@@ -822,4 +828,279 @@ function partialLoad(view:string) {
     return svg(beam+(view==='body'?vertical(185,100,'8 kN')+vertical(65,100,'9 kN','up')+vertical(545,100,'11 kN','up'):loading+supports)
         +(view==='hint'?guide('M305 137V174 M425 137V174',accent):'')
         +dimensionChain([65,305,425,545],210,['4','2','2']),230,610);
+}
+
+// Matching cases retain the same joint positions when the load changes.
+function twoPanels(id:string,view:string) {
+    if(view==='joint') {
+        return svg(openJoint(92,130)+label(72,151,'A')+vertical(92,130,'6 kN','up')
+            +arrow(92,130,4,3,105,force,true)+label(196,55,'F_AD',force)
+            +arrow(92,130,1,0,105,force,true)+label(215,155,'F_AB',force)
+            +path('M266 126h96V54Z',muted,1.5)+label(314,151,'4')+label(381,98,'3')+label(294,77,'5'),218,412);
+    }
+    if(view==='loaded'||view==='empty') {
+        return svg(threeMembers(156,105,'B','F_AB','F_BC','F_BD',true)
+            +(view==='loaded'?arrow(156,105,0,-1,53,force,true)+label(156,190,'12 kN',force):''),202,312);
+    }
+    const apex=id==='j8';
+    const reactions=view==='body';
+    return svg(path('M60 217L220 97L380 217H60 M220 97V217')
+        +(reactions?vertical(60,217,'A_y','up')+vertical(380,217,'C_y','up')
+            +arrow(60,217,1,0,35,reaction)+label(26,195,'A_x',ochre):pin(60,217)+roller(380,217))
+        +openJoint(60,217)+openJoint(220,217)+openJoint(380,217)+openJoint(220,97)
+        +label(51,179,'A')+label(186,248,'B')+label(388,198,'C')+label(199,85,'D')
+        +(apex?vertical(220,97,'12 kN'):arrow(220,217,0,-1,45,force,true)+label(220,294,'12 kN',force))
+        +dimensionChain([60,220,380],335,['4','4'])+path('M395 97h12v120h-12',muted,1.2)+label(440,165,'3 m',muted)
+        +(view==='count'?highlight(60,217,27):view==='hint'?highlight(apex?60:220,217,23):''),350,470);
+}
+
+function parallelChords(id:string,view:string) {
+    if(view==='joint') {
+        return svg(openJoint(225,114)+label(246,103,'F')+vertical(225,114,'12 kN')
+            +arrow(225,114,-1,0,94,force,true)+label(105,102,'F_EF',force)
+            +arrow(225,114,-4,-3,100,force,true)+label(118,202,'F_BF',force)
+            +arrow(225,114,-4,3,100,reaction)+label(348,206,'20 kN',ochre)
+            +guide('M225 114L309 177H225Z')+label(264,201,'4')+label(207,162,'3'),224,433);
+    }
+    if(view!=='upper'&&view!=='lower') return sectionTruss(id,view);
+    const external=view==='lower',equal=id==='t9';
+    const pivot=external?highlight(400,100,9)+label(400,81,'F',accent)
+        +guide('M240 100H400L240 220',accent)+horizontalDimension(240,400,325,'4 m'):highlight(240,220,11);
+    return svg(pivot+path('M80 220H240V100Z')+vertical(80,220,equal?'12 kN':'8 kN','up')
+        +vertical(240,100,equal?'12 kN':'6 kN')+label(80,204,'A')+label(220,92,'E')+label(240,248,'B')
+        +arrow(240,100,1,0,90,force,true)+label(319,85,'F_EF',force)
+        +arrow(240,220,1,0,90,force,true)+label(319,248,'F_BC',force)
+        +arrow(240,220,4,3,80,force,true)+label(349,177,'F_BF',force)
+        +horizontalDimension(80,240,325,'4 m')+path('M54 100h-9v120h9',muted,1.3)+label(21,167,'3 m',muted)
+        +(equal?path('M345 148H425V88Z',muted,1.3)+label(383,173,'4')+label(441,124,'3')+label(368,107,'5'):''),339,466);
+}
+
+function bearings(id:string,view:string) {
+    if(view==='triangle') {
+        return svg(arrow(66,178,1,1,165,reaction,true)+arrow(66,178,1,0,115,force,true)
+            +arrow(186,178,0,1,115,force,true)+label(101,96,'R_B',ochre)
+            +label(126,207,'4 kN',force)+label(225,128,'4 kN',force)+label(126,164,'45°'),225,282);
+    }
+    const inclined=id==='s4',done=view==='result';
+    const free=view && view!=='hint';
+    const directions=vertical(84,105,done?'8 kN':'A_y','up')+vertical(384,105,done?'4 kN':'B_y','up')
+        +(done&&!inclined?'':arrow(84,105,done?-1:1,0,49,reaction,done)+label(38,139,done?'4 kN':'A_x',ochre))
+        +(inclined?arrow(384,105,1,0,50,reaction,true)+label(438,139,done?'4 kN':'B_x',ochre):'');
+    return svg(path('M84 105H384',member,4)+vertical(184,105,'12 kN')
+        +label(84,90,'A')+label(384,90,'B')
+        +(free?directions:pin(84,105)+supportSymbol('roller',384,105,inclined?45:0)
+            +(inclined?label(432,163,'45°',muted):''))
+        +(view==='hint'?highlight(384,105,37)+(inclined?guide('M384 105L449 40',accent):''):'')
+        +(view==='arm'?highlight(84,105,10):'')+dimensionChain([84,184,384],222,['2','4']),236,476);
+}
+
+function singleHinge(id:string,view:string) {
+    const line=id==='m11';
+    const load=line?distributed(339,519,100,'2 kN/m'):vertical(429,100,'8 kN');
+    if(view==='right') return svg('<g transform="translate(-265 0)">'+path('M339 100H519',member,4)+load+openJoint(339,100)
+        +vertical(339,100,'H_y','up')+vertical(519,100,'C_y','up')
+        +label(313,96,'H')+label(545,96,'C')+dimensionChain([339,429,519],219,['2','2'])+'</g>',232,329);
+    if(view==='left'&&line) return svg(path('M106 103H226',member,4)+openJoint(226,103)+vertical(226,103,'4 kN')
+        +vertical(106,103,'V','up')+momentSymbol(106,103,-1,reaction,'',27)+label(57,88,'M_B',ochre)
+        +label(106,55,'B')+label(255,103,'H')+horizontalDimension(106,226,215,'2 m'),228,329);
+    const left=view==='left'||view==='transfer',done=view==='result';
+    const actions=vertical(69,100,done?'4 kN':'A_y','up')+vertical(249,100,done?'12 kN':'B_y','up')
+        +(left?vertical(339,100,'4 kN'):vertical(519,100,'4 kN','up'));
+    return svg(path(left?'M69 100H339':'M69 100H519',member,4)+vertical(159,100,'12 kN')
+        +(left||done?actions:pin(69,100)+roller(249,100)+roller(519,100))
+        +label(69,86,'A')+label(249,86,'B')+openJoint(339,100)+label(352,135,'H')
+        +(left?'':load+label(539,90,'C'))+(view==='hint'?highlight(339,100,15):'')
+        +dimensionChain([69,159,249,339],219,['2','2','2'])
+        +(left?'':dimensionChain([339,429,519],219,['2','2'])),234,left?395:579);
+}
+
+function combinedCut() {
+    // Just left of C the point load is outside the free body.
+    return svg(path('M65 101H305',member,4)+vertical(65,101,'12 kN','up')
+        +vertical(185,101,'6 kN')+label(65,80,'A')+label(305,51,'C⁻')
+        +arrow(305,101,0,-1,49,reaction,true)+label(331,155,'V',ochre)
+        +momentSymbol(305,101,1,reaction,'',23)+label(348,88,'M',ochre)
+        +dimensionChain([65,185,305],214,['1.5','1.5']),230,386);
+}
+
+function momentCut(includeMoment:boolean) {
+    // The short gap at C distinguishes the applied moment from the cut moment.
+    return svg(path('M60 114H302',member,4)+vertical(60,114,'3 kN','down')
+        +arrow(302,114,0,-1,48,reaction,true)+label(328,170,'V',ochre)
+        +momentSymbol(302,114,1,reaction,'',24)+label(344,95,'M',ochre)
+        +(includeMoment?momentSymbol(232,114,-1,force,'',22)+label(208,66,'18 kN m',force):'')
+        +label(60,90,'A')+label(302,61,includeMoment?'C⁺':'C⁻')
+        +horizontalDimension(60,302,219,'3 m'),235,382);
+}
+
+function simpleSpan(id:string,view:string) {
+    const triangle=id==='m8',couple=id==='m9';
+    const body=view==='body';
+    const actions=body?(couple?vertical(66,130,'3 kN','down')+vertical(462,130,'3 kN','up')
+        :vertical(66,130,'A_y','up')+vertical(462,130,'B_y','up')):pin(66,130)+roller(462,130);
+    const taper=path('M66 125L462 45',force,1.6)
+        +repeat(16,i=>arrow(66+(i+1)*24.75,130,0,-1,(i+1)*5))
+        +label(445,30,'6 kN/m',force);
+    const loads=triangle?(body?vertical(330,130,'18 kN'):taper)
+        :couple?momentSymbol(264,130,-1,force,'',31)+label(264,77,'18 kN m',force)
+        :(view==='point'?'':distributed(66,462,130,'2 kN/m',158))
+            +(view==='line'?'':arrow(264,130,0,-1,90)+label(264,25,'12 kN',force));
+    const marks=view==='hint'?(triangle?guide('M264 58V171',accent)+label(282,164,'x',accent)
+        :couple?guide('M220 70V174 M308 70V174',accent):highlight(264,130,17)):'';
+    const centroid=view==='area'?guide('M330 72V181',accent)+highlight(330,98,6):'';
+    const sizes=triangle?(view==='area'||body?dimensionChain([66,330,462],250,['4','2']):horizontalDimension(66,462,250,'6 m'))
+        :dimensionChain([66,264,462],250,['3','3']);
+    return svg(actions+loads+path('M66 130H462',member,4)+label(41,121,'A')+label(488,121,'B')
+        +(triangle?'':label(264,couple?193:169,'C'))+marks+centroid+sizes,264,530);
+}
+
+// Equivalent resultant on the retained length. The cut is at the deep end.
+function partialTriangle() {
+    const similar=svg(path('M48 128H372V20Z',muted,1.6)+path('M48 128H246V62Z',force,2,'#e2efec')
+        +label(278,93,'q(x)',force)+label(409,76,'6 kN/m',muted)
+        +horizontalDimension(48,246,169,'x')+horizontalDimension(48,372,209,'6 m'),225,451);
+    return similar+svg(path('M60 130H330',member,4)+vertical(60,130,'6 kN','up')
+        +path('M60 123L330 42V123Z',muted,1.2,'#e2efec')
+        +arrow(240,130,0,-1,73)+label(225,40,'x²/2',force)+label(319,33,'q(x)',force)
+        +arrow(330,130,0,-1,46,reaction,true)+label(352,185,'V',ochre)
+        +momentSymbol(330,130,1,reaction,'',24)+label(371,116,'M',ochre)
+        +horizontalDimension(240,330,217,'x/3')+horizontalDimension(60,330,259,'x'),273,416);
+}
+
+// Draw the same loads and supports in the sketch editor and worked solution.
+function sketchBeamDrawing(id:string,model:NonNullable<ReturnType<typeof practiceBeamModel>>,component?:'line'|'point') {
+    const span=model.nodes.at(-1)!.x;
+    const at=(x:number)=>42+360*x/span;
+    const base=103;
+    const supports=model.supports.map(s=>supportSymbol(s.kind,at(position(model,s.member,s.t).x),base)).join('');
+    const hinges=model.nodes.filter(node=>node.joint==='pinned');
+    const loading=model.loads.map(load=>{
+        const start=at(position(model,load.member,load.t).x);
+        if(load.kind==='moment') return momentSymbol(start,base,load.mz,force,'',id==='m7'?16:21)+label(start,60,Math.abs(load.mz)+' kN m',force);
+        if(load.kind==='force') {
+            if(id==='m4'&&load.t===1) return arrow(start,base,0,-1,39,force,true)+label(358,142,'10 kN',force);
+            const rise=id==='m10'&&!component?76:43;
+            return arrow(start,base,0,-1,rise)+label(start,base-rise-10,Math.abs(load.fy)+' kN',force);
+        }
+        if(id==='m7') return load.member==='EF'?distributed(at(7),at(10),base,'5 kN/m'):'';
+        if(id==='m8') return path('M42 98L402 34',force,1.5)
+            +repeat(16,i=>arrow(42+22.5*(i+1),base,0,-1,4*(i+1)))+label(388,23,'6 kN/m',force);
+        const end=at(position(model,load.member,load.end).x);
+        return distributed(start,end,base,Math.abs(load.fy)+' kN/m',id==='m10'?130:(start+end)/2);
+    }).join('');
+    const beam=path('M42 103H402',member,4)+supports+loading+hinges.map(p=>openJoint(at(p.x),base)).join('');
+    return {beam,hinges};
+}
+
+export function sketchLoading(id:string) {
+    // Only locate load changes, supports and hinges. The student locates
+    // zero crossings and extrema independently.
+    const names:Record<string,string[]>={
+        m3:['A','C','D','B'],m4:['A','C','D','B','E'],
+        m7:['A','B','C','D','','E','F','G'],m8:['A','B'],
+        m9:['A','C','B'],m10:['A','C','B'],m11:['A','','B','H','C'],
+    };
+    const model=practiceBeamModel(id)!;
+    const {elements,status}=analyse(model);
+    if (status!=='stable') throw new Error('Unstable Practice beam '+id);
+    const stations=[0,...elements.map(e=>+evaluateSection(e,1).x.toFixed(6))];
+    if (names[id].length!==stations.length) throw new Error('Check stations on '+id);
+    const supports=model.supports.map(s=>position(model,s.member,s.t).x);
+    const {beam,hinges}=sketchBeamDrawing(id,model);
+    const compact=id==='m3';
+    const span=stations.at(-1)!;
+    const layout={stations,supports,hinges:hinges.map(p=>p.x),end:names[id].at(-1)!,
+        left:compact?68/616:45/450,width:compact?480/616:360/450};
+    const xs=stations.map(x=>42+360*x/span);
+    const dimensions=stations.slice(1).map((x,i)=>String(x-stations[i]));
+    const labels=xs.map((x,i)=>label(x,166,names[id][i])).join('');
+    // The two adjacent one-metre bays on the compound beam leave little
+    // room for a dimension chain. Give positions from A on a common axis.
+    const measure=id==='m7'
+        ? '<g font-size="17">'+label(16,193,'x',muted)+label(430,193,'m',muted)
+            +xs.map((x,i)=>label(x,193,String(stations[i]),muted)).join('')+'</g>'
+        : dimensionChain(xs,194,dimensions);
+    const drawing=compact?partialLoad('editor'):svg(beam+labels+measure,205,444);
+    return {drawing,layout,elements};
+}
+
+// One abscissa for the beam, both internal actions and the deflected axis.
+// Ordinates come from the editable model, independently of the hand solution.
+function sketchComparison(id:string,component?:'line'|'point') {
+    const model=practiceBeamModel(id)!;
+    if(component) model.loads=model.loads.filter(load=>load.kind===(component==='line'?'distributed':'force'));
+    const {elements,status}=analyse(model);
+    if(status!=='stable') throw new Error('Unstable Practice beam '+id);
+    const span=model.nodes.at(-1)!.x;
+    const at=(x:number)=>42+360*x/span;
+    const stations:Record<string,[number,string][]>={
+        m3:[[0,'A'],[4,'C'],[6,'D'],[8,'B']],
+        m4:[[0,'A'],[2,'C'],[4,'D'],[6,'B'],[8,'E']],
+        m7:[[0,'A'],[2,'B'],[3,'C'],[4,'D'],[5.5,''],[7,'E'],[8,'F'],[10,'G']],
+        m8:[[0,'A'],[Math.sqrt(12),''],[6,'B']],
+        m9:[[0,'A'],[3,'C'],[6,'B']],
+        m10:[[0,'A'],[3,'C'],[6,'B']],
+        m11:[[0,'A'],[2,''],[4,'B'],[6,'H'],[8,''],[10,'C']],
+    };
+    const {beam,hinges}=sketchBeamDrawing(id,model,component);
+    const guides=stations[id].map(([x,name])=>
+        guide('M'+at(x)+' 177V'+(component?510:688),'#c4cdca')+label(at(x),169,name)).join('');
+
+
+    // Sample the two limits separately at a jump. Do not smooth a kink at a
+    // hinge, or connect the two moment limits along a sloping line.
+    const sections=elements.flatMap(element=>Array.from({length:81},(_,i)=>evaluateSection(element,i/80)));
+    const valueAt=(x:number,side:'left'|'right')=>{
+        const part=elements.find(element=>{
+            const a=evaluateSection(element,0).x, b=evaluateSection(element,1).x;
+            return side==='left'?a<x && x<=b:a<=x && x<b;
+        })!;
+        return evaluateSection(part,(x-evaluateSection(part,0).x)/part.length);
+    };
+    function curve(field:'V'|'M'|'uy',y:number,scale:number,title:string,colour:string) {
+        const ordinate=(value:number)=>y-scale*value;
+        const points=sections.map(s=>at(s.x)+' '+ordinate(s[field])).join('L');
+        const trace=field==='uy'?'M'+points:'M42 '+y+'L'+points+'L402 '+y;
+        return label(222,y-85,title,colour)+path('M42 '+y+'H402',muted,1.2)+path(trace,colour,2.7);
+    }
+    const scaleV=id==='m10'?4:48/Math.max(...sections.map(s=>Math.abs(s.V)));
+    const scaleM=id==='m10'?48/27:48/Math.max(...sections.map(s=>Math.abs(s.M)));
+    let plots=curve('V',284,scaleV,'V (kN)',force)+curve('M',457,scaleM,'M (kN m)',member);
+    // Label only the ordinates used in the accompanying argument.
+    type Mark=[number,('left'|'right')?];
+    const marks:Record<string,{V:Mark[]; M:Mark[]}>={
+        m3:{V:[[0],[4],[6],[8]],M:[[4],[6]]},
+        m4:{V:[[0],[2],[6],[8]],M:[[4,'left'],[4],[6]]},
+        m7:{V:[[0],[4],[7],[8],[10]],M:[[3],[5.5],[8],[9.5]]},
+        m8:{V:[[0],[6]],M:[[Math.sqrt(12)]]},
+        m9:{V:[[0],[6]],M:[[3,'left'],[3]]},
+        m10:{V:component==='line'?[[0],[3],[6]]:[[0],[3,'left'],[3],[6]],M:[[3]]},
+        m11:{V:[[0],[2],[4],[10]],M:[[2],[4],[8]]},
+    };
+    for(const field of ['V','M'] as const) {
+        for(const [x,side] of marks[id][field]) {
+            const value=valueAt(x,side??(x===span?'left':'right'))[field];
+            const y=field==='V'?284-scaleV*value:457-scaleM*value;
+            const above=value>=-1e-8;
+            const offset=id==='m4'&&field==='M'&&x===4?(side==='left'?-30:19):0;
+            const text=String(+value.toFixed(id==='m7'?3:2)).replace('-','−');
+            const dy=offset>0?40:above?-8:22;
+            plots+=label(at(x)+offset,y+dy,text,field==='V'?force:member);
+        }
+    }
+    if(!component) {
+        const scale=44/Math.max(...sections.map(s=>Math.abs(s.uy)));
+        plots+=curve('uy',641,scale,'Deflection',accent);
+        for(const hinge of hinges) plots+=openJoint(at(hinge.x),641-scale*valueAt(hinge.x,'right').uy);
+        if(id==='m11'||id==='m7') {
+            const root=id==='m11'?3:9;
+            plots+=highlight(at(root),457,5)+label(at(root),494,root+' m',accent);
+        }
+        if(id==='m8'||id==='m3') {
+            const lowest=sections.reduce((a,b)=>a.uy<b.uy?a:b);
+            if(id==='m8') plots+=label(at(Math.sqrt(12)),169,'3.46 m',muted);
+            plots+=highlight(at(lowest.x),641-scale*lowest.uy,5);
+        }
+    }
+    return svg(guides+beam+plots,component?542:706,444).replace('class="compact','class="beam-study');
 }

@@ -1,9 +1,13 @@
-/** Worksheet 1, Problem 5. Build the free bodies from the edited beam.
+/** Build the free bodies from the edited beam.
  * The hinge variable is positive upwards on the part to its right. */
 import { angleVector, nodeLabels, position, type Model } from './engine.js';
 import { uniformRuns, type LoadRun } from './beam-load-runs.js';
 import { math, numberLatex } from './math.js';
 import { courseColors, forceSymbol, horizontalDimension, momentSymbol, symbolLabel } from './symbols.js';
+
+import { beamExpressions, type Interval } from './beam-intervals.js';
+import { criticalSolution } from './beam-critical.js';
+import { criticalFigure } from './beam-diagrams.js';
 
 type Station = { name: string; x: number };
 type Restraint = Station & { kind: 'pin' | 'roller' | 'fixed' | 'hinge'; sign: number; normalY?: number };
@@ -18,12 +22,13 @@ function separate(model: Model, hinges: string[]) {
     const nodes = [...model.nodes].sort((a,b) => a.x - b.x);
     const stations = nodes.map(node => ({ x: node.x, name: labels.get(node.id)! }));
     const boundaries = stations.filter((s,i) => !i || i === stations.length - 1 || hinges.includes(s.name));
-    if (boundaries.length !== 4 || nodes.length !== model.members.length + 1) return;
+    if (hinges.length < 1 || hinges.length > 2 || boundaries.length !== hinges.length+2 ||
+        nodes.length !== model.members.length + 1) return;
     const parts: Part[] = boundaries.slice(1).map((right,i) => {
         const left = boundaries[i];
         const restraints: Restraint[] = [];
         if (i > 0) restraints.push({ ...left, kind: 'hinge', sign: 1 });
-        if (i < 2) restraints.push({ ...right, kind: 'hinge', sign: -1 });
+        if (i < boundaries.length-2) restraints.push({ ...right, kind: 'hinge', sign: -1 });
         return { left, right, name: left.name + right.name, restraints, loads: [] };
     });
     // Ownership follows the member, even when the load is exactly at a hinge.
@@ -92,10 +97,10 @@ function stability(parts: Part[]) {
     }
     return `<h3>Stability</h3>
         <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
-        <p>The ${anchors[0].kind === 'pin' ? 'pin' : 'fixed support'} at ${math(anchors[0].name)} prevents horizontal translation. Each horizontal part maintains its length, so neither hinge can move horizontally. With all the supports in contact, the beam is stable and, since ${math('D=0')}, statically determinate.</p>`;
+        <p>The ${anchors[0].kind === 'pin' ? 'pin' : 'fixed support'} at ${math(anchors[0].name)} prevents horizontal translation. Each horizontal part maintains its length, so the horizontal displacement at each hinge is zero. With all the supports in contact, the beam is stable and, since ${math('D=0')}, statically determinate.</p>`;
 }
 
-/** Keep one drawing scale across all three parts. If two stations are too
+/** Keep one drawing scale across all parts. If two stations are too
  * close to dimension, list the offsets from the left end below the figure. */
 function freeBody(part: Part, scale: number) {
     const { member, reaction, force } = courseColors;
@@ -191,7 +196,8 @@ function rollerContact(parts: Part[], values: Map<string,number>) {
 
 /** Take moments about one unknown, then use vertical equilibrium.
  * A previously solved hinge enters the next body with the opposite sign. */
-function equilibrium(parts: Part[]) {
+function equilibrium(parts: Part[], cut?: CompoundCut) {
+    let fixedMoment=0;
     const scale = 296 / Math.max(...parts.map(p => p.right.x - p.left.x));
     const values = new Map<string,number>();
     const pending = new Set(parts);
@@ -219,6 +225,7 @@ function equilibrium(parts: Part[]) {
         const second = -moment / coefficient;
         const first = -(actions.reduce((total,a) => total + a.fy,0) + (other ? second * other.sign : 0)) / pivot.sign;
         if (other) values.set(other.name,second);
+        else fixedMoment=second;
         values.set(pivot.name,first);
         const symbol = other ? `{${other.name}}_y` : `M_{${pivot.name}}`;
         const moments = actions.map(a => {
@@ -243,17 +250,96 @@ function equilibrium(parts: Part[]) {
             (second < 0 ? `<p>${math(symbol)} acts ${sense} on ${math(part.name)}.</p>` : ''));
         pending.delete(part);
     }
+    const unknowns=counts.length===2?counts.join(' and '):counts[0]+', '+counts[1]+' and '+counts[2];
+    const hinge=parts[0].right.name;
+    const anchor=parts.flatMap(part=>part.restraints).find(r=>r.kind==='pin'||r.kind==='fixed')!;
+    const unanchored=parts[0].restraints.includes(anchor)?parts[1]:parts[0];
+    const horizontal=parts.length===2
+        ? equation(`\\sum F_x=${anchor.name}_x=0`)+equation(`\\sum F_x(${unanchored.name})=${hinge}_x=0`)
+        : '<p>Each end part has only one hinge. Horizontal equilibrium of these two parts gives zero horizontal force at both hinges.</p>';
     return `${rollerContact(parts,values)}<h3 data-study-step="Equilibrium">Which part can you solve first?</h3>
-        <p>There are no applied horizontal forces. Horizontal equilibrium of the whole beam gives zero horizontal reaction. Each end part has only one hinge. Horizontal equilibrium of these two parts gives zero horizontal force at both hinges.</p>
-        <p>Count the remaining unknowns. There are ${counts[0]}, ${counts[1]} and ${counts[2]}. Start with ${start}, where the vertical force and moment equations suffice.</p>
-        <p>We use the same scale for the three free bodies. Take upward forces and anticlockwise moments as positive in the equations. Each unknown is positive in the direction of its arrow. A negative value reverses that direction.</p>${steps.join('')}`;
+        <p>There are no applied horizontal forces. Horizontal equilibrium of the whole beam gives zero horizontal reaction.</p>${horizontal}
+        <p>Count the remaining unknowns. There are ${unknowns}. Start with ${start}, where the vertical force and moment equations suffice.</p>
+        <p>We use the same scale for the free bodies. Take upward forces and anticlockwise moments as positive in the equations. Each unknown is positive in the direction of its arrow. A negative value reverses that direction.</p>${steps.join('')}` + (cut ? compoundDiagrams(parts,values,fixedMoment,cut) : '');
 }
 
-export function compoundBeamSolution(model: Model, hinges: string[]) {
+export function compoundBeamSolution(model: Model, hinges: string[], cut?: CompoundCut) {
     const parts = separate(model, hinges);
     if (!parts) return;
     const check = stability(parts);
     if (!check) return;
-    const steps = equilibrium(parts);
+    const steps = equilibrium(parts,cut);
     if (steps) return check + steps;
+}
+
+// Restore each line load after finding reactions. A resultant for a whole
+// part cannot be used when the cut passes through the loaded length.
+export interface CompoundCut {
+    model: Model;
+    member: string;
+    station: number;
+    side: 'left'|'right';
+}
+
+function compoundDiagrams(parts:Part[], values:Map<string,number>, fixedMoment:number, cut:CompoundCut) {
+    const {model,member,station,side}=cut;
+    const origin=parts[0].left.x;
+    const intervals:Interval[]=[];
+    for (const part of parts) {
+        const actions=[...part.loads];
+        for (const r of part.restraints) {
+            actions.push({x:r.x,fy:r.sign*values.get(r.name)!,moment:r.kind==='fixed'?fixedMoment:0});
+        }
+        const boundaries=new Set([part.left.x,part.right.x]);
+        for (const action of actions) {
+            if (action.run) {
+                boundaries.add(action.run.start);
+                boundaries.add(action.run.end);
+            } else boundaries.add(action.x);
+        }
+        const stations=[...boundaries].sort((a,b)=>a-b);
+        // Each hinge starts a new free body. Apply its transferred force once.
+        let V=0, M=0;
+        for (const [i,x] of stations.entries()) {
+            let intensity=0;
+            for (const {run,fy,moment,x:at} of actions) {
+                if (run) {
+                    if (run.start<=x && x<run.end) intensity+=run.intensity;
+                } else if (at===x) {
+                    V+=fy;
+                    M-=moment;
+                }
+            }
+            const next=stations[i+1];
+            if (next===undefined) break;
+            const length=next-x;
+            const shear=[V,intensity,0],moment=[M,V,intensity/2,0];
+            M+=V*length+intensity*length**2/2;
+            V+=intensity*length;
+            intervals.push({from:x-origin,to:next-origin,member:part.name,
+                start:(x-part.left.x)/(part.right.x-part.left.x),end:(next-part.left.x)/(part.right.x-part.left.x),
+                shear,moment,endV:V,endM:M});
+        }
+        // Each isolated part must close independently, including its end actions.
+        if (Math.abs(V)>1e-7 || Math.abs(M)>1e-7) return '';
+    }
+    const offset=position(model,member,0).x-origin;
+    const beam={offset,intervals,length:parts.at(-1)!.right.x-origin};
+    const x=position(model,member,station).x-origin;
+    const forwards=position(model,member,1).x>position(model,member,0).x;
+    const localFace=station===0?'right':station===1?'left':side;
+    const face=forwards?localFace:localFace==='right'?'left':'right';
+    const hingeValue=(moment:number)=>num(Math.abs(moment)<1e-10?0:moment);
+    const hinges=parts.slice(1).map(part=>part.left.x-origin);
+    const checks=parts.slice(1).map(part=>{
+        const at=part.left.x-origin;
+        const before=intervals.find(p=>p.to===at)!;
+        const after=intervals.find(p=>p.from===at)!;
+        const name=part.left.name;
+        // A moment applied at the hinge can change one limit.
+        return equation('M('+name+'^-)='+hingeValue(before.endM)+',\\quad M('+name+'^+)='+hingeValue(after.moment[0]));
+    }).join('');
+    return beamExpressions(model,member,station,face,beam)+criticalFigure(beam,{x,face},hinges)+
+        '<h4>Internal hinges</h4><p>Each hinge transmits force and allows the two parts to rotate independently. Check the moment on each side in '+math('\\mathrm{kN\\,m}')+'.</p>'+
+        checks+criticalSolution(beam,'X',hinges)+criticalFigure(beam,undefined,hinges);
 }

@@ -61,7 +61,7 @@ test('Every problem has diagnostic feedback and a single way to complete each pa
         assert.ok(count,problem.id);
         prompts+=count;
     }
-    assert.equal(fields,72);
-    assert.equal(reviews,6);
+    assert.equal(fields,125);
+    assert.equal(reviews,13);
     console.log(prompts+' feedback cases for '+fields+' fields and '+reviews+' self-checks');
 });

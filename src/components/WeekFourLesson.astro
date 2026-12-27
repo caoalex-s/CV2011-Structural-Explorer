@@ -225,7 +225,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
       </details>
       <div class="actions"><a class="button" href={sandbox(workshop.concentrated)}>Open the off-centre beam</a></div>
     </details>
-    <h3>Applied moments</h3>
+    <h3 id="moment-jump">Applied moments</h3>
     <p>Isolate a short element of length <Math tex="h" /> centred on a downward point load <Math tex="P" /> or a clockwise applied moment <Math tex="C" />. Superscripts <Math tex="-" /> and <Math tex="+" /> denote the limits from the left and right. Which terms remain as <Math tex={String.raw`h\to0`} />?</p>
     <div class="paired-cuts">
       <div>
@@ -241,6 +241,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
         <BeamBalances rows={[balance('M_cut', '-M^- -C+M^+', String.raw`\Delta M=C`)]} />
       </div>
     </div>
+    <p><PracticeLink id="m9" /></p>
     <WeekFourExample beam={beamExamples.couple}><WeekFourFigure name="couple" /></WeekFourExample>
     <WeekFourReading topic="concentrated-load" />
     <PracticeLink id="m4" />
@@ -322,6 +323,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     </details>
     <WeekFourExample beam={beamExamples.rightFixed}><WeekFourFigure name="right-fixed" /></WeekFourExample>
     <WeekFourReading topic="distributed-load" />
+    <PracticeLink id="m8" />
   </section>
 
   <section class="lesson-section" id="diagrams">
@@ -438,6 +440,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
     <p>Reduce the point load to <Math tex={String.raw`4\,\mathrm{kN}`} /> and add a triangular load. Sketch the sum before revealing it. Compare the contributions at the wall and <Math tex={String.raw`2\,\mathrm{m}`} /> from the wall.</p>
     <WeekFourStudy label="Three loads" cases={[['Three loads', threeLoads]]} />
     <WeekFourReading topic="superposition" />
+    <PracticeLink id="m10" />
   </section>
 
   <section class="lesson-section" id="simple-spans">
@@ -467,6 +470,7 @@ const sandbox = (example: WorkedExample) => base + sandboxExamplePath(example);
       ['Overhang', comparison('overhang')], ['Load on $CB$', comparison('moved-load')],
     ]} />
     <WeekFourReading topic="tip-and-overhang" />
+    <PracticeLink id="m11" />
   </section>
 
   <section class="lesson-section" id="mixed-load">

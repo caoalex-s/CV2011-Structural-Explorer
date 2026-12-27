@@ -88,7 +88,8 @@ export function beamExpressions(model: Model, id: string, station: number, side:
     const { length, intervals } = beam;
     const axis = model.members.length === 1 ? 'x' : 'X';
     const x = beam.offset + station * (position(model,id,1).x - position(model,id,0).x);
-    const face = station === 0 ? 'right' : station === 1 ? 'left' : side;
+    const direction = position(model,id,1).x>position(model,id,0).x ? 'right' : 'left';
+    const face = station === 0 ? direction : station === 1 ? (direction==='right'?'left':'right') : side;
     let area = '';
     const content = intervals.map((part, i) => {
         const { from, to, shear, moment } = part;
@@ -103,7 +104,7 @@ export function beamExpressions(model: Model, id: string, station: number, side:
             const jump = (field:string) => field+'('+b+'^-)-'+field+'('+a+'^+)';
             const integral = '\\int_{'+a+'}^{'+b+'}';
             area = '<h4>Signed areas</h4><p>Use the interval containing the cut. Exclude point loads and applied moments at its ends.</p>'+
-                equation(jump('V')+'=-'+integral+' w\\,\\mathrm d'+axis+'='+number(part.endV-shear[0])+'\\,\\mathrm{kN}')+
+                equation(jump('V')+'=-'+integral+' q\\,\\mathrm d'+axis+'='+number(part.endV-shear[0])+'\\,\\mathrm{kN}')+
                 equation(jump('M')+'='+integral+' V\\,\\mathrm d'+axis+'='+number(part.endM-moment[0])+'\\,\\mathrm{kN\\,m}');
         }
         const previous = intervals[i-1];
@@ -126,7 +127,7 @@ export function beamExpressions(model: Model, id: string, station: number, side:
             equation('M('+axis+')='+polynomial(moment,variable)) + '</div>';
     }).join('');
     const units = '<p>Measure '+math(axis)+' from the left end in metres. '+
-        (axis === 'X' ? 'At this cut, '+math('X='+number(beam.offset)+'+x='+number(x))+', where '+math('x')+' is local to the selected member. ' : '')+'Use '+
+        (axis === 'X' ? 'At this cut, '+math('X='+number(beam.offset)+(direction==='right'?'+x=':'-x=')+number(x))+', where '+math('x')+' is local to the selected member. ' : '')+'Use '+
         math(String.raw`\mathrm{kN}`)+' for '+math('V')+' and '+math(String.raw`\mathrm{kN\,m}`)+' for '+math('M')+'.</p>';
     const fixedLeft = model.members.length === 1 && model.supports.length === 1 && model.supports[0].kind === 'fixed' && model.supports[0].t === 0;
     const uniform = intervals.length === 1 && intervals[0].shear[2] === 0;
@@ -145,7 +146,7 @@ export function beamExpressions(model: Model, id: string, station: number, side:
             equation('V(s)='+polynomial([-p,w],'s')+String.raw`\qquad M(s)=s\left(`+polynomial([p,-w/2],'s')+String.raw`\right)`) + crossing;
     }
     return '<section class="beam-expressions" data-study-step="Intervals"><h3>Shear force and bending moment</h3>'+units+tip+
-        '<p>Within each interval, '+math(String.raw`\mathrm dV/\mathrm d${axis}=-w`)+' and '+
-        math(String.raw`\mathrm dM/\mathrm d${axis}=V`)+'. Start with the values just inside the left boundary. Take '+math('w')+' as positive downwards.</p>'+
+        '<p>Within each interval, '+math(String.raw`\mathrm dV/\mathrm d${axis}=-q`)+' and '+
+        math(String.raw`\mathrm dM/\mathrm d${axis}=V`)+'. Start with the values just inside the left boundary. Take '+math('q')+' as positive downwards.</p>'+
         '<div class="beam-intervals">'+content+'</div>'+area+'</section>';
 }

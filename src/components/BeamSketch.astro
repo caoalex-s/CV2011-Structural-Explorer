@@ -1,0 +1,194 @@
+---
+import Formula from './Math.astro';
+import CourseProse from './CourseProse.astro';
+import { sketchLoading } from '../practice/diagrams';
+import { evaluateSection } from '../../web/engine';
+import { common, sketchCases } from '../practice/sketch-prompts';
+import { amplitude, type Field, type checkPartSpan } from '../practice/sketch';
+
+// Keep the two values at a load station. Sampling across it would draw
+// a ramp in place of the vertical jump.
+interface Props { id:string }
+const {id}=Astro.props;
+const {drawing,layout,elements}=sketchLoading(id);
+const samples=elements.flatMap(element=>
+    Array.from({length:61},(_,i)=>evaluateSection(element,i/60)));
+const fields:[Field,string,string][]=[['V','Shear','V'],['M','Moment','M'],['uy','Deflection','v']];
+const tasks:Record<Field,string>={
+    V:'Sketch the shear force diagram',
+    M:'Sketch the bending moment diagram',
+    uy:'Sketch the deflected beam',
+};
+const reference=Object.fromEntries(fields.map(([field])=>{
+    const points=samples.map(p=>({x:p.x,y:p[field]}));
+    const scale=amplitude(points);
+    return [field,points.map(p=>({x:+p.x.toFixed(4),y:+(p.y/scale).toFixed(5)}))];
+}));
+const tex=String.raw;
+const partSpan:Record<ReturnType<typeof checkPartSpan>,string>={
+    span:'Start at $A$ and continue to $B$.',
+    flat:'Which load would change the diagram along the span?',
+    closure:'At each support, show the shear just inside the span. If you draw the reaction jump, close it to zero.',
+    jump:tex`Which load produces a sudden change in $V$? At the point load, $\Delta V=-P$. Mark both values at the same section.`,
+    shearSign:'Compare $A_y$ with the total line load. Then include the point load. What sign does $V$ have on each side of $D$?',
+    loaded:tex`Mark the end of the line load at $C$. On $AC$, $\mathrm dV/\mathrm dx=-q$. What slope does a constant line load give?`,
+    unloaded:tex`On $CD$ and $DB$, $q=0$. What does $\mathrm dV/\mathrm dx=0$ tell you about each segment?`,
+    shearOK:'The shear falls at a constant rate on $AC$ and stays constant on each unloaded interval. The jump at $D$ reverses its sign.',
+    continuous:'A point load changes the shear force. What would cause a jump in bending moment?',
+    moments:'What bending moment can the pin at $A$ and the roller at $B$ resist?',
+    sagging:'Which fibres are in compression under these loads? Plot positive $M$ above the axis.',
+    peak:tex`Where does $V$ change from positive to negative? The slope $\mathrm dM/\mathrm dx=V$ changes sign there.`,
+    parabolic:tex`Mark $C$. On $AC$, $V$ decreases linearly but stays positive. Which curve rises with a decreasing slope?`,
+    linear:tex`The shear is constant on each unloaded interval. Use $\mathrm dM/\mathrm dx=V$ to draw $CD$ and $DB$.`,
+    momentOK:'The parabola rises towards $C$. The two straight segments meet at the maximum moment at $D$.',
+    unbroken:'The beam is continuous. Can the two sides of a section move apart?',
+    supports:'The pin and roller allow rotation. What vertical movement do they allow?',
+    down:'Check the direction of the applied loads and the deflection between the supports.',
+    minimum:tex`The lowest point has $\mathrm dv/\mathrm dx=0$. The largest moment gives the greatest curvature. Sketch the horizontal tangent near midspan.`,
+    smooth:'There is no internal hinge. Use a smooth curve through the lowest point and check that the tangent is continuous.',
+    curvature:tex`Throughout the span, $M>0$. From $\kappa=M/(EI)$, which way should the beam curve?`,
+    deflectionOK:'The beam sags throughout. Its lowest point lies near midspan, to the left of the greatest bending moment.',
+};
+const prompts=id==='m3'?partSpan:{
+    ...common,...sketchCases[id].feedback,
+    span:'Start at $A$ and continue to $'+layout.end+'$.',
+};
+const questions=sketchCases[id]?.questions??{
+    V:'Where does $V$ change sign?',
+    M:'Where is $M$ greatest? Check the slope on each side.',
+    uy:'Does the curvature change sign where $V$ changes sign?',
+};
+---
+<div class="beam-sketch">
+  <dialog data-layout={JSON.stringify(layout)} class:list={[{extended:id!=='m3'}]} aria-labelledby="sketch-title" data-reference={JSON.stringify(reference)}>
+    <div class="sketch-heading">
+      <h2 id="sketch-title" aria-live="polite">
+        {fields.map(([field])=><span data-task={field} hidden={field!=='V'}>{tasks[field]}</span>)}
+      </h2>
+      <button type="button" class="link-button" data-close>Close</button>
+    </div>
+    <div class="fields" role="group" aria-label="Diagram">
+      {fields.map(([field,label,symbol])=>(
+        <button type="button" data-field={field} aria-pressed={field==='V'?'true':'false'}>
+          {label} <Formula tex={symbol}/>
+        </button>
+      ))}
+    </div>
+    <div class="sheet">
+      <div class="loading" set:html={drawing}></div>
+      <div class="plot">
+        <span class="plus" aria-hidden="true">+</span><span class="zero" aria-hidden="true">0</span><span class="minus" aria-hidden="true">−</span>
+        <svg tabindex="0" role="application" aria-label={"Sketch from A to "+layout.end+". Use arrow keys to move, Enter to place a point, Shift and up or down to bend the last parabola, Backspace to undo."} aria-describedby="sketch-title sketch-guide">
+          <g class="guides"></g>
+          <g class="alignment" aria-hidden="true"></g>
+          <path class="attempt-line"/>
+          <path class="reference"/>
+          <g class="knots"></g>
+          <circle class="cursor" r="8" visibility="hidden"/>
+        </svg>
+        <span class="part-sr" role="status" data-location></span>
+      </div>
+    </div>
+    <div class="tools">
+      <div role="group" aria-label="Next segment">
+        {[
+          ['line','Line','M2 16L24 2'],
+          ['parabola','Parabola','M2 16Q8 2 24 2'],
+          ['cubic','Cubic','M2 16C13 16 13 2 24 2'],
+        ].map(([shape,name,path])=>(
+          <button type="button" data-shape={shape} aria-pressed={shape==='line'?'true':'false'}>
+            <svg width="25" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d={path} fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            {name}
+          </button>
+        ))}
+      </div>
+      <button type="button" data-undo>Undo</button>
+      <button type="button" data-clear>Clear</button>
+    </div>
+    <div id="sketch-guide" aria-live="polite">
+      <span data-guide="line">Tap from <Formula tex="A"/> to <Formula tex={layout.end}/>. For a jump, tap twice on the same vertical at different heights.</span>
+      <span data-guide="parabola" hidden>Place the ends of the parabola. Drag the square to adjust the curve.</span>
+      <span data-guide="cubic" hidden>Place points along the curve, including any high or low point. Drag a point to move it.</span>
+      {fields.map(([key])=><span data-guide={key} hidden><CourseProse text={questions[key]}/></span>)}
+      <span data-guide="start" hidden>Place the first point on the vertical through <Formula tex="A"/>.</span>
+      <span data-guide="change" hidden>Tap a segment to change its shape. Drag the square to adjust a parabola.</span>
+      <span data-guide="past" hidden>Drag a point to move it. To add a jump, tap above or below a point at a load or support.</span>
+      <span data-guide="full" hidden>Undo a point or clear this diagram to start again.</span>
+      <span data-guide="compare" hidden><span>Your sketch</span><span>Calculated curve</span></span>
+    </div>
+    <div class="review">
+      <button type="button" class="primary" data-check>Check shape</button>
+      <button type="button" class="link-button" data-compare aria-pressed="false">Compare</button>
+    </div>
+    <div class="response" role="status">
+      {Object.entries(prompts).map(([key,text])=><span hidden data-prompt={key}><CourseProse text={text}/></span>)}
+    </div>
+    <div data-unsaved hidden>This browser could not save your sketch.</div>
+  </dialog>
+</div>
+<style>
+  .beam-sketch { text-align:left; font:1rem/1.35 var(--font-ui); }
+  dialog { box-sizing:border-box; width:min(96vw,46rem,88dvh); max-width:none; max-height:96dvh; padding:.8rem 1.45rem 1.2rem; border:1px solid var(--line); border-radius:var(--radius-panel); color:var(--ink); background:var(--paper); text-align:left; overscroll-behavior:contain; }
+  dialog::backdrop { background:rgba(20,32,35,.42); }
+  :global(body:has(.beam-sketch dialog[open])) { overflow:hidden; }
+  .sketch-heading,.fields,.tools,.review,.tools div { display:flex; align-items:center; }
+  .sketch-heading,.fields { justify-content:space-between; }
+  .sketch-heading { gap:.8rem; }
+  .sketch-heading button { flex:none; }
+  .sketch-heading h2 { font:normal 1.6rem/1.2 var(--font-heading); margin:0; }
+  .fields { border-block:1px solid var(--line); margin:.35rem 0 0; }
+  .fields button,.tools button { min-height:2.65rem; border:none; background:none; font:600 1rem var(--font-ui); color:var(--muted); padding:.35rem .55rem; }
+  .fields button { flex:1; gap:.32rem; }
+  .fields button,.tools button { border-radius:0; }
+  .fields [aria-pressed=true],.tools [aria-pressed=true] { color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+  .tools button:disabled,.review button:disabled { opacity:.48; cursor:default; text-decoration:none; }
+  .tools button:hover:enabled,.fields button:hover { color:var(--accent-hover); }
+  .tools { border-bottom:1px solid var(--line); }
+  .tools div { margin-right:auto; }
+  .tools svg { margin-right:.25rem; vertical-align:middle; }
+  .sheet { background:var(--surface); border-bottom:1px solid var(--line); }
+  .loading :global(svg) { display:block; width:100%; font-family:var(--font-math-roman); }
+  .plot { position:relative; }
+  .plot svg { display:block; width:100%; height:clamp(12rem,27dvh,16rem); touch-action:none; cursor:crosshair; user-select:none; }
+  .plot span[aria-hidden] { position:absolute; left:3%; font:1rem var(--font-math-roman); pointer-events:none; color:var(--muted); }
+  .plus { top:4%; } .zero { top:50%; transform:translateY(-50%); } .minus { bottom:4%; }
+  .plot path { fill:none; stroke-width:3; stroke-linejoin:round; }
+  .attempt-line { stroke:var(--figure-member); }
+  .reference { stroke:var(--accent); stroke-dasharray:7 5; }
+  .cursor { fill:none; stroke:var(--figure-force); stroke-width:2; }
+  #sketch-guide { color:var(--muted); margin:.65rem 0; min-height:2.7em; }
+  [data-guide="compare"]:not([hidden]) { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+  [data-guide="compare"] span { display:inline-flex; align-items:center; gap:.4rem; }
+  [data-guide="compare"] span::before { content:""; width:1.9rem; border-top:3px solid var(--figure-member); }
+  [data-guide="compare"] span+span::before { border-top:3px dashed var(--accent); }
+  .review { gap:1.35rem; }
+  .response { min-height:2.7em; margin-top:.5rem; color:var(--figure-force); }
+  [data-unsaved] { color:var(--accent); }
+  @media (any-pointer:coarse) {
+    .beam-sketch button { min-width:44px; min-height:44px; touch-action:manipulation; }
+    .plot svg { -webkit-touch-callout:none; -webkit-user-select:none; }
+  }
+  @media(min-width:561px) and (min-height:671px) {
+    dialog.extended { width:min(96vw,40rem,73dvh); }
+  }
+  @media(max-height:670px) { dialog { width:min(96vw,38rem); } }
+  @media(max-width:560px) {
+    dialog { padding:.6rem .65rem .9rem; width:98vw; }
+    .sketch-heading h2 { font-size:1.25rem; text-wrap:balance; }
+    .tools button,.fields button { font-size:.94rem; padding-inline:.25rem; }
+    .tools svg { display:block; margin:0 auto; }
+    .tools div button { flex-direction:column; gap:.08rem; }
+    .tools button { padding-inline:.4rem; }
+    .fields button { flex:auto; }
+    .tools button { min-height:2.95rem; }
+    dialog:not(.extended) .loading :global(svg) { font-size:23px; }
+    .tools div { gap:.15rem; }
+  }
+  @media(max-width:360px) {
+    .tools button,.fields button { padding-inline:.25rem; font-size:.9rem; }
+    [data-guide="compare"]:not([hidden]) { font-size:.94rem; gap:.75rem; }
+    [data-guide="compare"] span::before { width:1.55rem; }
+    .tools div { gap:0; }
+  }
+  @media print { .beam-sketch { display:none; } }
+</style>

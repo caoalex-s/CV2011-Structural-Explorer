@@ -26,7 +26,9 @@ if (bankTruss) {
     preset.model=bankTruss;
     preset.key='bank-'+practiceId;
     if (['j3','j3-loaded'].includes(practiceId)) preset.joint='B';
-    if (['t3','t5'].includes(practiceId)) preset.cut=6;
+    if (practiceId==='j8') preset.joint='A';
+    if (practiceId==='j9') preset.joint='B';
+    if (['t3','t5','t8','t9'].includes(practiceId)) preset.cut=6;
     if (practiceId==='t4') preset.cut=7.5;
     if (practiceId==='t6') preset.retained='A, B, L';
     if (practiceId==='t7') preset.retained='A, B';
@@ -84,7 +86,7 @@ const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virt
     { ...preset, useActivities, guided: !!courseLesson && courseLesson.week <= 4,
         // The point load at C belongs to the right triangle.
         connection:bankTruss && practiceId==='t7' ? {pin:'C', parts:['AB','CDE']} : undefined,
-        initialCentre:bankTruss && practiceId==='t3'?'B':bankTruss && practiceId==='t7'?'C':undefined,
+        initialCentre:bankTruss && ['t3','t8'].includes(practiceId)?'B':bankTruss && practiceId==='t7'?'C':undefined,
         checkStability: (lessonName === 'braced-truss' && !preset.practice) || (!!bankTruss && ['j1','s2','s2-flat'].includes(practiceId)) },
     method => record('reveal', 'Generated solution · ' + method), motionFigure);
 arrangeTrussWorkspace(courseGuide,useActivities);

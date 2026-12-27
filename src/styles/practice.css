@@ -79,6 +79,9 @@
 .problem-head { padding:1.75rem 0; }
 .problem-body { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(21rem,1fr); gap:clamp(1.7rem,4vw,3.6rem); }
 .bank-figure { border:1px solid var(--line); margin:0; padding:1.1rem .65rem .42rem; }
+@media screen {
+    .problem-body .sketch-figure { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+}
 .bank-figure div > svg { width:100%; max-width:none; font-family:var(--font-math-roman); }
 .bank-figure figcaption { display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.94rem; min-height:2.1rem; position:relative; padding:0 2rem; }
 .bank-figure .enlarge { position:absolute; right:0; padding:.35rem; color:var(--muted); border:0; }
@@ -231,4 +234,11 @@
 @container (max-width:480px) {
     .bank-figure .family-grid { grid-template-columns:1fr; }
     .bank-figure .family-grid svg { max-height:10rem; }
+}
+
+/* Keep the same horizontal span and ordinate scales for the load cases. */
+.solution-row .bank-figure div > svg.beam-study { max-width:27rem; max-height:none; }
+.beam-study text { paint-order:stroke; stroke:white; stroke-width:3px; }
+@container (max-width:425px) {
+    .bank-figure svg.beam-study { font-size:20px; }
 }

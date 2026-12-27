@@ -12,6 +12,7 @@ export interface Attempt {
     help: Help;
     updated: number;
     filter: string;
+    sketch?: string;
     complete: boolean[];
 }
 
@@ -32,7 +33,7 @@ export function newAttempt(fields:number, parts:number): Attempt {
 export function summary(state:Attempt) {
     const count=state.complete.filter(Boolean).length;
     const total=state.complete.length;
-    const started=state.answers.some(answer=>answer.raw.trim()) || state.reviews.some(Boolean);
+    const started=!!state.sketch || state.answers.some(answer=>answer.raw.trim()) || state.reviews.some(Boolean);
     const help=strongest(...state.answers.filter(answer=>answer.raw.trim()).map(answer=>answer.help),
         ...state.reviews.filter((value):value is Help=>value!==null));
     const status=!started?'new':count===total?'complete':'partial';
@@ -52,6 +53,14 @@ export function readAttempt(id:string, fields:number, parts:number): Attempt|und
         if (!Number.isFinite(state.updated) || typeof state.filter!=='string' || !levels.includes(state.help)) return;
         if (!Array.isArray(state.answers) || state.answers.length!==fields ||
             !state.answers.every(a=>typeof a.raw==='string' && typeof a.checked==='boolean' && levels.includes(a.help))) return;
+        // Older Week 04 attempts had no final sketch check. Preserve answers,
+        // but never infer that the student has already assessed the sketch.
+        if (['m3','m4','m7','m8','m9','m10','m11'].includes(id) &&
+            Array.isArray(state.reviews) && state.reviews.length===parts-1 &&
+            Array.isArray(state.complete) && state.complete.length===parts-1) {
+            state.reviews.push(null);
+            state.complete.push(false);
+        }
         if (!Array.isArray(state.reviews) || state.reviews.length!==parts ||
             !state.reviews.every(value=>value===null || levels.includes(value))) return;
         if (!Array.isArray(state.complete) || state.complete.length!==parts ||
