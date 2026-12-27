@@ -4,5 +4,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "strict": true, "noEmit": true,
     "resolveJsonModule": true
   },
-  "include": ["web/*.ts", "src/scripts/*.ts"]
+  "include": ["web/*.ts", "src/scripts/*.ts", "src/practice/*.ts"]
 }
