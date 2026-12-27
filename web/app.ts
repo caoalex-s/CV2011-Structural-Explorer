@@ -3,6 +3,8 @@
  * and worked.ts. learning-session.ts owns connection settings and submitted records.
  * New lesson pages can supply models through this boundary without changing engine.ts.
  */
+import { practiceBeamModel } from './practice-models.js';
+import { practiceReturn } from './practice-return.js';
 import { beamIntervals, type Beam } from './beam-intervals.js';
 import { sectionAt } from './beam-critical.js';
 import { beamDiagrams, criticalLinks } from './beam-diagrams.js';
@@ -70,7 +72,9 @@ if (isPortalWorkspace) {
     const exerciseLink = $('portal-exercise-link').querySelector('a')!;
     exerciseLink.href = '../?exercise=portal-absolute-moment#sandbox';
 }
-const modelStorageKey = portalExercise ? exerciseStorage : isPortalWorkspace ? portalStorageKey : lesson?.storageKey || 'cv2011-model';
+const practiceId=new URLSearchParams(location.search).get('practice') ?? '';
+const bankBeam=(!isPortalWorkspace && !lesson && !portalExercise) ? practiceBeamModel(practiceId) : undefined;
+const modelStorageKey = bankBeam ? 'cv2011-bank-beam:'+practiceId : portalExercise ? exerciseStorage : isPortalWorkspace ? portalStorageKey : lesson?.storageKey || 'cv2011-model';
 if (lesson) {
     const lessonLink = drawingLesson ? '' : '<a href="learn/beam-basics/">← Back to the beam lesson</a> · ';
     $('workspace').insertAdjacentHTML('afterbegin', `<p class="lesson-banner">${lessonLink}<a href="./#sandbox">Return to your saved sandbox</a> · <button id="restart-lesson" class="quiet">Restart lesson example</button></p>`);
@@ -92,7 +96,7 @@ if (lesson) {
     };
 }
 let model: Model = portalExercise ? { nodes:[], members:[], supports:[], loads:[] } : isPortalWorkspace
-    ? example('frame') : lesson ? clone(lesson.model) : example();
+    ? example('frame') : lesson ? clone(lesson.model) : bankBeam ? clone(bankBeam) : example();
 try {
     const saved = localStorage.getItem(modelStorageKey);
     if (saved) {
@@ -137,7 +141,7 @@ if (drawingLesson && courseGuide) {
 const lessonWeek = courseGuide?.place?.week ?? courseEntry?.week;
 const courseMethodPanel = sandboxMethods ? document.createElement('details') : undefined;
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
-    activeExample?.sandbox.id ?? '', lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined);
+    activeExample?.sandbox.id ?? (bankBeam && ['s1','s1-wall','h5','l2','l2-edge'].includes(practiceId)?'week01-bank':''), lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined);
 const solutionAction = $('sandbox-solution-action');
 const guidedDrawing = !!(sandboxMethods && drawingLesson && lessonWeek && lessonWeek <= 4);
 const beamWorkspace = sandboxMethods && (!lesson || guidedDrawing);
@@ -971,7 +975,7 @@ function renderCanvas() {
             const angle = number(wrap(pointAngle(point)));
             const textX = Math.max(45,Math.min(canvasWidth-45,h.x));
             const textY = h.y > canvasHeight-65 ? h.y-h.radius-8 : h.y+h.radius+21;
-            geometry.insertAdjacentHTML('beforeend',`<g data-rotate-force="${escape(point.id)}" class="rotate-handle"><title>Rotate point force</title>
+            geometry.insertAdjacentHTML('beforeend',`<g data-rotate-force="${escape(point.id)}" class="rotate-handle"><title>Rotate point load</title>
                 <circle cx="${h.x}" cy="${h.y}" r="${h.radius}" fill="transparent"/>
                 <circle cx="${h.x}" cy="${h.y}" r="${h.radius*.26}" fill="#fffdf6" stroke="${courseColors.force}" stroke-width="2"/>
                 </g>${rotation?.changed ? `<text class="rotate-angle svg-value" x="${textX}" y="${textY}" text-anchor="middle" pointer-events="none">${angle}°</text>` : ''}`);
@@ -1635,17 +1639,17 @@ const stepDefinitions: Record<string, {
     units: string;
     hint: string;
 }> = {
-    reaction_left: { title: 'Left vertical reaction', units: 'kN', hint: 'Take moments about the right support. Include each distributed-load resultant at its centroid and every applied couple.' },
+    reaction_left: { title: 'Left vertical reaction', units: 'kN', hint: 'Take moments about the right support. Include each applied moment. Place the resultant of each line load at the centroid of its load diagram.' },
     reaction_right: { title: 'Right vertical reaction', units: 'kN', hint: 'Take moments about the left support. Use the distance between supports, which can differ from the beam length.' },
     normal: { title: 'Normal force at the cut', units: 'kN', hint: 'Isolate the left segment. Positive normal force acts away from the cut. Resolve all horizontal forces on this segment.' },
-    shear: { title: 'Shear force at the cut', units: 'kN', hint: 'For a left segment, positive shear acts downward at its right cut. Include only the portion of each distributed load to the left of the cut.' },
-    moment: { title: 'Moment at the cut', units: 'kN m', hint: 'Sum moments about the cut. Keep every load at its own lever arm. A positive applied couple contributes a negative jump in the sagging-positive moment diagram.' },
+    shear: { title: 'Shear force at the cut', units: 'kN', hint: 'For a left segment, positive shear acts downward at its right cut. Include only the portion of each line load to the left of the cut.' },
+    moment: { title: 'Moment at the cut', units: 'kN m', hint: 'Sum moments about the cut. Keep every load at its own lever arm. A positive applied moment contributes a negative jump in the sagging-positive moment diagram.' },
     deflection: { title: `Global vertical displacement ${math('u_y')} at the cut (upward +)`, units: 'mm', hint: `Integrate the moment equation ${math("EI\\,v''=M")} twice on each interval. Apply the displacement boundary conditions at both supports and continuity of displacement ${math('v')} and physical slope ${math("\\theta=v'")} at each continuous section. On this rightward horizontal beam, ${math('u_y=v')}. If using downward-positive virtual-work displacement ${math('\\Delta')}, enter ${math('u_y=-\\Delta')}.` },
 };
 function renderPractice() {
     const p = problem(), panel = $('practice-panel');
     if (!p) {
-        panel.innerHTML = '<div class="panel-label">GUIDED SOLUTIONS</div><h2>Choose a supported beam problem</h2><p>Verified step checks in this release cover one horizontal member drawn left to right, one pin, and one vertical roller. Supports may lie inside the beam. Point forces, couples, and linearly varying distributed loads are supported. Use the sandbox for rigid-jointed frames.</p>';
+        panel.innerHTML = '<div class="panel-label">GUIDED SOLUTIONS</div><h2>Choose a supported beam problem</h2><p>Verified step checks in this release cover one horizontal member drawn left to right, one pin, and one vertical roller. Supports may lie inside the beam. Point loads, applied moments, and linearly varying line loads are supported. Use the sandbox for rigid-jointed frames.</p>';
         return;
     }
     const step = stepDefinitions[solutionStep];
@@ -1792,6 +1796,7 @@ if (freeDrawing) {
         },
     });
 }
+if (freeDrawing && bankBeam) practiceReturn(practiceId,document.querySelector<HTMLElement>('.workspace-intro')!,()=>replaceDrawing(clone(bankBeam)));
 if (freeDrawing && !model.nodes.length) {
     tool = 'member';
     controls.showTool(tool);

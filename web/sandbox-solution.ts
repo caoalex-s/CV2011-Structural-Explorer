@@ -54,9 +54,9 @@ function unsupported(method: Method): string {
     if (method === 'sections' || method === 'force-superposition' || method === 'virtual-work')
         return 'Use a determinate beam or connected frame. This generator covers a fixed support, a pin and roller, or one internal hinge with two pins or a fixed support and roller.';
     if (method === 'load-equation')
-        return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller. Use the load equation for distributed loads, or select double integration for concentrated actions.';
+        return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller. Use the load equation for line loads, or select double integration for point loads and applied moments.';
     if (method === 'energy')
-        return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller, and one transverse point force. For a different response direction or several loads, select virtual work.';
+        return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller, and one transverse point load. For a different response direction or several loads, select virtual work.';
     return 'Use one horizontal prismatic beam with a fixed support or a pin and vertical roller. Moment-area also supports a horizontal hinged beam with one fixed support and a vertical roller.';
 }
 
@@ -139,7 +139,7 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
         answers.push({symbol:'V',unit:force,value:values.V,hint:'Resolve the forces normal to the member. Check which side of the cut contains each point load.'},
             {symbol:'M',unit:measureUnits.moment,value:values.M,hint:'Take moments about the cut. Use the centroid of the load on the retained portion.'});
         hint = 'Use the retained segment. In member axes, apply '+equilibrium+' and '+math('\\sum M_{\\mathrm{cut}}=0')+
-            '. A distributed load contributes only over the length you retain.';
+            '. A line load contributes only over the length you retain.';
         const sample = sampleSection(analysis,member,station,side,model);
         if (sample) figure = '<div class="individual-body">'+
             sectionFreeBody(model,analysis,member,station,side,sample,portion,undefined,true)+'</div>';

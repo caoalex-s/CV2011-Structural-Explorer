@@ -1,0 +1,103 @@
+---
+import LessonLayout from '../../layouts/LessonLayout.astro';
+import '../../styles/textbook.css';
+import '../../styles/practice.css';
+import { problems, assessmentLabels } from '../../practice/problems';
+import { curriculum } from '../../../web/curriculum';
+import { diagram } from '../../practice/diagrams';
+const base = import.meta.env.BASE_URL + 'practice/';
+const weeks = curriculum.map(({week,title})=>({
+  week, title, items:problems.filter(problem=>problem.week===week),
+})).filter(group=>group.items.length);
+const filters = [['all','All'], ...weeks.map(({week})=>['week-'+week,'Week 0'+week]), ...Object.entries(assessmentLabels)];
+---
+<LessonLayout textbook title="Practice" description="Independent structural analysis problems for Weeks 01–04 with hints and worked solutions.">
+  <div class="bank">
+    <header class="bank-head">
+      <p class="eyebrow">CV2011 · Weeks 01–04</p>
+      <h1>Practice</h1>
+    </header>
+    <a class="continue-practice" hidden></a>
+    <div class="bank-menu">
+      <nav aria-label="Filter problems">
+        {filters.map(([id,label])=>(
+          <a href={'#'+id} data-filter={id} aria-label={label} aria-current={id==='all'?'true':undefined}>
+            {id.startsWith('week-') ? <><span class="week-prefix">Week </span>{label.slice(-2)}</> :
+              id==='all' ? label : <>{label.split(' ')[0]}<span class="level-suffix"> level</span></>}
+          </a>
+        ))}
+      </nav>
+      <span id="bank-count" aria-live="polite">{problems.length} problems</span>
+    </div>
+    {weeks.map(({week,title,items})=>(
+      <section class="bank-week" aria-labelledby={'group-'+week}>
+        <h2 id={'group-'+week}><span>Week 0{week}</span> {title}</h2>
+        <ul class="bank-list">
+          {items.map(problem=>(
+            <li data-week={'week-'+week} data-assessment={problem.assessment} data-id={problem.id}
+              data-parts={problem.parts.length} data-fields={problem.parts.reduce((n,part)=>n+(part.answers?.length??0),0)}>
+              <a href={base+problem.id+'/'}>
+                <span class="miniature" aria-hidden="true" set:html={diagram(problem.id)} />
+                <span>
+                  <span class="meta">{problem.difficulty} · <b>{assessmentLabels[problem.assessment]}</b></span>
+                  <strong><span class="problem-number">{problem.number}</span> {problem.title}</strong>
+                  {problem.source.startsWith('CV2011 AY') &&
+                    <span class="origin">{problem.source.includes('Quiz')?'Quiz adaptation':'Exam adaptation'}</span>}
+                  <span class="saved-label" hidden></span>
+                </span>
+                <span class="state-icon" aria-hidden="true"></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p class="bank-note">Quiz and exam levels refer to the work required without hints. Progress is saved in this browser.</p>
+  </div>
+</LessonLayout>
+<script>
+  import { readAttempt, summary } from '../../practice/progress';
+  const resume=document.querySelector<HTMLAnchorElement>('.continue-practice')!;
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-filter]'));
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-week]'));
+  function showProgress() {
+    resume.hidden=true;
+    let latest=0;
+    for (const row of rows) {
+      const state=readAttempt(row.dataset.id!,Number(row.dataset.fields),Number(row.dataset.parts));
+      const result=state && summary(state);
+      const label=row.querySelector<HTMLElement>('.saved-label')!;
+      row.dataset.state=result?.status ?? 'new';
+      label.textContent=result?.label ?? 'Not started';
+      label.classList.toggle('part-sr',row.dataset.state==='new');
+      label.hidden=false;
+      if (row.hidden || !state || result?.status!=='partial' || state.updated<=latest) continue;
+      latest=state.updated;
+      const url=new URL(row.querySelector('a')!.href);
+      if (!url.hash && (state.filter===row.dataset.week || state.filter===row.dataset.assessment)) url.hash=state.filter;
+      url.searchParams.set('resume','1');
+      resume.href=url.href;
+      resume.textContent='Continue practice · '+row.querySelector('strong')!.textContent+' ('+String.fromCharCode(97+result.next)+') →';
+      resume.hidden=false;
+    }
+  }
+  function filter() {
+    const active = links.find(link=>link.hash===location.hash) ?? links[0];
+    for(const link of links) link.setAttribute('aria-current',String(link===active));
+    const selection=active.dataset.filter;
+    for(const row of rows) {
+      row.hidden = selection!=='all' && row.dataset.week!==selection && row.dataset.assessment!==selection;
+      row.querySelector('a')!.hash = selection==='all' ? '' : active.hash;
+    }
+    for (const group of document.querySelectorAll<HTMLElement>('.bank-week')) {
+      group.hidden = !group.querySelector('li:not([hidden])');
+    }
+    showProgress();
+    const count=rows.filter(row=>!row.hidden).length;
+    document.getElementById('bank-count')!.textContent=count+(count===1?' problem':' problems');
+  }
+  filter();
+  window.addEventListener('hashchange',filter);
+  window.addEventListener('pageshow',filter);
+  window.addEventListener('storage',showProgress);
+</script>

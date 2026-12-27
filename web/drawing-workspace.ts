@@ -3,7 +3,7 @@ import { allWeeks } from './free-drawing.js';
 import { groupCommands, selectionPreference, symbolChoice, exampleLibrary, restoreSelect, showChoices, workspaceDialog } from './workspace-choices.js';
 import { nodeLabels, position, type Model, type Sample } from './engine.js';
 import { memberLabel, type Selection } from './model-view.js';
-import { loadLabels, loadLabelLatex, loadLabelText } from './load-labels.js';
+import { loadKindNames, loadLabels, loadLabelLatex, loadLabelText } from './load-labels.js';
 import { math, measureUnits, quantity } from './math.js';
 import { element, escapeHtml, formatNumber, formatSectionResult, sectionValue } from './ui.js';
 
@@ -36,7 +36,7 @@ function objectList(select: (object: Selection | null) => void) {
             { object:null, name:'Overview', render:()=>'Overview' },
             ...model.loads.map(load => {
                 const symbol = loads.get(load.id)!;
-                const kind = { force:'Point force', moment:'Applied moment', distributed:'Distributed load' }[load.kind];
+                const kind = loadKindNames[load.kind];
                 return { object:{ type:'load', id:load.id }, name:loadLabelText(symbol)+' · '+kind,
                     render:()=>math(loadLabelLatex(symbol))+' · '+kind };
             }),
@@ -219,10 +219,13 @@ export function createDrawingWorkspace(useActivities: boolean, select: (object: 
     compact.addEventListener('change', arrangeInspector);
     const compactNames: Record<string,string> = {
         select:'Select',member:'Member',joint:'Add joint',pin:'Pin',roller:'Roller',fixed:'Fixed',
-        guided:'Guided',force:'Force',moment:'Moment',distributed:'Distributed',delete:'Delete',
+        guided:'Guided',...loadKindNames,delete:'Delete',
     };
     for (const button of toolbox.querySelectorAll<HTMLButtonElement>('[data-tool]')) {
-        button.title = button.lastChild?.textContent?.trim() || compactNames[button.dataset.tool!];
+        const tool = button.dataset.tool!;
+        button.title = tool === 'force' || tool === 'moment' || tool === 'distributed'
+            ? loadKindNames[tool]
+            : button.lastChild?.textContent?.trim() || compactNames[tool];
         button.setAttribute('aria-label',button.title);
         button.dataset.caption = compactNames[button.dataset.tool!];
         button.querySelector('span')?.setAttribute('aria-hidden','true');

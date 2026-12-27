@@ -1,4 +1,5 @@
 ---
+import PracticeLink from './PracticeLink.astro';
 import PracticeNav from './PracticeNav.astro';
 import { tension, compression, tensionSymbol, compressionSymbol } from '../../web/truss-notation';
 import ChapterWeek from './ChapterWeek.astro';
@@ -70,12 +71,12 @@ const arrangements = [
     <p><CourseProse text={raw`Isolate $AB$. Taking moments about $A$ gives $\sum M_A=0$, so the force at $B$ must act through $A$ if it is nonzero. Force equilibrium requires an equal and opposite force at $A$. The two forces therefore act along the member axis.`} /></p>
     <StudyChoice name="force-sense" label="Member force" options={['Tension','Compression']}>
       <div data-view>
-        <TrussView name="tension" caption={'Tension $F_{AB}>0\\quad ' + tensionSymbol + '$'} alt="The end forces pull the bar outwards. The bar pulls the two joints towards each other." />
-        <p>The member pulls the joints towards each other. Isolate the bar. Which way do the joints pull on it?</p>
+        <TrussView name="tension" caption={'Tension $F_{AB}>0\\quad ' + tensionSymbol + '$'} alt="The end forces pull the member outwards. The member pulls the two joints towards each other." />
+        <p>The member pulls the joints towards each other. Isolate the member. Which way do the joints pull on it?</p>
       </div>
       <div data-view hidden>
-        <TrussView name="compression" caption={'Compression $F_{AB}<0\\quad ' + compressionSymbol + '$'} alt="The end forces push the bar inwards. The bar pushes the joints apart." />
-        <p>The member pushes the joints apart. Compare the arrows on each joint with those at the same end of the bar.</p>
+        <TrussView name="compression" caption={'Compression $F_{AB}<0\\quad ' + compressionSymbol + '$'} alt="The end forces push the member inwards. The member pushes the joints apart." />
+        <p>The member pushes the joints apart. Compare the arrows on each joint with those at the same end of the member.</p>
       </div>
     </StudyChoice>
     <p>The square represents a small element of the member. The upper arrows show the forces on the member. The lower arrows show the equal and opposite forces on the joints. Read the direction from the arrowhead and the magnitude from the label.</p>
@@ -106,7 +107,7 @@ const arrangements = [
     <p class="lead">How are the joints held in position?</p>
     <p>Classify the three arrangements below as simple, compound or complex. Mark the last joint you could have added, the connections between rigid parts or the feature that rules out both constructions. Only circles denote joints.</p>
     <div class="pair">
-      <TrussView name="complex-truss-1" caption="I" alt="Six joints with three bars at each joint. The crossings are unconnected." small />
+      <TrussView name="complex-truss-1" caption="I" alt="Six joints with three members at each joint. The crossings are unconnected." small />
       <TrussView name="successive" caption="II" alt="A triangular truss with two joints on the boundary and two interior members." small />
     </div>
     <TrussView name="common-pin" caption="III" alt="Two triangulated parts share a joint. The right part has a roller at its far end." />
@@ -138,28 +139,29 @@ const arrangements = [
       </div>)}
     </div>
     <h3>Complex truss</h3>
-    <TrussView name="complex-truss-1" caption="Six joints and nine members" alt="Six joints each connect to three bars. The crossed members have no connection at the crossing." small />
-    <p>Only circles denote joints. Try reversing the simple construction. Every joint connects to three members, so there is no last joint attached by just two bars. The members also form no separate simple trusses joined by the connections above. This is a complex truss.</p>
+    <TrussView name="complex-truss-1" caption="Six joints and nine members" alt="Six joints each connect to three members. The crossed members have no connection at the crossing." small />
+    <p>Only circles denote joints. Try reversing the simple construction. Every joint connects to three members, so there is no last joint attached by just two members. The members also form no separate simple trusses joined by the connections above. This is a complex truss.</p>
     <p>Classification describes the arrangement of the members. We still have to examine the restraints and the geometry.</p>
     <h3>Practice</h3>
     <p>Classify each truss and justify your answer. Only circles denote joints.</p>
     <div class="pair">
-      <TrussView name="classify-a" caption="IV" alt="The bars are AB, BC, CA, DE, EF, FD, AF, BE and CD." />
-      <TrussView name="classify-b" caption="V" alt="The perimeter ABCDEF is closed by FA. The interior bars are AD, BE and CF." />
+      <TrussView name="classify-a" caption="IV" alt="The members are AB, BC, CA, DE, EF, FD, AF, BE and CD." />
+      <TrussView name="classify-b" caption="V" alt="The perimeter ABCDEF is closed by FA. The interior members are AD, BE and CF." />
     </div>
-    <TrussView name="classify-c" caption="VI" alt="The bars are AB, BC, CA, BD, CD, CE and DE." />
+    <TrussView name="classify-c" caption="VI" alt="The members are AB, BC, CA, BD, CD, CE and DE." />
     <details class="derivation"><summary>Check your reasoning</summary>
       <p><CourseProse text="IV is compound. The three members $AF$, $BE$ and $CD$ connect triangles $ABC$ and $DEF$. The first two are parallel. The inclined member $CD$ prevents relative vertical motion." /></p>
-      <p>V is complex. Every joint connects three members, so no joint could have been added last with two bars. The arrangement contains no triangle from which to build a simple part.</p>
+      <p>V is complex. Every joint connects three members, so no joint could have been added last with two members. The arrangement contains no triangle from which to build a simple part.</p>
       <p><CourseProse text="VI is simple. Start with $ABC$. Add $D$ with $BD$ and $CD$, then $E$ with $CE$ and $DE$." /></p>
     </details>
     <Reading topic="classification" />
+    <PracticeLink id="j1" />
   </section>
   <section class="lesson-section" id="truss-stability">
     <p class="eyebrow">Section 2.4</p>
     <h2>Stability</h2>
     <p class="lead">Can the panel change shape? Can the whole panel move?</p>
-    <p>Hold the base in place and examine the bars first. If the panel can distort without stretching a bar, it is internally unstable. Then treat a rigid panel as a single body and examine the supports.</p>
+    <p>Hold the base in place and examine the members first. If the panel can distort without stretching a member, it is internally unstable. Then treat a rigid panel as a single body and examine the supports.</p>
     <ExampleDrawing example={example('braced-truss')} />
     <Prediction topic="week02-roller" />
     <h3>Restraints and motion</h3>
@@ -169,7 +171,7 @@ const arrangements = [
     <BeamBalances rows={[balance('M_A','4B_y-4(3)','B_y=3')]} />
     <p><CourseProse text={raw`With a horizontal reaction at $B$, the moment sum becomes $\sum M_A=-12\,\mathrm{kN\,m}\ne0$. No magnitude of the horizontal reaction can restore equilibrium.`} /></p>
     <h3>Internal stability</h3>
-    <p>Each panel arrangement has six joints, nine bars and three reaction components. The crossed bars pass without a joint. Mark the panel that can change shape and identify the restraint that prevents this motion in the other arrangement.</p>
+    <p>Each panel arrangement has six joints, nine members and three reaction components. The crossed members pass without a joint. Mark the panel that can change shape and identify the restraint that prevents this motion in the other arrangement.</p>
     <div class="pair">
       <TrussView name="two-panels" caption="I" alt="Both diagonals lie in the left panel." />
       <TrussView name="two-braces" caption="II" alt="Each panel has one diagonal." />
@@ -178,6 +180,7 @@ const arrangements = [
       <p><CourseProse text="In I the left panel stays rigid. The unbraced panel $BCFE$ can distort. The second brace in the left panel cannot prevent that motion. In II the diagonal $BF$ divides the right panel into two triangles." /></p>
     </details>
     <Reading topic="truss-stability" />
+    <PracticeLink id="s2" />
   </section>
   <section class="lesson-section" id="determinacy">
     <p class="eyebrow">Section 2.5</p>
@@ -188,8 +191,8 @@ const arrangements = [
     <Math display tex="D=m+r-2j." />
     <p><CourseProse text="In Week 01 we counted the forces at a hinge when separating rigid parts. Here the member forces already transmit the action between joints. Each occurs at both ends and counts once." /></p>
     <div class="pair">
-      <TrussView name="braced" caption="Vertical reaction at $B$" alt="Five bars with the roller on level ground." small />
-      <TrussView name="wall" caption="Horizontal reaction at $B$" alt="The same five bars with the roller against a wall." small />
+      <TrussView name="braced" caption="Vertical reaction at $B$" alt="Five members with the roller on level ground." small />
+      <TrussView name="wall" caption="Horizontal reaction at $B$" alt="The same five members with the roller against a wall." small />
     </div>
     <Math display tex="D=5+3-2(4)=0." />
     <p><CourseProse text="The vertical reaction prevents rotation. For the wall roller the count is unchanged, but the equilibrium equations are dependent. The initial rotation found in §2.4 rules out a stable solution." /></p>
@@ -211,14 +214,14 @@ const arrangements = [
     <p><CourseProse text="Insert joint $D$ at the midpoint of $AB$ and connect it to $C$. Sketch the revised truss." /></p>
     <Prediction topic="week02-count" />
     <details class="derivation"><summary>Check the new count</summary>
-      <StudyChoice name="count-joint" label="Lower chord" options={['One bar','Two bars and a vertical']} initial={1}>
+      <StudyChoice name="count-joint" label="Vertical member" options={['Without vertical member','With vertical member']} initial={1}>
         <div data-view hidden>
           <ExampleDrawing example={triangle} />
           <Math display tex="D=3+3-2(3)=0" />
         </div>
         <div data-view>
           <ExampleDrawing example={example('zero-force-truss')} />
-          <p><CourseProse text="Replace $AB$ by $AD$ and $DB$, then add $DC$. The new joint adds two equations. The two extra bars add two unknowns." /></p>
+          <p><CourseProse text="Replace $AB$ by $AD$ and $DB$, then add $DC$. The new joint adds two equations. The two extra members add two unknowns." /></p>
           <Math display tex="D=5+3-2(4)=0" />
         </div>
       </StudyChoice>
@@ -267,6 +270,7 @@ const arrangements = [
     <JointSequence />
     <a class="text-link" href={base+'learn/week-3/#joint-sequence'}>Compare with the method of sections →</a>
     <Reading topic="method-of-joints" />
+    <PracticeLink id="j7" />
   </section>
   <section class="lesson-section" id="zero-force">
     <p class="eyebrow">Section 2.7</p>
@@ -288,7 +292,7 @@ const arrangements = [
     <p><CourseProse text="At $D$, resolve perpendicular to $AB$. The forces in $AD$ and $DB$ disappear from the vertical equation." /></p>
     <BeamBalances rows={[balance('F_y','F_{DC}','F_{DC}=0'),balance('F_x','-F_{AD}+F_{DB}','F_{DB}=F_{AD}')]} />
     <Prediction topic="week02-zero" />
-    <p><CourseProse text="Removing $DC$ while retaining the pin at $D$ would leave that joint free to move vertically to first order. Its zero axial force applies to this loading. Leave it in the structural model." /></p>
+    <p><CourseProse text="Member $DC$ carries no force under the load shown. If a downward load acts at $D$, only $DC$ can balance it. Removing $DC$ would leave $D$ without vertical restraint." /></p>
     <JointLoading />
     <h3>Successive zero-force members</h3>
     <TrussView name="panel-down" caption="Vertical load at $C$" alt="The same braced panel now carries a downward load of 4 kN at C." small />
@@ -312,6 +316,7 @@ const arrangements = [
       <p><CourseProse text="For $P>0$, member $DF$ pushes back on $D$. At $F$ this force has a component perpendicular to $AC$, so $FB$ must also carry force." /></p>
     </details>
     <Reading topic="zero-force" />
+    <PracticeLink id="j3" />
   </section>
   <section class="lesson-section" id="joint-practice">
     <p class="eyebrow">Section 2.8</p>

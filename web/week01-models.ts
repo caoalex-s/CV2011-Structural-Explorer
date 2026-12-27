@@ -5,7 +5,7 @@ import type { Load, Model, Support } from './engine.js';
 type Coordinates = Record<string, [number, number]>;
 type Restraints = Record<string, 'fixed' | 'pin' | 'roller'>;
 
-function structure(points: Coordinates, paths: string[], supports: Restraints, hinges = '', loads: Load[] = []): Model {
+export function structure(points: Coordinates, paths: string[], supports: Restraints, hinges = '', loads: Load[] = []): Model {
     const nodes = Object.entries(points).map(([id, [x, y]]) => ({
         id, worksheetLabel: id, x, y, joint: hinges.includes(id) ? 'pinned' as const : 'rigid' as const,
     }));
@@ -20,10 +20,10 @@ function structure(points: Coordinates, paths: string[], supports: Restraints, h
     return { nodes, members, supports: restraints, loads };
 }
 
-function force(member: string, t: number, downward: number, rightward = 0): Load {
+export function force(member: string, t: number, downward: number, rightward = 0): Load {
     return { id: 'P' + member, member, t, end: 1, kind: 'force', fx: rightward, fy: -downward, mz: 0, qEnd: 0 };
 }
-function uniform(member: string, downward: number, rightward = 0): Load {
+export function uniform(member: string, downward: number, rightward = 0): Load {
     const intensity = rightward || -downward;
     return { ...force(member, 0, 0), id: 'q' + member, kind: 'distributed', direction: rightward ? 0 : 90,
         fy: intensity, qEnd: intensity };

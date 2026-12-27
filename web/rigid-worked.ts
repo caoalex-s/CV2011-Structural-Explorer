@@ -112,7 +112,7 @@ export function renderRigidEquilibrium(model: Model, partition: Partition) {
     let html = `<h3 data-study-step="Equilibrium">Free bodies</h3>
         <p>Take forces to the right and upwards and anticlockwise moments as positive. The gold arrows show the assumed directions of the unknowns. A negative value reverses the corresponding arrow. At each hinge the two parts exert equal and opposite forces on each other.</p>`;
     if (bodies.some(body => body.loads.some(a => a.distribution))) {
-        html += `<p>Replace each distributed load by its resultant ${math('W')}. Measure the centroid distance ${math('\\bar s')} from the start of each loaded region along the member.</p>`;
+        html += `<p>Replace each line load by its resultant ${math('W')}. Measure the centroid distance ${math('\\bar s')} from the start of each loaded region along the member.</p>`;
     }
     if (solution.supports.some(a => a.support?.kind === 'roller')) {
         html += '<p>First allow each roller to restrain motion in both directions along its normal. Check contact after finding the reactions.</p>';

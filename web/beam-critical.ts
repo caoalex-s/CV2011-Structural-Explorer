@@ -130,7 +130,7 @@ export function criticalSolution(beam: Beam, axis: 'x'|'X') {
     const touches = result.touches.length ? '<p>At '+positions(result.touches)+', the moment reaches zero without changing sign.</p>' : '';
     const jumps = result.jumps.length ? '<p>At '+positions(result.jumps)+', the moment jumps between opposite signs. Neither limiting moment is zero.</p>' : '';
     return '<section class="critical-sections" data-study-step="Critical sections"><h3>Critical sections</h3>'+
-        '<p>Within each interval, '+math('\\mathrm dM/\\mathrm d'+axis+'=V')+'. Compare the moments where shear vanishes with the values at the ends of every interval. At an applied couple, use both limits.</p>'+
+        '<p>Within each interval, '+math('\\mathrm dM/\\mathrm d'+axis+'=V')+'. Compare the moments where shear vanishes with the values at the ends of every interval. At an applied moment, use both limits.</p>'+
         steps+corners+flat+'<div class="worked-table"><table class="data-table"><thead><tr><th>'+math(axis)+' (m)</th><th>'+math('M')+' (kN m)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
         line('M_{\\max}='+momentValue(result.maximum))+line('M_{\\min}='+momentValue(result.minimum))+
         line('\\max |M|='+momentValue(result.magnitude)+(result.magnitude ? '\\quad '+peakPosition : ''))+

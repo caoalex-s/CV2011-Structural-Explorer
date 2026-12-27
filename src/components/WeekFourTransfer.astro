@@ -12,16 +12,16 @@ import { transferBeams, endActions, pointBeamLowest, pointBeamShape, separateLoa
 
 const tasks = [
   {
-    title: 'Point force',
+    title: 'Point load',
     drawing: 'transfer-point-cut' as const,
     check: String.raw`The vertical reactions sum to $16\,\mathrm{kN}$. The signed shear areas on the two sides of $C$ should cancel.`,
     question: 'Find the shear and moment just to either side of $C$. Which diagram jumps? Mark the tension face on a sketch of the deflected beam. For constant $EI$, do the largest bending moment and the largest downward displacement occur at the same section?',
-    hint: 'Take moments about one support. As the cut crosses $C$, what happens to the lever arm of the point force?',
+    hint: 'Take moments about one support. As the cut crosses $C$, what happens to the lever arm of the point load?',
     whole: [balance('M_A','8B_y-16(3)','B_y=6'), balance('F_y','A_y+6-16','A_y=10'), check('M_B','16(5)-10(8)')],
     segment: 'Retain the left segment on both sides of $C$. Take moments about the cut in the limit.',
     cuts: [balance('F_y','10-V^-','V^-=10'), balance('F_y','10-16-V^+','V^+=-6'),
       balance('M_C','-10(3)+M^-','M^-=30'), balance('M_C','-10(3)+16(0)+M^+','M^+=30')],
-    reason: String.raw`The point force gives $\Delta V=-16\,\mathrm{kN}$. Its lever arm at $C$ is zero and no couple acts there. The moment is continuous and positive. The lower fibres are in tension. The shear areas give $10(3)-6(5)=0$, as required by the end moments.`,
+    reason: String.raw`The point load gives $\Delta V=-16\,\mathrm{kN}$. Its lever arm at $C$ is zero and no applied moment acts there. The moment is continuous and positive. The lower fibres are in tension. The shear areas give $10(3)-6(5)=0$, as required by the end moments.`,
     marks: [0,3,8], peak: [3,30],
   },
   {
@@ -41,7 +41,7 @@ const tasks = [
     drawing: 'transfer-mixed-cut' as const,
     check: String.raw`The reactions sum to $24\,\mathrm{kN}$. At $C$ the two loads contribute $16$ and $8\,\mathrm{kN\,m}$ to the bending moment.`,
     question: 'Determine $V(x)$ and $M(x)$ for the combined loading. Locate the maximum bending moment and explain what changes at $C$ and $D$. Check your diagrams by superposition.',
-    hint: 'At which section does the retained distributed load stop growing? Is there a concentrated force at that section?',
+    hint: 'At which section does the retained line load stop growing? Is there a point load at that section?',
     whole: [balance('M_A','8B_y-16(2)-8(6)','B_y=10'), balance('F_y','A_y+10-16-8','A_y=14'), check('M_B','16(6)+8(2)-14(8)')],
     segment: 'Use left segments on $AC$ and $CD$, then the right segment on $DB$. Measure $x$ from $A$ throughout.',
     cuts: [balance('F_y','14-4x-V','V=14-4x'), balance('M_cut','-14x+4x(x/2)+M','M=14x-2x^2'),
@@ -94,7 +94,7 @@ const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).di
           <h4>Support reactions</h4>
           <p>The applied forces act vertically. Horizontal equilibrium of the complete beam gives <Formula tex={String.raw`\sum F_x=0\colon\ A_x=0`} />. At a cut, <Formula tex={String.raw`\sum F_x=0`} /> then gives <Formula tex="N=0" />.</p>
           <BeamBalances rows={task.whole} />
-          {index === 1 && <p>The wall supplies a counterclockwise couple. The internal couple on the right segment just inside the wall also acts counterclockwise. The positive direction on this face is clockwise, giving <Formula tex={String.raw`M(0^+)=-8\,\mathrm{kN\,m}`} />.</p>}
+          {index === 1 && <p>The wall supplies an anticlockwise reaction moment. The bending moment on the right segment just inside the wall also acts anticlockwise. The positive direction on this face is clockwise, giving <Formula tex={String.raw`M(0^+)=-8\,\mathrm{kN\,m}`} />.</p>}
           <h4>Section equilibrium</h4>
           <p><CourseProse text={task.segment} /></p>
           <WeekFourFigure name={task.drawing} />
@@ -103,7 +103,7 @@ const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).di
           )) : <BeamBalances rows={task.cuts} />}
           {index === 2 && <>
             <h4>Superposition</h4>
-            <p>Take moments about the roller for each load separately. Write <Formula tex="A_{y,q}" /> for the reaction due to the distributed load and <Formula tex="A_{y,P}" /> for the reaction due to the point force.</p>
+            <p>Take moments about the roller for each load separately. Write <Formula tex="A_{y,q}" /> for the reaction due to the line load and <Formula tex="A_{y,P}" /> for the reaction due to the point load.</p>
             <BeamBalances rows={[
               balance('M_B','16(6)-8A_{y,q}',String.raw`A_{y,q}=12\,\mathrm{kN}`),
               balance('M_B','8(2)-8A_{y,P}',String.raw`A_{y,P}=2\,\mathrm{kN}`),
@@ -144,7 +144,7 @@ const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).di
                 <circle cx={x(pointBeamLowest)} cy={deflection(pointBeamLowest)} r="5" fill={courseColors.reaction} />
               </>}
             </svg>
-            <figcaption><Formula tex={String.raw`V\ (\mathrm{kN}),\ M\ (\mathrm{kN\,m}),\ x\ (\mathrm{m})`} />.<br />{index === 0 ? 'Maximum moment and maximum downward displacement. Deflection is exaggerated.' : index === 1 ? 'Shear force and bending moment.' : 'Uniform load (dashes), point force (dots) and combined loading (solid).'}</figcaption>
+            <figcaption><Formula tex={String.raw`V\ (\mathrm{kN}),\ M\ (\mathrm{kN\,m}),\ x\ (\mathrm{m})`} />.<br />{index === 0 ? 'Maximum moment and maximum downward displacement. Deflection is exaggerated.' : index === 1 ? 'Shear force and bending moment.' : 'Uniform load (dashes), point load (dots) and combined loading (solid).'}</figcaption>
           </figure>
           <p><CourseProse text={task.reason} /></p>
           {index === 0 && <p>The shear changes sign at <Formula tex="C" />, where the bending moment reaches <Formula tex={String.raw`30\,\mathrm{kN\,m}`} />. The beam still slopes downwards at <Formula tex="C" />. The lowest point lies farther to the right, where the tangent is horizontal and <Formula tex={String.raw`\theta=0`} />.</p>}

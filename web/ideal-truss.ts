@@ -33,7 +33,7 @@ export function hasHalfUnits(drawing: Drawing) {
 
 export function validate(d: Drawing) {
     if (d.kind !== 'ideal-planar-truss' || !Array.isArray(d.joints) || !Array.isArray(d.bars) || d.joints.length > 26 || d.bars.length > 64)
-        throw Error('Use up to 26 joints and 64 bars.');
+        throw Error('Use up to 26 joints and 64 members.');
     const ids = new Set<string>(), positions = new Set<string>(), edges = new Set<string>();
     for (const j of d.joints) {
         if (!/^[A-Z]$/.test(j.id) || ids.has(j.id) || positions.has([j.x, j.y].join()))
@@ -50,7 +50,7 @@ export function validate(d: Drawing) {
     for (const [a, b] of d.bars) {
         const key = [a, b].sort().join();
         if (a === b || !ids.has(a) || !ids.has(b) || edges.has(key))
-            throw Error('Connect two distinct joints with one bar.');
+            throw Error('Connect two distinct joints with one member.');
         edges.add(key);
     }
 }

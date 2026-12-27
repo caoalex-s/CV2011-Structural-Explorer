@@ -45,7 +45,7 @@ try {
         }
         await page.goto(base+'#sandbox');
         await page.waitForFunction(()=>!document.querySelector('#workspace')?.inert);
-        await picker.selectOption({label:'P₁ · Point force'});
+        await picker.selectOption({label:'P₁ · Point load'});
         const dial = page.locator('#inspector .direction-dial');
         await assertDirection(0,-1);
         await dial.focus();

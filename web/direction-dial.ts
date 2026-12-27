@@ -19,7 +19,7 @@ export function directionDial(angle: number, line: boolean): string {
         `<path transform="rotate(${45*i})" d="M44 0h4"/>`).join('');
     return `<svg class="direction-dial" viewBox="-64 -64 128 128" role="slider" tabindex="0"
         aria-label="${line ? 'Positive intensity direction' : 'Force direction'}" aria-describedby="dial-help"
-        aria-valuemin="0" aria-valuemax="360" aria-valuenow="${angle}" aria-valuetext="${angle} degrees counterclockwise from global positive x">
+        aria-valuemin="0" aria-valuemax="360" aria-valuenow="${angle}" aria-valuetext="${angle} degrees anticlockwise from global positive x">
         <circle class="dial-face" r="62"/><circle class="dial-track" r="40"/>
         <g class="dial-ticks">${ticks}</g>
         <g class="dial-axes" aria-hidden="true"><text x="55" y="3">+<tspan>x</tspan></text><text x="0" y="-51">+<tspan>y</tspan></text></g>
@@ -42,7 +42,7 @@ export function bindDirectionDial(dial: SVGSVGElement, edit: (degrees: number, f
         changed = true;
         dial.querySelector('.indicator-pointer')!.setAttribute('transform',`rotate(${-next})`);
         dial.setAttribute('aria-valuenow',String(next));
-        dial.setAttribute('aria-valuetext',next + ' degrees counterclockwise from global positive x');
+        dial.setAttribute('aria-valuetext',next + ' degrees anticlockwise from global positive x');
     }
     function pointerAngle(event: PointerEvent): number | undefined {
         const box = dial.getBoundingClientRect();

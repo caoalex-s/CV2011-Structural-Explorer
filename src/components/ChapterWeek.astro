@@ -52,6 +52,7 @@ const base = import.meta.env.BASE_URL;
 </div>
 
 <script>
+  import { practiceSetHash } from '../../web/practice-navigation';
   import { alignReadingTarget, readingTarget } from '../scripts/chapter-location';
 
   // Keep ordinary links for bookmarks, Sandbox returns, printing and offline reading.
@@ -197,6 +198,16 @@ const base = import.meta.env.BASE_URL;
   }
   // While consulting a method, keep a direct route back to the originating question.
   const practiceReturn = sidebar.querySelector<HTMLAnchorElement>('.practice-return');
+  // Keep the original set when a student consults the lesson from Practice.
+  const query = new URLSearchParams(location.search);
+  const origin = [...root.querySelectorAll<HTMLAnchorElement>('[data-bank-id]')]
+    .find(link => link.dataset.bankId === query.get('fromPractice'));
+  if (origin) {
+    const hash = practiceSetHash(query.get('set'),Number(root.dataset.week));
+    origin.hash = hash;
+    const practiceHome = document.querySelector<HTMLAnchorElement>('.site-header a[href$="practice/"]');
+    if (practiceHome) practiceHome.hash = hash;
+  }
   function updatePracticeReturn(active: HTMLElement) {
     if (!practiceReturn) return;
     const question = root.querySelector<HTMLElement>('.practice-study .case-content:not([hidden])');
@@ -207,6 +218,11 @@ const base = import.meta.env.BASE_URL;
     if (show) {
       practiceReturn.href = '#' + question.id;
       practiceReturn.textContent = '← Return to ' + question.querySelector('h4')!.textContent!.split(' · ')[0];
+    }
+    if (!show && origin) {
+      practiceReturn.hidden = false;
+      practiceReturn.href = origin.href;
+      practiceReturn.textContent = '← Problem ' + origin.dataset.number;
     }
     if (question && active.contains(question)) delete question.dataset.consulting;
   }

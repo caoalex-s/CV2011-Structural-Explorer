@@ -1,0 +1,12 @@
+---
+import { problems } from '../practice/problems';
+interface Props { id:string }
+const problem=problems.find(item=>item.id===Astro.props.id)!;
+const href=import.meta.env.BASE_URL+'practice/'+problem.id+'/#week-'+problem.week;
+---
+<a class="section-practice-link" data-bank-id={problem.id} data-number={problem.number} href={href}>
+  Practice {problem.number} · {problem.title} →
+</a>
+<style>
+  .section-practice-link { display:inline-block; margin-top:1rem; font:600 1rem/1.45 var(--font-ui); }
+</style>

@@ -6,10 +6,11 @@ export function showTrussNavigation(exercise: 'simple-beams' | 'ideal-planar-tru
     const nav = document.querySelector<HTMLElement>('.topbar nav')!;
     const brand = document.querySelector<HTMLAnchorElement>('.topbar .brand')!;
     brand.href = './#sandbox';
-    nav.innerHTML = '<a href="learn/">Course</a><a href="./#sandbox">Sandbox</a>'
+    const modules = '<a href="learn/">Course</a><a href="practice/">Practice</a><a href="./#sandbox">Sandbox</a>';
+    nav.innerHTML = modules
         + '<a href="?exercise=ideal-planar-truss">Ideal planar truss</a>'
         + '<a href="?exercise=week04-truss-sections">Method of sections</a>';
-    if (exercise === 'simple-beams') nav.innerHTML = '<a href="learn/">Course</a><a href="./#sandbox">Sandbox</a><a href="?exercise=simple-beams">Simple beams</a>';
+    if (exercise === 'simple-beams') nav.innerHTML = modules + '<a href="?exercise=simple-beams">Simple beams</a>';
     nav.querySelector('a[href="?exercise=' + exercise + '"]')!.setAttribute('aria-current', 'page');
     document.querySelector('.header-actions')!.innerHTML =
         '<button id="replay">Local replay</button><button id="settings-button">Session</button><button id="instructor">Learning insights</button>';
@@ -30,7 +31,7 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     const links = document.createElement('div');
     links.className = 'workspace-actions';
     links.append(examples.trigger,commands.trigger);
-    const destinations = Array.from(nav.children).slice(2);
+    const destinations = Array.from(nav.querySelectorAll('a[href^="?exercise="]'));
     if (useActivities && !back && !task && !allWeeks()) {
         for (const link of destinations) link.remove();
         exampleGallery(examples.dialog, guide.form);
@@ -39,7 +40,7 @@ export function arrangeTrussWorkspace(guide: { host: HTMLElement; form: HTMLForm
     commands.dialog.append(actions);
     actions.addEventListener('click',()=>commands.dialog.close(),true);
     document.body.append(examples.dialog,commands.dialog);
-    nav.children[1].setAttribute('aria-current','page');
+    nav.querySelector('a[href="./#sandbox"]')!.setAttribute('aria-current','page');
     document.querySelector<HTMLAnchorElement>('.topbar .brand')!.href = 'learn/';
     if (back) {
         heading.before(back);

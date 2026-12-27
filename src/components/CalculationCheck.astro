@@ -49,7 +49,7 @@ const checks: Record<string, Check> = {
   'independent-bracing': {
     label: 'Total unknowns $m+r$ before the change', value: 16,
     correct: raw`There are $13+3=16$ unknowns and $2(8)=16$ equations. Which panel can still change shape?`,
-    retry: 'Count each bar between joints once. The two crossing diagonals have no common pin. Include the external reactions.',
+    retry: 'Count each member between joints once. The two crossing diagonals have no common pin. Include the external reactions.',
     alternative: [13, 'Include the two reaction components at the pin and one at the roller.'],
   },
   'independent-capacity': {
@@ -92,13 +92,13 @@ const checks: Record<string, Check> = {
     label: 'Distance from the wall to the change of curvature', unit: raw`\mathrm{m}`, value: 1,
     correct: raw`At $s=4-1=3\,\mathrm m$, $M=2s(3-s)=0$. The moment changes sign across this section.`,
     retry: 'Locate the interior zero of the moment. A distance measured from the tip must be subtracted from the span.',
-    alternative: [2.5, 'Here the shear vanishes. That locates a stationary value of the moment. What must vanish for the curvature to change sign?'],
+    alternative: [2.5, 'Here the shear force is zero and the bending moment is greatest. Which quantity must change sign for the beam to bend the other way?'],
   },
   'transfer-mixed': {
     label: 'Distance from $A$ to the maximum moment', unit: raw`\mathrm{m}`, value: 3.5,
     correct: raw`The shear $V=14-4x$ changes from positive to negative here. The moment reaches $24.5\,\mathrm{kN\,m}$.`,
     retry: 'Find where the signed shear area stops increasing. Check the first interval before comparing the later sections.',
-    alternative: [4, 'The distributed load ends here. Evaluate the shear at this section. Has it already changed sign?'],
+    alternative: [4, 'The line load ends here. Evaluate the shear at this section. Has it already changed sign?'],
   },
 };
 const check = checks[problem];

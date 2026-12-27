@@ -128,7 +128,7 @@ export function renderCourseBeam(method: BeamMethod, model: Model, station: numb
     const result = equation(String.raw`\theta(x)=` + quantity(n(beam.slope(x)), rad) + ',\\quad v(x)=' +
         quantity(n(1000 * beam.displacement(x)), mm));
     const target = '<p>Evaluate the current section at ' + math('x=' + quantity(n(x), measureUnits.length)) +
-        ' from the left end. Displacement is positive upward and rotation is positive counterclockwise.</p>';
+        ' from the left end. Displacement is positive upward and rotation is positive anticlockwise.</p>';
     const cuts = memberBreakpoints(model, member).map(beam.coordinate).sort((a, b) => a - b);
     const boundary = supports.length === 1
         ? String.raw`v(a)=0,\quad\theta(a)=0` : String.raw`v(a)=0,\quad v(b)=0`;

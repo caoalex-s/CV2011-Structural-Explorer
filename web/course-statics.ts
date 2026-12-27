@@ -314,7 +314,7 @@ function fixedHingeEquilibrium(model: Model, result: StaticsResult) {
         ${balance('F_y', `{${primaryLabel}}_y`, signedTerms(firstActions.map(a => a.fy)), primaryReaction.fy, force)}
         ${balance(`M_{${primaryLabel}}`, `M_{${primaryLabel}}`, momentTerms(firstActions, origin), primaryReaction.couple, moment)}
         <h3 data-study-step="Check">Whole-structure check</h3>
-        <p>The hinge forces cancel when the two parts are combined. Check the moments of the external forces and couples about ${math(primaryLabel)}.</p>
+        <p>The hinge forces cancel when the two parts are combined. Check the moments of the external forces and the applied moments about ${math(primaryLabel)}.</p>
         <div class="worked-equation">${math(`\\sum M_{${primaryLabel}}=${momentTerms([...result.reactions, ...result.external], origin)}=0.`, true)}</div>`;
 }
 
@@ -347,9 +347,9 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
         ? beamReactionFigure({...result.origin,id:primaryLabel},{...roller.point,id:result.rollerPoint!},
             rollerLabel!, result.external, stationNames) : '';
     const introduction = body ? `
-        ${result.external.some(a=>a.distribution) ? '<p>Replace each distributed load by its resultant through the centroid of the load diagram.</p>' : ''}
+        ${result.external.some(a=>a.distribution) ? '<p>Replace each line load by its resultant through the centroid of the load diagram.</p>' : ''}
         <p>Take moments about ${math(primaryLabel)} to eliminate both pin reactions. Anticlockwise moments are positive.</p>` : `
-        <p>For equilibrium of the whole ${model.members.length === 1 || model.nodes.every(node => node.y === model.nodes[0].y) ? 'beam' : 'frame'}, we take forces to the right, forces upwards, and counterclockwise moments as positive. The reaction forces at ${math(primaryLabel)} pass through that point. Taking moments about ${math(primaryLabel)} therefore eliminates both force components.</p>
+        <p>For equilibrium of the whole ${model.members.length === 1 || model.nodes.every(node => node.y === model.nodes[0].y) ? 'beam' : 'frame'}, we take forces to the right, forces upwards, and anticlockwise moments as positive. The reaction forces at ${math(primaryLabel)} pass through that point. Taking moments about ${math(primaryLabel)} therefore eliminates both force components.</p>
         ${model.loads.some(load => load.kind === 'distributed') ? '<p>The signed area of each load diagram gives the resultant, which acts through the centroid of that area. A change in sign divides the diagram into regions with separate resultants. For the section equations, only the area over the retained segment contributes.</p>' : ''}
         ${roller ? `<p>Take the roller reaction ${math(rollerLabel!)} as positive along the support normal.</p>` : ''}`;
     let equilibrium = `<h3 data-study-step="Reactions">1. Support reactions</h3>${body}
@@ -404,10 +404,10 @@ export function renderCourseStatics(model: Model, member: string, station: numbe
     const segment = horizontalBeam ? (retainEnd ? 'right' : 'left') : (retainEnd ? 'end' : 'start');
     const limit = station === 0 ? 'right' : station === 1 ? 'left' : side;
     return equilibrium + contact + `<h3 data-free-body-step data-study-step="Free body">2. Free body at the cut</h3>
-        <p>Keep the ${segment} portion of member ${math(memberLabel(model, result.selected))} at ${math('x=' + quantity(numberLatex(result.station), length))} (just ${limit})${retained ? ' and the attached members ' + retained : ''}. Each force contributes its signed moment about the cut. An applied couple contributes directly, independently of its position on the retained segment.</p>
+        <p>Keep the ${segment} portion of member ${math(memberLabel(model, result.selected))} at ${math('x=' + quantity(numberLatex(result.station), length))} (just ${limit})${retained ? ' and the attached members ' + retained : ''}. Each force contributes its signed moment about the cut. An applied moment contributes directly, independently of its position on the retained segment.</p>
         ${rows ? `<div class="worked-table"><table class="data-table"><caption>External actions on the retained free body in local axes</caption><thead><tr><th>Action</th><th>Axial force</th><th>Transverse force</th><th>Moment about cut</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No external actions act on this free body.</p>'}
         <h3 data-study-step="Equilibrium" data-use-cut>3. Section equilibrium</h3>
-        <p>Local ${math('x')} follows the member, and local ${math('y')} points 90 degrees counterclockwise from it. On this face, positive normal force ${math('N')} acts along ${math(retainEnd ? '-x' : '+x')}, positive shear force ${math('V')} acts along ${math(retainEnd ? '+y' : '-y')}, and positive bending moment ${math('M')} acts ${retainEnd ? 'clockwise' : 'counterclockwise'}. The normal force ${math('N')} and shear force ${math('V')} pass through the cut. Taking moments about the cut therefore gives the bending moment ${math('M')} directly.</p>
+        <p>Local ${math('x')} follows the member, and local ${math('y')} points 90 degrees anticlockwise from it. On this face, positive normal force ${math('N')} acts along ${math(retainEnd ? '-x' : '+x')}, positive shear force ${math('V')} acts along ${math(retainEnd ? '+y' : '-y')}, and positive bending moment ${math('M')} acts ${retainEnd ? 'clockwise' : 'anticlockwise'}. The normal force ${math('N')} and shear force ${math('V')} pass through the cut. Taking moments about the cut therefore gives the bending moment ${math('M')} directly.</p>
         ${balance('M_{\\mathrm{cut}}', 'M', momentTerms(cutActions, result.cut), result.M, moment, sign)}
         ${balance('F_x', 'N', signedTerms(cutActions.map(action => action.axial)), result.N, force, sign)}
         ${balance('F_y', 'V', signedTerms(cutActions.map(action => action.transverse)), result.V, force, -sign)}`;

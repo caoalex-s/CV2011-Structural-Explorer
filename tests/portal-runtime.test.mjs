@@ -7,7 +7,18 @@ class WorkerFixture {
     sent = [];
     terminated = false;
     constructor() { WorkerFixture.instances.push(this); }
-    postMessage(data) { this.sent.push(data); }
+    // Wait for the actual dispatch. Digest calculation can take longer
+    // than a fixed delay when other tests run at the same time.
+    nextMessage = Promise.withResolvers();
+    postMessage(data) {
+        this.sent.push(data);
+        this.nextMessage.resolve(data);
+        this.nextMessage = Promise.withResolvers();
+    }
+    async packetAt(index) {
+        while (this.sent.length<=index) await this.nextMessage.promise;
+        return this.sent[index];
+    }
     terminate() { this.terminated = true; }
     ready(artifact = 'new-artifact', protocols = ['portal'], capabilities = []) {
         this.onmessage({ data: { ready: true, isolated: true, artifact, bundle: 'bundle-v1', protocols, capabilities } });
@@ -20,8 +31,7 @@ test('an edit terminates an inclined request and a fresh worker can accept the n
     const worker = WorkerFixture.instances.at(-1);
     worker.ready('inclined-artifact', ['frame'], ['inclined-real-v1']); await runtime.ready;
     const pending = runtime.checkFrame(new Uint8Array([1]), 'inclined');
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const old = worker.sent.at(-1);
+    const old = await worker.packetAt(0);
     runtime.invalidate();
     assert.equal((await pending).state, 'stale');
     assert.equal(worker.terminated, true);
@@ -34,8 +44,7 @@ test('an edit terminates an inclined request and a fresh worker can accept the n
     const replacement = WorkerFixture.instances.at(-1);
     replacement.ready('inclined-artifact', ['frame'], ['inclined-real-v1']); await fresh.ready;
     const next = fresh.checkFrame(new Uint8Array([2]), 'inclined');
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const current = replacement.sent.at(-1);
+    const current = await replacement.packetAt(0);
     fresh.receive({ id: current.id, artifact: fresh.artifact, state: 'accepted', inputDigest: await sha256(current.bytes) });
     assert.equal((await next).state, 'accepted');
     fresh.dispose();
@@ -56,8 +65,7 @@ test('digestless guard failures settle only the matching request and discard che
     const worker = WorkerFixture.instances.at(-1);
     worker.ready(); await runtime.ready;
     const request = runtime.check(new Uint8Array([1]));
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const { id } = worker.sent.at(-1);
+    const { id } = await worker.packetAt(0);
     const identity = { id, artifact: runtime.artifact };
     assert.equal(runtime.receive({ ...identity, state: 'accepted' }), false);
     assert.equal(runtime.receive({ ...identity, state: 'limit', id: id - 1 }), false);
@@ -97,8 +105,7 @@ test('frame requests capture source and query bytes and require a generic bundle
     const original = new Uint8Array(source);
     const request = runtime.checkFrame(source);
     source.fill(0);
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const packet = worker.sent.at(-1);
+    const packet = await worker.packetAt(0);
     assert.equal(packet.protocol, 'frame');
     assert.deepEqual(packet.bytes, original);
     const inputDigest = await sha256(original);
@@ -113,13 +120,11 @@ test('current packet, artifact and revision bind acceptance; late packets cannot
     const runtime = new PortalRuntime(new URL('https://example.invalid/worker.mjs'));
     const worker = WorkerFixture.instances.at(-1); worker.ready(); await runtime.ready;
     const first = runtime.check(new Uint8Array([1]));
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const firstPacket = worker.sent[0];
+    const firstPacket = await worker.packetAt(0);
     const second = runtime.check(new Uint8Array([2]));
     const reverted = runtime.check(new Uint8Array([1]));
     assert.equal((await first).state, 'stale'); assert.equal((await second).state, 'stale');
-    await new Promise(resolve => setTimeout(resolve, 10));
-    const packet = worker.sent.at(-1);
+    const packet = await worker.packetAt(1);
     const inputDigest = await sha256(packet.bytes);
     assert.equal(runtime.receive({ state: 'accepted', id: firstPacket.id, artifact: 'new-artifact', inputDigest }), false);
     assert.equal(runtime.receive({ state: 'accepted', id: packet.id, artifact: 'old-artifact', inputDigest }), false);

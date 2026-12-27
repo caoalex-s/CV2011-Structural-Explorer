@@ -5,7 +5,7 @@ import type { Analysis, Connection, ConnectionRule, Load, Member, Model } from '
 import { jointConnections, memberLabel } from './model-view.js';
 import type { Selection } from './model-view.js';
 import { bindDirectionDial, directionDial } from './direction-dial.js';
-import { loadLabels, loadLabelLatex, validLoadLabel } from './load-labels.js';
+import { loadKindNames, loadLabels, loadLabelLatex, validLoadLabel } from './load-labels.js';
 import { math, quantity } from './math.js';
 import { escapeHtml as escape, formatNumber as number } from './ui.js';
 
@@ -14,14 +14,14 @@ import { componentsEdited, forceMagnitude, pointAngle, setPointForce } from './p
 const zeroMomentSenses = new WeakMap<Load, number>();
 const momentSense = (load: Load) => Math.sign(load.mz) || zeroMomentSenses.get(load) || 1;
 
-// Use the same counterclockwise turn for point and distributed load readouts.
+// Use the same anticlockwise turn for point and distributed load readouts.
 function displayedAngle(angle: number): number {
     const remainder = angle % 360;
     return Number((remainder < 0 ? remainder + 360 : remainder).toPrecision(15)) % 360;
 }
 
 const directionArrows: Record<string, string> = {
-    Down: '↓', Right: '→', Up: '↑', Left: '←', Clockwise: '↻', Counterclockwise: '↺',
+    Down: '↓', Right: '→', Up: '↑', Left: '←', Clockwise: '↻', Anticlockwise: '↺',
 };
 
 function directionOption(key: string, value: string, label: string, current: string): string {
@@ -43,9 +43,9 @@ function directionPicker(load: Load, angle: number, angleInput: string, strength
     const choices = line ? '<div class="direction-options dial-reference">'
         + directionOption('lineReference','global','Global',reference)
         + directionOption('lineReference','normal','Member normal',reference) + '</div>' : '';
-    return `<fieldset class="load-direction-group"><legend class="${line ? '' : 'visually-hidden'}">${line ? 'Positive intensity direction' : 'Point force settings'}</legend>
+    return `<fieldset class="load-direction-group"><legend class="${line ? '' : 'visually-hidden'}">${line ? 'Positive intensity direction' : 'Point load settings'}</legend>
         <div class="dial-layout"><div class="dial-control">${directionDial(displayedAngle(angle),line)}<span class="dial-cue">Drag to rotate</span></div><div class="dial-values">${angleInput}${choices}${strengthInput}</div></div>
-        <p class="small" id="dial-help">Counterclockwise from ${math('+x')}. <span class="dial-key-help">Arrow keys adjust by 1°.</span>${line ? '<span class="visually-hidden"> Editing the angle selects Global.</span>' : ''}</p></fieldset>`;
+        <p class="small" id="dial-help">Anticlockwise from ${math('+x')}. <span class="dial-key-help">Arrow keys adjust by 1°.</span>${line ? '<span class="visually-hidden"> Editing the angle selects Global.</span>' : ''}</p></fieldset>`;
 }
 
 interface InspectorOptions {
@@ -165,8 +165,8 @@ export function renderInspector(options: InspectorOptions): void {
                     + angleField('momentMagnitude', 'Magnitude (kN m)', Math.abs(load.mz))
                     + '<fieldset class="load-direction-group"><legend>Direction</legend><div class="direction-options">'
                     + directionOption('momentSense','-1','Clockwise',String(momentSense(load)))
-                    + directionOption('momentSense','1','Counterclockwise',String(momentSense(load))) + '</div></fieldset></div>'
-                    : field('mz', 'Moment, CCW + (kN m)');
+                    + directionOption('momentSense','1','Anticlockwise',String(momentSense(load))) + '</div></fieldset></div>'
+                    : field('mz', 'Applied moment, anticlockwise + (kN m)');
             }
             if (item.kind === 'distributed') {
                 const normal = load.direction === 'member-normal';
@@ -179,13 +179,13 @@ export function renderInspector(options: InspectorOptions): void {
                     + '<p class="small" data-normal-help ' + (normal ? '' : 'hidden') + '>Looking from start to end, the normal points left. Editing the angle selects Global.</p>'
                     + '<p class="small">Intensity varies linearly along the member. Negative values reverse the arrows.</p></div>';
             }
-            html += `<details class="inspector-help"><summary>Load notation and directions</summary><p class="small">Use ${math('P')} or ${math('F')} for a force, ${math('M')} for a couple, and ${math('w')} or ${math('q')} for distributed loading. To enter ${math('P_1')} or ${math('M_0')}, type <code>P_1</code> or <code>M_0</code>. Each load has its own label.</p><p class="small">The action belongs to this member side at a joint. Arrows retain their physical line of action; moment arcs retain their application centre.</p></details>`;
+            html += `<details class="inspector-help"><summary>Load notation and directions</summary><p class="small">Use ${math('P')} or ${math('F')} for a point load, ${math('M')} for an applied moment and ${math('w')} or ${math('q')} for a line load. To enter ${math('P_1')} or ${math('M_0')}, type <code>P_1</code> or <code>M_0</code>. Each load has its own label.</p><p class="small">The action belongs to this member side at a joint. Straight arrows show the lines of action of the loads. The curved arrow shows the direction of the applied moment.</p></details>`;
         }
         container.innerHTML = html + '<button id="delete-selected">Delete selected object</button>';
         if (document.body.classList.contains('drawing-workspace') && selected.type === 'load') {
             const heading = container.querySelector('h3')!;
             const label = loadLabels(model).get(selected.id)!;
-            heading.textContent = (item.kind === 'force' ? 'Point force' : item.kind === 'moment' ? 'Applied moment' : 'Distributed load') + ' · ';
+            heading.textContent = loadKindNames[item.kind as Load['kind']] + ' · ';
             heading.insertAdjacentHTML('beforeend',math(loadLabelLatex(label)));
             const directions = container.querySelector('.load-direction-fields')!;
             const components = container.querySelector('.force-components');

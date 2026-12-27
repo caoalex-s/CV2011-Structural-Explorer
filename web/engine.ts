@@ -323,7 +323,7 @@ export function analyse(model: Model): Analysis {
             (load.direction !== 'member-normal' && !Number.isFinite(load.direction))))
             return fail('invalid', 'Use a finite global load angle or the member normal.');
         if (load.kind === 'distributed' && !(load.end > load.t && load.end <= 1))
-            return fail('invalid', 'Distributed loads require a positive interval on the member.');
+            return fail('invalid', 'A line load must extend over a positive length of the member.');
     }
     // 1. Subdivide at load/support positions. Interior nodes belong to their
     // member; crossing members do not connect unless they share a drawn joint.

@@ -4,7 +4,7 @@ interface Props { wall: boolean }
 const {wall} = Astro.props;
 ---
 <figure class="motion" data-mechanism={wall ? 'wall' : 'open'}>
-  <svg viewBox="0 0 330 237" role="img" aria-label={wall ? 'First-order displacement of a braced panel about the left pin.' : 'Sway of an unbraced panel. The top joints move together.'}>
+  <svg viewBox="0 0 330 237" role="img" aria-label={wall ? 'The braced panel starts to rotate about the left pin.' : 'Sway of an unbraced panel. The top joints move together.'}>
     <path d={'M60 188H260V38H60Z'+(wall?' M60 188L260 38':'')} class="beam-stroke"/>
     <g set:html={supportSymbol('pin',60,188)} />
     <g data-roller set:html={supportSymbol('roller',260,188,wall?-90:0)}/>

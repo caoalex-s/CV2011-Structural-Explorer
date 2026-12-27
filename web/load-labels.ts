@@ -1,6 +1,13 @@
 /** Load names are presentation metadata; directions and components stay physical. */
 import type { Load, Model } from './engine.js';
 
+// Use the course names in the tool picker, drawing overview and inspector.
+export const loadKindNames: Record<Load['kind'], string> = {
+    force: 'Point load',
+    moment: 'Applied moment',
+    distributed: 'Line load',
+};
+
 const prefixes = { force: 'P', moment: 'M', distributed: 'w' };
 
 export function validLoadLabel(label: string, kind: Load['kind']): boolean {

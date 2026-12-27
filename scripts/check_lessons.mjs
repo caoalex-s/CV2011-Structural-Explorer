@@ -1,6 +1,6 @@
 // Check the actual static artifact, including deployment under a Pages subpath.
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 
 // Inspect text nodes outside the rendered equations. Attributes include
 // accessible descriptions, numerical model data and slider bounds.
@@ -25,11 +25,18 @@ const base = process.env.EXPLORER_BASE || '/';
 let references = 0;
 const courseViews = new Set();
 const weekRoutes = Array.from({ length: 13 }, (_, index) => 'learn/week-' + (index + 1) + '/');
-const routes = ['learn/', 'learn/beam-basics/', ...weekRoutes];
+const problemRoutes = (await readdir('dist/practice', { withFileTypes: true }))
+    .filter(entry => entry.isDirectory())
+    .map(entry => 'practice/' + entry.name + '/');
+assert.ok(problemRoutes.length > 0, 'Missing Practice problems');
+const routes = ['learn/', 'learn/beam-basics/', ...weekRoutes, 'practice/', ...problemRoutes];
 for (const route of routes) {
     const html = await readFile(`dist/${route}index.html`, 'utf8');
     assert.ok(html.includes('<h1'), `${route}: missing heading`);
     assert.ok(!/class="(?:math-error|katex-error)/.test(html), `${route}: equation rendering error`);
+    if (route.startsWith('practice/')) {
+        assert.ok(html.includes('href="' + base + 'practice/" aria-current="page">Practice</a>'), route);
+    }
     if (route === 'learn/') {
         // All thirteen weeks stay in the outline. Only the four pilot
         // weeks should offer a chapter link or any activity shortcuts.
@@ -251,4 +258,4 @@ const source = await readFile('figures/course/models.tex','utf8');
 const declared = [...source.matchAll(/^\\begin\{courseview\}\{([a-z0-9-]+)\}/gm)].map(match => match[1]);
 assert.equal(declared.length, new Set(declared).size, 'Each TikZ view has a unique name');
 assert.deepEqual([...courseViews].sort(), declared.sort(), 'Static teaching figures must match the course TikZ views');
-console.log(`Checked ${routes.length} Learn routes and ${references} local links/assets at base ${base}`);
+console.log(`Checked ${routes.length} Course and Practice routes and ${references} local links/assets at base ${base}`);

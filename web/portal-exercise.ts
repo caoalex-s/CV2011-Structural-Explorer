@@ -144,7 +144,7 @@ export function createMomentExercise(getModel: () => Model, selectBeam: (id: str
     const panel = $('portal-exercise');
     panel.innerHTML = `<h2>Where does the largest ${math('|M|')} occur on BC?</h2>
     <p>Draw AB upwards 4 m, BC to the right 6 m, and CD downwards 4 m. For example, start at A ${math(quantity('(0,-2)', measureUnits.length))}. Fix both bases and keep the joints rigid. Use ${math(String.raw`EA = 2{,}000{,}000\,\mathrm{kN}`)} and ${math(String.raw`EI = 20{,}000\,\mathrm{kN}\,\mathrm{m}^2`)} for all three members.</p>
-    <p>Apply a vertical distributed load over BC. In Properties set the downward-positive intensities to ${math(String.raw`+6\,\mathrm{kN/m}`)} at B and ${math(String.raw`-6\,\mathrm{kN/m}`)} at C. Measure ${math('x')} from B towards C.</p>
+    <p>Apply a vertical line load over BC. In Properties set the downward-positive intensities to ${math(String.raw`+6\,\mathrm{kN/m}`)} at B and ${math(String.raw`-6\,\mathrm{kN/m}`)} at C. Measure ${math('x')} from B towards C.</p>
     <label>Predict every location of the largest bending-moment magnitude, in metres from B. Separate multiple locations with commas (tolerance 0.02 m).
     <input id="moment-prediction" maxlength="256" autocomplete="off"></label>
     <button id="moment-check">Check prediction</button> <button id="moment-reveal" disabled>Reveal worked solution</button>

@@ -124,7 +124,7 @@ export const week04Workshop = {
         steps: [
             { title: 'Support reactions', text: String.raw`The uniform load and its equivalent force have the same resultant and line of action.`,
                 balances: uniformReactions },
-            { title: 'Internal actions', text: String.raw`At $x=2\,\mathrm{m}$ the concentrated force lies outside the right segment. The shear force $V$ and bending moment $M$ are therefore zero. Under uniform loading, the last metre carries $6\,\mathrm{kN}$, giving a shear force $V=6\,\mathrm{kN}$ and a bending moment $M=-3\,\mathrm{kN\,m}$.`,
+            { title: 'Internal actions', text: String.raw`At $x=2\,\mathrm{m}$ the point load lies outside the right segment. The shear force $V$ and bending moment $M$ are therefore zero. Under uniform loading, the last metre carries $6\,\mathrm{kN}$, giving a shear force $V=6\,\mathrm{kN}$ and a bending moment $M=-3\,\mathrm{kN\,m}$.`,
                 balances: [
                   balance('F_y', 'V'),
                   balance('M_cut', '-M', 'M=0'),
@@ -134,11 +134,11 @@ export const week04Workshop = {
     tip: {
         title: 'Tip load alone',
         problem: String.raw`A downward force of $8\,\mathrm{kN}$ acts at the tip of a $3\,\mathrm m$ cantilever fixed at $A$. Find the section actions and use them as one component of the combined loading.`,
-        sandbox: { id: 'week04-tip', anchor: 'superposition', task: String.raw`At $x=2\,\mathrm{m}$, what are the signed contributions of the tip force to the shear force $V$ and bending moment $M$?` },
+        sandbox: { id: 'week04-tip', anchor: 'superposition', task: String.raw`At $x=2\,\mathrm{m}$, what are the signed contributions of the point load to the shear force $V$ and bending moment $M$?` },
         station: 2 / 3,
         create: () => cantilever(point(8, 1)),
         steps: [
-            { title: 'Right segment', text: String.raw`Every cut within the span leaves the tip force on the right segment. With the distance $x$ from $A$ in metres, the shear force $V=8\,\mathrm{kN}$ and the bending moment $M=-8(3-x)\,\mathrm{kN\,m}$. At $x=2\,\mathrm{m}$, the bending moment $M=-8\,\mathrm{kN\,m}$.`,
+            { title: 'Right segment', text: String.raw`Every cut within the span leaves the point load on the right segment. With the distance $x$ from $A$ in metres, the shear force $V=8\,\mathrm{kN}$ and the bending moment $M=-8(3-x)\,\mathrm{kN\,m}$. At $x=2\,\mathrm{m}$, the bending moment $M=-8\,\mathrm{kN\,m}$.`,
                 balances: [
                   balance('F_y', 'V-8', 'V=8'),
                   balance('M_cut', '-M-8(3-x)', 'M=-8(3-x)'),
@@ -147,13 +147,13 @@ export const week04Workshop = {
     },
     superposition: {
         title: 'Uniform load and tip load',
-        problem: String.raw`Combine a $6\,\mathrm{kN/m}$ downward uniform load and an $8\,\mathrm{kN}$ downward tip force on a $3\,\mathrm m$ cantilever fixed at the left end. Find the signed section actions at $x=2\,\mathrm m$.`,
+        problem: String.raw`Combine a $6\,\mathrm{kN/m}$ downward uniform load and an $8\,\mathrm{kN}$ downward point load at the free end of a $3\,\mathrm m$ cantilever fixed at the left end. Find the signed section actions at $x=2\,\mathrm m$.`,
         sandbox: { id: 'week04-superposition', anchor: 'superposition', task: String.raw`At $x=2\,\mathrm{m}$, compare each combined value with the sum of the corresponding contributions.` },
         station: 2 / 3,
         create: () => cantilever(uniform(6), point(8, 1)),
         steps: [
-            { title: 'Contributions', text: String.raw`At $x=2\,\mathrm{m}$, the uniform load contributes a shear force $V=+6\,\mathrm{kN}$ and a bending moment $M=-3\,\mathrm{kN\,m}$. The corresponding contributions of the tip force are $+8\,\mathrm{kN}$ and $-8\,\mathrm{kN\,m}$.` },
-            { title: 'Combined loading', text: String.raw`The uniform load contributes $6\,\mathrm{kN}$ at $0.5\,\mathrm{m}$ from the cut. The tip force acts $1\,\mathrm{m}$ from the cut.`,
+            { title: 'Contributions', text: String.raw`At $x=2\,\mathrm{m}$, the uniform load contributes a shear force $V=+6\,\mathrm{kN}$ and a bending moment $M=-3\,\mathrm{kN\,m}$. The corresponding contributions of the point load are $+8\,\mathrm{kN}$ and $-8\,\mathrm{kN\,m}$.` },
+            { title: 'Combined loading', text: String.raw`The uniform load contributes $6\,\mathrm{kN}$ at $0.5\,\mathrm{m}$ from the cut. The point load acts $1\,\mathrm{m}$ from the cut.`,
                 balances: combinedTipCut },
         ],
     },
@@ -191,24 +191,24 @@ function couple(moment: number, station: number): Load {
 // Additional worked beams use different loads from the tutorial questions.
 export const beamExamples = {
     couple: {
-        title: 'Point force and couple',
-        problem: String.raw`A $6\,\mathrm{m}$ simply supported beam carries $12\,\mathrm{kN}$ downwards at $2\,\mathrm{m}$ and a clockwise couple of $6\,\mathrm{kN\,m}$ at $4\,\mathrm{m}$. Which diagram jumps at each action?`,
-        sandbox: { id: 'week04-couple', anchor: 'applied-couple', task: String.raw`Compare the two limits of the bending moment $M$ at $x=4\,\mathrm{m}$. How would reversing the couple change the jump?` },
+        title: 'Point load and applied moment',
+        problem: String.raw`A $6\,\mathrm{m}$ simply supported beam carries $12\,\mathrm{kN}$ downwards at $2\,\mathrm{m}$ and a clockwise applied moment of $6\,\mathrm{kN\,m}$ at $4\,\mathrm{m}$. Which diagram jumps at each action?`,
+        sandbox: { id: 'week04-couple', anchor: 'applied-couple', task: String.raw`Compare the two limits of the bending moment $M$ at $x=4\,\mathrm{m}$. How would reversing the applied moment change the jump?` },
         create: () => simpleSpan(point(12, 1 / 3), couple(-6, 2 / 3)), station: 2 / 3,
         steps: [
-            { title: 'Applied couple', text: String.raw`The clockwise couple contributes $-6\,\mathrm{kN\,m}$ about every point. It enters the moment equation about $A$ and contributes no vertical force. The two upward reactions must therefore sum to $12\,\mathrm{kN}$.`,
+            { title: 'Applied moment', text: String.raw`The clockwise applied moment contributes $-6\,\mathrm{kN\,m}$ about every point. It enters the moment equation about $A$ and contributes no vertical force. The two upward reactions must therefore sum to $12\,\mathrm{kN}$.`,
                 balances: [
                   balance('F_x', 'A_x'),
                   balance('M_A', '6B_y-12(2)-6', String.raw`B_y=5\,\mathrm{kN}`),
                   balance('F_y', 'A_y+5-12', String.raw`A_y=7\,\mathrm{kN}`),
                   check('M_B', '12(4)-7(6)-6'),
                 ] },
-            { title: 'Shear jump', text: String.raw`On the first $2\,\mathrm{m}$, the shear force $V=7\,\mathrm{kN}$ and the bending moment $M=7x\,\mathrm{kN\,m}$ for $x$ in metres. At the applied force, the shear force $V$ decreases by $12\,\mathrm{kN}$. The lever arm of the force vanishes there, giving the same bending moment $M=14\,\mathrm{kN\,m}$ on either side. For $2<x<4$, include the point force.`,
+            { title: 'Shear jump', text: String.raw`On the first $2\,\mathrm{m}$, the shear force $V=7\,\mathrm{kN}$ and the bending moment $M=7x\,\mathrm{kN\,m}$ for $x$ in metres. At the applied force, the shear force $V$ decreases by $12\,\mathrm{kN}$. The lever arm of the force vanishes there, giving the same bending moment $M=14\,\mathrm{kN\,m}$ on either side. For $2<x<4$, include the point load.`,
                 balances: [
                   balance('F_y', '7-12-V', 'V=-5'),
                   balance('M_cut', '-7x+12(x-2)+M', 'M=24-5x'),
                 ] },
-            { title: 'Moment jump', text: String.raw`For $x>4\,\mathrm{m}$, the clockwise couple enters the moment equation for the left segment. The bending moment $M$ increases by $6\,\mathrm{kN\,m}$ across the couple, while the shear force $V$ remains at $-5\,\mathrm{kN}$. At $B$, the bending moment $M$ returns to zero.`,
+            { title: 'Moment jump', text: String.raw`For $x>4\,\mathrm{m}$, the clockwise applied moment enters the moment equation for the left segment. The bending moment $M$ increases by $6\,\mathrm{kN\,m}$ across the applied moment, while the shear force $V$ remains at $-5\,\mathrm{kN}$. At $B$, the bending moment $M$ returns to zero.`,
                 balances: [
                   balance('M_cut', '-7x+12(x-2)-6+M', 'M=30-5x'),
                 ],
@@ -239,7 +239,7 @@ export const beamExamples = {
     },
     rightFixed: {
         title: 'Right-fixed cantilever',
-        problem: String.raw`A $4\,\mathrm{m}$ cantilever is free at $A$ on the left and fixed at $B$ on the right. At $A$ a $3\,\mathrm{kN}$ force acts downwards and a $4\,\mathrm{kN\,m}$ couple acts counterclockwise. The downward load rises from zero at $A$ to $8\,\mathrm{kN/m}$ at $B$.`,
+        problem: String.raw`A $4\,\mathrm{m}$ cantilever is free at $A$ on the left and fixed at $B$ on the right. At $A$ a $3\,\mathrm{kN}$ force acts downwards and a $4\,\mathrm{kN\,m}$ applied moment acts anticlockwise. The downward load rises from zero at $A$ to $8\,\mathrm{kN/m}$ at $B$.`,
         sandbox: { id: 'week04-right-fixed', anchor: 'right-fixed', task: String.raw`Which actions remain on the left segment as the cut approaches the free end $A$?` },
         create: () => {
             const beam = cantilever(point(3, 0), couple(4, 0), { ...uniform(0), qEnd: -8 });
@@ -250,7 +250,7 @@ export const beamExamples = {
         station: 0.5,
         steps: [
             { title: 'Free-end segment', text: String.raw`The left segment excludes the unknown reactions at $B$. For a distance $x$ in metres from $A$, the load intensity at the cut is $q=2x\,\mathrm{kN/m}$. The resultant $W_x=x^2\,\mathrm{kN}$ acts at a distance $x/3$ to the left of the cut.` },
-            { title: 'Left segment', text: String.raw`The positive shear force $V$ acts downwards and the positive bending moment $M$ acts counterclockwise. Both downward forces produce counterclockwise moments about the cut. The applied couple acts in the same direction.`,
+            { title: 'Left segment', text: String.raw`The positive shear force $V$ acts downwards and the positive bending moment $M$ acts anticlockwise. Both downward forces produce anticlockwise moments about the cut. The applied moment acts in the same direction.`,
                 balances: [
                   balance('F_y', '-3-x^2-V', 'V=-3-x^2'),
                   balance('M_cut', 'M+4+3x+x^2(x/3)', 'M=-4-3x-x^3/3'),
@@ -368,7 +368,7 @@ export const superpositionPractice: WorkshopCase[] = [
         sandbox: { id: 'week04-downward', anchor: 'practice-down', task: String.raw`On the right segment, do both loads produce moments in the same direction about the cut?` },
         create: () => cantilever(uniform(6), point(6, 1)), station: 1 / 3,
         steps: [
-            { title: 'Right segment', text: String.raw`Let $s=3-x$ be the length in metres to the right of the cut. The tip force contributes $+6\,\mathrm{kN}$ to the shear force and $-6s\,\mathrm{kN\,m}$ to the bending moment. The combined shear force decreases from $+24$ to $+6\,\mathrm{kN}$. The moment diagram rises throughout the span and ends at zero.`,
+            { title: 'Right segment', text: String.raw`Let $s=3-x$ be the length in metres to the right of the cut. The point load contributes $+6\,\mathrm{kN}$ to the shear force and $-6s\,\mathrm{kN\,m}$ to the bending moment. The combined shear force decreases from $+24$ to $+6\,\mathrm{kN}$. The moment diagram rises throughout the span and ends at zero.`,
                 balances: [
                   balance('F_y', 'V-6s-6', 'V=6s+6'),
                   balance('M_cut', '-M-6s(s/2)-6s', 'M=-3s^2-6s'),
@@ -378,10 +378,10 @@ export const superpositionPractice: WorkshopCase[] = [
     {
         title: 'Reversed tip load',
         problem: String.raw`A $3\,\mathrm{m}$ cantilever fixed at $A$ carries a uniform downward load of $6\,\mathrm{kN/m}$ and a $6\,\mathrm{kN}$ upward force at its free end $B$. Where does sagging begin? Where does the bending moment $M$ reach its maximum positive value?`,
-        sandbox: { id: 'week04-reversed', anchor: 'practice-up', task: String.raw`For a retained length $s=3-x$, how do the lever arms of the tip force and the distributed load resultant compare?` },
+        sandbox: { id: 'week04-reversed', anchor: 'practice-up', task: String.raw`For a retained length $s=3-x$, how do the lever arms of the point load and the resultant of the line load compare?` },
         create: () => cantilever(uniform(6), point(-6, 1)), station: 2 / 3,
         steps: [
-            { title: 'Tip force', text: String.raw`Let $s=3-x$ be the retained length in metres. Reversing the tip force changes its contribution to the shear force from $+6$ to $-6\,\mathrm{kN}$. The uniform load still contributes $+18\,\mathrm{kN}$ at $A$. The combined shear force decreases from $+12\,\mathrm{kN}$ at $A$ to $-6\,\mathrm{kN}$ just inside $B$. At $A$ the two bending moments add to $-27+18=-9\,\mathrm{kN\,m}$.`,
+            { title: 'Point load', text: String.raw`Let $s=3-x$ be the retained length in metres. Reversing the point load changes its contribution to the shear force from $+6$ to $-6\,\mathrm{kN}$. The uniform load still contributes $+18\,\mathrm{kN}$ at $A$. The combined shear force decreases from $+12\,\mathrm{kN}$ at $A$ to $-6\,\mathrm{kN}$ just inside $B$. At $A$ the two bending moments add to $-27+18=-9\,\mathrm{kN\,m}$.`,
                 balances: [
                   balance('F_y', 'V-6s+6', 'V=6s-6'),
                   balance('M_cut', '-M-6s(s/2)+6s', 'M=6s-3s^2'),
@@ -409,11 +409,11 @@ export const superpositionPractice: WorkshopCase[] = [
 
 export const threeLoads: WorkshopCase = {
     title: 'Three loads',
-    problem: String.raw`A $3\,\mathrm{m}$ cantilever fixed at $A$ carries a $4\,\mathrm{kN}$ downward tip force and a uniform downward load of $6\,\mathrm{kN/m}$. Add a downward triangular load decreasing from $6\,\mathrm{kN/m}$ at $A$ to zero at $B$. Which load contributes most to the wall moment?`,
+    problem: String.raw`A $3\,\mathrm{m}$ cantilever fixed at $A$ carries a $4\,\mathrm{kN}$ downward point load at the free end and a uniform downward line load of $6\,\mathrm{kN/m}$. Add a downward triangular load decreasing from $6\,\mathrm{kN/m}$ at $A$ to zero at $B$. Which load contributes most to the wall moment?`,
     sandbox: { id: 'week04-three-loads', anchor: 'three-loads', task: String.raw`Compare the three contributions at $A$ and at $x=2\,\mathrm{m}$. How much of the triangular load acts on each right segment?` },
     create: () => cantilever(point(4, 1), uniform(6), { ...uniform(6), id: 'q2', qEnd: 0 }), station: 0,
     steps: [
-        { title: 'Lever arms', text: String.raw`The tip force acts $3\,\mathrm{m}$ from $A$. The uniform and triangular loads give resultants of $18\,\mathrm{kN}$ and $9\,\mathrm{kN}$ acting $1.5\,\mathrm{m}$ and $1\,\mathrm{m}$ from $A$, respectively. The uniform load therefore makes the largest contribution to the bending moment $M$ at the fixed end.`,
+        { title: 'Lever arms', text: String.raw`The point load acts $3\,\mathrm{m}$ from $A$. The uniform and triangular loads give resultants of $18\,\mathrm{kN}$ and $9\,\mathrm{kN}$ acting $1.5\,\mathrm{m}$ and $1\,\mathrm{m}$ from $A$, respectively. The uniform load therefore makes the largest contribution to the bending moment $M$ at the fixed end.`,
             balances: [
               balance('F_y', 'V-4-18-9', String.raw`V(0^+)=31\,\mathrm{kN}`),
               balance('M_cut', '-M-4(3)-18(1.5)-9(1)', String.raw`M(0^+)=-48\,\mathrm{kN\,m}`),
@@ -423,7 +423,7 @@ export const threeLoads: WorkshopCase = {
               balance('F_y', 'V-4-6s-s^2', 'V=4+6s+s^2'),
               balance('M_cut', String.raw`-M-4s-6s(s/2)\\-s^2(s/3)`, 'M=-4s-3s^2-s^3/3'),
             ] },
-        { title: 'Section check', text: String.raw`The last metre carries the tip force, a uniform load of $6\,\mathrm{kN}$, and a triangular load of $1\,\mathrm{kN}$. Their lever arms are $1\,\mathrm{m}$, $0.5\,\mathrm{m}$, and $1/3\,\mathrm{m}$. Thus $V=4+6+1=11\,\mathrm{kN}$ and $M=-4-3-1/3=-22/3\,\mathrm{kN\,m}$. Just inside $B$ only the tip force contributes to the shear force. The bending moment tends to zero.`,
+        { title: 'Section check', text: String.raw`The last metre carries the point load, a uniform load of $6\,\mathrm{kN}$, and a triangular load of $1\,\mathrm{kN}$. Their lever arms are $1\,\mathrm{m}$, $0.5\,\mathrm{m}$, and $1/3\,\mathrm{m}$. Thus $V=4+6+1=11\,\mathrm{kN}$ and $M=-4-3-1/3=-22/3\,\mathrm{kN\,m}$. Just inside $B$ only the point load contributes to the shear force. The bending moment tends to zero.`,
             balances: [
               check('F_y', '11-4-6-1'),
               check('M_cut', String.raw`\tfrac{22}{3}-4(1)-6(0.5)-\tfrac13`),
@@ -433,12 +433,12 @@ export const threeLoads: WorkshopCase = {
 
 export const optionalPractice: WorkshopCase[] = [
     {
-        title: 'Increased tip force',
+        title: 'Increased point load',
         problem: String.raw`A $3\,\mathrm{m}$ cantilever fixed at $A$ carries a uniform downward load of $6\,\mathrm{kN/m}$. Increase the upward force at the free end $B$ from $6$ to $12\,\mathrm{kN}$. Does any part of the cantilever still hog?`,
         sandbox: { id: 'week04-larger-tip', anchor: 'practice-larger-tip', task: String.raw`Factor the bending moment $M$ in terms of the retained length $s$. Where does the shear force $V$ vanish?` },
         create: () => cantilever(uniform(6), point(-12, 1)), station: 1 / 3,
         steps: [
-            { title: 'Limiting tip force', text: String.raw`For an upward tip force $P$ in $\mathrm{kN}$ the bending moment at the wall is $M(0)=3P-27$ in $\mathrm{kN\,m}$. At $P=9\,\mathrm{kN}$ the wall moment vanishes and the beam sags at every interior section. For $P=12\,\mathrm{kN}$ the wall values are $V=+6\,\mathrm{kN}$ and $M=+9\,\mathrm{kN\,m}$.`,
+            { title: 'Limiting point load', text: String.raw`For an upward point load $P$ in $\mathrm{kN}$ the bending moment at the wall is $M(0)=3P-27$ in $\mathrm{kN\,m}$. At $P=9\,\mathrm{kN}$ the wall moment vanishes and the beam sags at every interior section. For $P=12\,\mathrm{kN}$ the wall values are $V=+6\,\mathrm{kN}$ and $M=+9\,\mathrm{kN\,m}$.`,
                 balances: [
                   balance('M_cut', '-M(0)+3P-18(1.5)', 'M(0)=3P-27'),
                 ] },
@@ -454,8 +454,8 @@ export const optionalPractice: WorkshopCase[] = [
         sandbox: { id: 'week04-moved-load', anchor: 'practice-moved-load', task: String.raw`Which lever arm about $A$ has changed? Compare the loads on the overhang $BD$ in the two cases.` },
         create: () => overhang(1 / 3), station: 2 / 3,
         steps: [
-            { title: 'Reflection', text: String.raw`Reflect only the uniform load on $AB$ about $C$. Its upward reactions at $A$ and $B$ change from $12$ and $4\,\mathrm{kN}$ to $4$ and $12\,\mathrm{kN}$. The tip force still contributes $-2$ and $+6\,\mathrm{kN}$. The combined shear force is $+2\,\mathrm{kN}$ on $AC$ and falls linearly to $-14\,\mathrm{kN}$ just before $B$.` },
-            { title: 'Reactions and moment', text: String.raw`The uniform load now has a resultant of $16\,\mathrm{kN}$ acting $3\,\mathrm{m}$ from $A$. The reaction $B_y$ increases to $18\,\mathrm{kN}$ and the reaction $A_y$ decreases to $2\,\mathrm{kN}$. The overhang still carries only the $4\,\mathrm{kN}$ tip force. The bending moment $M$ at $B$ therefore remains $-8\,\mathrm{kN\,m}$.`,
+            { title: 'Reflection', text: String.raw`Reflect only the uniform load on $AB$ about $C$. Its upward reactions at $A$ and $B$ change from $12$ and $4\,\mathrm{kN}$ to $4$ and $12\,\mathrm{kN}$. The point load still contributes $-2$ and $+6\,\mathrm{kN}$. The combined shear force is $+2\,\mathrm{kN}$ on $AC$ and falls linearly to $-14\,\mathrm{kN}$ just before $B$.` },
+            { title: 'Reactions and moment', text: String.raw`The uniform load now has a resultant of $16\,\mathrm{kN}$ acting $3\,\mathrm{m}$ from $A$. The reaction $B_y$ increases to $18\,\mathrm{kN}$ and the reaction $A_y$ decreases to $2\,\mathrm{kN}$. The overhang still carries only the $4\,\mathrm{kN}$ point load. The bending moment $M$ at $B$ therefore remains $-8\,\mathrm{kN\,m}$.`,
                 balances: [
                   balance('M_A', '4B_y-16(3)-4(6)', String.raw`B_y=18\,\mathrm{kN}`),
                   balance('F_y', 'A_y+18-16-4', String.raw`A_y=2\,\mathrm{kN}`),

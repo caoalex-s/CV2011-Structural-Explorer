@@ -1,4 +1,5 @@
 /** Course-method controls for the current ideal-truss drawing. */
+import { sectionCentres } from './section-centres.js';
 import { allWeeks } from './free-drawing.js';
 import { methodSummary } from './method-summary.js';
 import { presentSteps } from './solution-reader.js';
@@ -19,12 +20,12 @@ function stability(drawing: Drawing, result: ReturnType<typeof solve>) {
         return x || y ? [math(id) + (x && y ? ' moves obliquely' : x ? ' moves horizontally' : ' moves vertically')] : [];
     });
     return count + '<p>The truss is unstable. In one possible small motion, '+moving.join(' and ')+
-        '. No member changes length to first order. '+
+        '. As the motion starts, neither end of a member moves towards or away from the other along its axis. '+
         (m+r===2*j ? 'The count alone misses this mechanism.' : 'Which restraint would prevent this motion?')+'</p>';
 }
 
 export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
-    preset: { useActivities: boolean; guided: boolean; checkStability?: boolean; cut?: number; side: string; retained: string },
+    preset: { useActivities: boolean; guided: boolean; checkStability?: boolean; initialCentre?:string; connection?:{pin:string; parts:string[]}; cut?: number; side: string; retained: string },
     onReveal: (method: string) => void,
     motionFigure: (motion: ReturnType<typeof solve>['motions'][number]) => string) {
     host.className = 'panel sandbox-course-method';
@@ -134,8 +135,9 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             status.textContent = 'Enter each retained joint once. Leave at least one joint on the other side of the cut.';
             return;
         }
+        const pin = preset.connection?.parts.includes([...ids].sort().join('')) ? preset.connection.pin : undefined;
         const html = method.value === 'joints' ? renderTrussJoints(current, focusedJoint, preset.useActivities) :
-            axis.value === 'joints' ? renderRetainedSection(current,ids,centre.value) :
+            axis.value === 'joints' ? renderRetainedSection(current,ids,centre.value,pin) :
             renderTrussSection(current, cut.valueAsNumber, axis.value as 'x' | 'y',
                 side.value as 'left' | 'right', centre.value);
         output.innerHTML = html;
@@ -164,7 +166,16 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             const keep = new Set(ids);
             if (!ids.length || keep.size !== ids.length || ids.length >= current.joints.length ||
                 ids.some(id=>!current.joints.some(j=>j.id===id))) return;
-            return { direction, station, keep, centre: centre.value };
+            const intersections=sectionCentres(current,keep);
+            const previous=centre.value;
+            centre.querySelectorAll('option[data-construction]').forEach(o=>o.remove());
+            for(const item of intersections) {
+                const option=new Option(item.lines.join(' ∩ '),item.key);
+                option.dataset.construction='';
+                centre.add(option);
+            }
+            if(previous && Array.from(centre.options).some(o=>o.value===previous)) centre.value=previous;
+            return { direction, station, keep, intersections, centre: centre.value };
         },
         pickSectionJoint(id: string, moveCentre: boolean) {
             if (moveCentre || axis.value !== 'joints') {
@@ -209,13 +220,15 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             if (reset && !preset.cut && !preset.retained && !virtualLesson)
                 method.value = preset.checkStability ? 'stability' : 'joints';
             if (standalone) {
-                const determinate = drawing.bars.length>0 && !!solve(drawing).forces && !!trussByJoints(drawing);
+                const determinate = drawing.bars.length>0 && !!solve(drawing).forces;
+                const byJoints=determinate && !!trussByJoints(drawing);
                 for (const option of method.options)
-                    option.hidden = option.value==='virtual' || (!determinate && option.value!=='stability');
+                    option.hidden = option.value==='virtual' || (option.value==='joints' && !byJoints) || (!determinate && option.value!=='stability');
                 if (!determinate) method.value = 'stability';
+                else if (!byJoints && method.value==='joints') method.value='sections';
             }
             const initial = reset || !centre.value;
-            const previous = initial && preset.retained ? 'L' : initial && preset.cut ? 'C' : centre.value;
+            const previous = initial && preset.initialCentre ? preset.initialCentre : initial && preset.retained ? 'L' : initial && preset.cut ? 'C' : centre.value;
             if (initial && preset.cut) {
                 method.value = 'sections';
                 axis.value = 'x';

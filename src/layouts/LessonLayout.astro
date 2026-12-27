@@ -4,6 +4,7 @@ import '../styles/learn.css';
 interface Props { title: string; description: string; activity?: boolean; textbook?: boolean; }
 const { title, description, activity = false, textbook = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const practicing = Astro.url.pathname.startsWith(base + 'practice/');
 ---
 <!doctype html>
 <html lang="en">
@@ -19,7 +20,11 @@ const base = import.meta.env.BASE_URL;
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="learn-header site-header">
       <a class="learn-brand site-title" href={`${base}learn/`}>{textbook ? 'Structural Explorer' : <><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 28V12h26v16M7 12l13 16 13-16M3 32h8m18 0h8" /></svg><span>Structural Explorer<small>CV2011 · Learn</small></span></>}</a>
-      <nav aria-label="Main"><a href={`${base}learn/`} aria-current="page">Course</a><a href={`${base}#sandbox`}>Sandbox</a></nav>
+      <nav aria-label="Main">
+        <a href={base + 'learn/'} aria-current={practicing ? undefined : 'page'}>Course</a>
+        <a href={base + 'practice/'} aria-current={practicing ? 'page' : undefined}>Practice</a>
+        <a href={base + '#sandbox'}>Sandbox</a>
+      </nav>
       {activity && <button id="settings-button" class="quiet">Session</button>}
     </header>
     <main id="main"><slot /></main>

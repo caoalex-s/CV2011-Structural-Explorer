@@ -1,3 +1,5 @@
+import { practiceTrussModel } from './practice-models.js';
+import { practiceReturn } from './practice-return.js';
 import { permittedMotion } from './permitted-motion.js';
 import { trussToolLabel } from './workspace-icons.js';
 import { freeDrawingHeader } from './free-drawing.js';
@@ -18,6 +20,17 @@ import { mountTrussSolution } from './truss-sandbox-solution.js';
 const courseLesson = sandboxExample(location.search);
 const lessonName = courseLesson?.example.sandbox.id ?? null;
 const preset = trussLesson(lessonName, new URLSearchParams(location.search));
+const practiceId = new URLSearchParams(location.search).get('practice') ?? '';
+const bankTruss = !courseLesson && practiceTrussModel(practiceId);
+if (bankTruss) {
+    preset.model=bankTruss;
+    preset.key='bank-'+practiceId;
+    if (['j3','j3-loaded'].includes(practiceId)) preset.joint='B';
+    if (['t3','t5'].includes(practiceId)) preset.cut=6;
+    if (practiceId==='t4') preset.cut=7.5;
+    if (practiceId==='t6') preset.retained='A, B, L';
+    if (practiceId==='t7') preset.retained='A, B';
+}
 const { model:starter, key:drawingKey } = preset;
 const storage = starter ? 'cv2011-course-truss:' + drawingKey : 'cv2011-ideal-truss-v1';
 type Event = {
@@ -43,10 +56,10 @@ try {
 }
 catch { /* An invalid saved drawing opens the example. */ }
 el('workspace').innerHTML = `<header class="exercise-heading"><p class="course-reference">Week 02 · Planar trusses</p><h1>Ideal planar truss</h1></header>
-<p class="exercise-intro">What holds a rectangular panel in shape? Compare the braced panel with the same panel after removing ${math('AC')} or rotating the roller at ${math('B')}. Can you construct the braced panel by adding one joint and two bars to a triangle?</p>
+<p class="exercise-intro">What holds a rectangular panel in shape? Compare the braced panel with the same panel after removing ${math('AC')} or rotating the roller at ${math('B')}. Can you construct the braced panel by adding one joint and two members to a triangle?</p>
 <div class="modelbar"><button id="rectangle">Reset rectangle</button><button id="blank">Blank drawing</button><button id="diagonal">Remove ${math('AC')}</button><button id="rotate">Rotate roller ${math('B')}</button></div>
 <div class="work-grid"><aside class="panel"><h2>Drawing tools</h2>
-<select id="truss-tool" aria-label="Drawing tool"><option value="edit">Edit joint</option><option value="joint">Add joint</option><option value="bar">Connect two joints</option><option value="remove">Remove bar</option></select><p id="hint" role="status"></p><form id="truss-add-joint" hidden><label><span>${math('x')} (m)</span><input id="truss-x" step="0.5" type="number" min="-1000" max="1000" required></label><label><span>${math('y')} (m)</span><input id="truss-y" step="0.5" type="number" min="-1000" max="1000" required></label><button>Add joint</button></form>
+<select id="truss-tool" aria-label="Drawing tool"><option value="edit">Edit joint</option><option value="joint">Add joint</option><option value="bar">Connect two joints</option><option value="remove">Remove member</option></select><p id="hint" role="status"></p><form id="truss-add-joint" hidden><label><span>${math('x')} (m)</span><input id="truss-x" step="0.5" type="number" min="-1000" max="1000" required></label><label><span>${math('y')} (m)</span><input id="truss-y" step="0.5" type="number" min="-1000" max="1000" required></label><button>Add joint</button></form>
 <form id="truss-connect" hidden><label>First joint<select id="bar-start" required></select></label><label>Second joint<select id="bar-end" required></select></label><button>Connect joints</button></form><div id="inspector"></div></aside>
 <section class="canvas-column panel"><svg id="truss-canvas" viewBox="0 0 600 360" aria-label="Ideal truss drawing" style="width:100%;touch-action:manipulation"></svg><p class="truss-axis-key">${math('+x')} right · ${math('+y')} up</p></section>
 <section class="panel"><h2>Predict the response</h2><form id="prediction"><label>Member idealisation <select name="ideal" required><option value="">Choose</option><option>Two-force member</option><option>Member carrying bending moment</option></select></label>
@@ -68,7 +81,11 @@ const methodPanel = document.createElement('section');
 el('response').before(methodPanel);
 const useActivities = !courseLesson || courseLesson.week<=4;
 const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virtual-work',
-    { ...preset, useActivities, guided: !!courseLesson && courseLesson.week <= 4, checkStability: lessonName === 'braced-truss' && !preset.practice },
+    { ...preset, useActivities, guided: !!courseLesson && courseLesson.week <= 4,
+        // The point load at C belongs to the right triangle.
+        connection:bankTruss && practiceId==='t7' ? {pin:'C', parts:['AB','CDE']} : undefined,
+        initialCentre:bankTruss && practiceId==='t3'?'B':bankTruss && practiceId==='t7'?'C':undefined,
+        checkStability: (lessonName === 'braced-truss' && !preset.practice) || (!!bankTruss && ['j1','s2','s2-flat'].includes(practiceId)) },
     method => record('reveal', 'Generated solution · ' + method), motionFigure);
 arrangeTrussWorkspace(courseGuide,useActivities);
 let activity: TrussActivity = 'model';
@@ -158,7 +175,7 @@ function updateActivity() {
                     'The count is zero, yet the restraint directions and member geometry allow motion.' :
                     'Which member or restraint would prevent this motion?';
             const name = family==='unbraced' ? 'Internal mechanism' : motion.name;
-            analysisView.innerHTML += '<h3>'+name+'</h3><p>The dashed outline shows one exaggerated motion. Member lengths stay unchanged to first order.</p><p>'+reason+'</p>';
+            analysisView.innerHTML += '<h3>'+name+'</h3><p>The dashed outline shows one exaggerated motion. The arrows show the direction in which each joint can start to move.</p><p>'+reason+'</p>';
         }
         return;
     }
@@ -300,7 +317,10 @@ svg.before(cutTools);
 const cutCaption = document.createElement('p');
 cutCaption.setAttribute('aria-live','polite');
 cutCaption.className = 'cut-preview';
-svg.after(cutCaption);
+const intersections=document.createElement('div');
+intersections.className='section-selection';
+intersections.hidden=true;
+svg.after(cutCaption,intersections);
 methodPanel.addEventListener('input',event=>{
     if (attempt.contains(event.target as Node) || stabilityPanel.contains(event.target as Node)) return;
     if ((event.target as HTMLInputElement).name === 'axis' || (event.target as HTMLInputElement).name === 'method')
@@ -309,6 +329,8 @@ methodPanel.addEventListener('input',event=>{
     updateActivity();
 });
 function previewCut() {
+    const previousView = svg.querySelector('[data-cut-preview]')?.getAttribute('data-original-view');
+    if (previousView) svg.setAttribute('viewBox',previousView);
     svg.querySelector('[data-cut-preview]')?.remove();
     const section = useActivities && activity!=='solve' ? undefined : trussSolution.section();
     cutTools.hidden = !useActivities || section?.direction !== 'joints';
@@ -336,10 +358,23 @@ function previewCut() {
         line.dataset.region = first !== second ? 'cut' : first ? 'kept' : 'other';
         if (first !== second) crossing.push(a+b);
     }
+    intersections.replaceChildren();
+    intersections.hidden = !section?.intersections.length;
     cutCaption.hidden = !section;
     if (!section) return;
     const {direction,station,keep,centre} = section;
-    const c = coordinates(), point = drawing.joints.find(j=>j.id===centre)!;
+    for (const item of section.intersections) {
+        const button=document.createElement('button');
+        button.type='button';
+        button.dataset.intersection=item.key;
+        button.setAttribute('aria-pressed',String(centre===item.key));
+        button.innerHTML='Intersect '+math(item.lines[0])+' and '+math(item.lines[1]);
+        button.onclick=()=>trussSolution.pickSectionJoint(item.key,true);
+        intersections.append(button);
+    }
+    const construction=section.intersections.find(item=>item.key===centre);
+    const c = coordinates(), point = construction?.point ?? drawing.joints.find(j=>j.id===centre);
+    if (!point) return;
     const xs = drawing.joints.map(j=>c.x(j.x)), ys = drawing.joints.map(j=>c.y(j.y));
     const ends = direction === 'x' ?
         `x1="${c.x(station)}" x2="${c.x(station)}" y1="${Math.min(...ys)-12}" y2="${Math.max(...ys)+12}"` :
@@ -347,10 +382,24 @@ function previewCut() {
     const cutLine = direction === 'joints' ? '' : `<line ${ends} stroke-dasharray="5 4"/>`;
     const dots = direction === 'joints' ? drawing.joints.filter(j=>keep.has(j.id)).map(j=>
         `<circle cx="${c.x(j.x)}" cy="${c.y(j.y)}" r="3" fill="var(--figure-force)" stroke="none"/>`).join('') : '';
+    const extensions = construction?.lines.map(line => {
+        const endpoints = drawing.joints.filter(node=>line.includes(node.id));
+        const distance = (p: Joint) => Math.hypot(p.x-point.x,p.y-point.y);
+        const nearest = endpoints.sort((a,b)=>distance(a)-distance(b))[0];
+        return `<line x1="${c.x(nearest.x)}" y1="${c.y(nearest.y)}" x2="${c.x(point.x)}" y2="${c.y(point.y)}" stroke-dasharray="5 4"/>`;
+    }).join('') ?? '';
     svg.insertAdjacentHTML('beforeend', `<g data-cut-preview pointer-events="none" fill="none" stroke="var(--accent)" stroke-width="1.7">
-        ${dots}${cutLine}<circle cx="${c.x(point.x)}" cy="${c.y(point.y)}" r="10"/></g>`);
+        ${dots}${cutLine}${extensions}<circle cx="${c.x(point.x)}" cy="${c.y(point.y)}" r="10"/></g>`);
+    // On a centre change the model is already painted. Include the new
+    // construction in the viewport without resetting the student's edits.
+    if (construction && svg.querySelector('.truss-dimensions')) {
+        const bounds=svg.getBBox(), margin=17;
+        svg.querySelector('[data-cut-preview]')!.setAttribute('data-original-view',svg.getAttribute('viewBox')!);
+        svg.setAttribute('viewBox',[bounds.x-margin,bounds.y-margin,bounds.width+2*margin,bounds.height+2*margin].join(' '));
+    }
     cutCaption.innerHTML = 'Retain '+math([...keep].join(', '))+' · '+
-        (crossing.length ? 'Cut '+math(crossing.join(', ')) : 'No members cut')+' · Moments about '+math(centre);
+        (crossing.length ? 'Cut '+math(crossing.join(', ')) : 'No members cut')+' · Moments about '+math(point.id)
+        +(construction?' '+math('('+Number(point.x.toFixed(3))+', '+Number(point.y.toFixed(3))+')')+' m':'');
 }
 function paint() {
     // Rebuilding the inspector discards any unapplied fields.
@@ -461,9 +510,9 @@ function paint() {
     el('diagonal').innerHTML = (ac ? 'Remove ' : 'Add ')+math('AC');
     el<HTMLButtonElement>('diagonal').disabled = !find('A') || !find('C');
     el<HTMLButtonElement>('rotate').disabled = find('B')?.support !== 'roller';
-    el('hint').textContent = tool === 'bar' ? (start ? 'Select the second joint.' : 'Select the first joint.') : tool === 'remove' ? 'Click a bar to remove it.' : '';
+    el('hint').textContent = tool === 'bar' ? (start ? 'Select the second joint.' : 'Select the first joint.') : tool === 'remove' ? 'Click a member to remove it.' : '';
     const conflict = overlappingBars(drawing).values().next().value;
-    if (conflict) el('hint').textContent = conflict + '. Remove the overlapping bar.';
+    if (conflict) el('hint').textContent = conflict + '. Remove the overlapping member.';
     if (useActivities && tool==='edit' && !editingJoint)
         el('hint').textContent = drawing.joints.length ? 'Select a joint to edit its position, loads or support.' : 'Choose Add joint to start drawing.';
     el('truss-add-joint').hidden = tool !== 'joint';
@@ -602,6 +651,10 @@ if (!courseLesson) {
         preset:el('rectangle'),
         restore:replaceDrawing,
     });
+    if(bankTruss) {
+        el('rectangle').textContent='Restart problem';
+        practiceReturn(practiceId,grid,()=>replaceDrawing(structuredClone(bankTruss)));
+    }
     el('blank').hidden = true;
 } else el('blank').onclick = () => change(copy => { copy.joints = []; copy.bars = []; });
 el('rectangle').onclick = () => {
@@ -638,7 +691,7 @@ el<HTMLFormElement>('prediction').onsubmit = e => {
     predicted = true;
     el<HTMLButtonElement>('reveal').disabled = false;
     el('feedback').textContent = [data.ideal === 'Two-force member' ? 'Idealisation correct.' : 'Reconsider the actions at a pin.',
-        Number(data.count) === count ? 'Count correct.' : 'Recount bars, reaction components and joint equations.',
+        Number(data.count) === count ? 'Count correct.' : 'Recount members, reaction components and joint equations.',
         data.state === state ? 'Stability prediction correct.' : 'Check the independent restraint directions.',
         'Compare your motion with the joint displacements at reveal.'].join(' ');
 };
@@ -660,15 +713,15 @@ function showResponse() {
     const motionRows = motions.map((mode, i) => `<p data-motion="${mode.u.map(exact).join(',')}" data-work="${exact(mode.work)}">Mode ${i + 1} · ${drawing.joints.map((p, k) => p.id + ' (' + exact(mode.u[2 * k]) + ', ' + exact(mode.u[2 * k + 1]) + ')').join(', ')}. Virtual work of the joint loads for this motion = ${exact(mode.work)}.</p>`).join('');
     const response = el('response');
     response.hidden = false;
-    response.innerHTML = `<h2>Equilibrium of your drawing</h2><p>Straight bars with frictionless pins and loads applied only at joints carry axial force. Each joint supplies two force equations.</p>
-    <p>${m} bars + ${r} reaction components − 2 × ${j} joints = ${m + r - 2 * j}. The equilibrium matrix has rank ${rank}. There are ${2 * j - rank} independent permitted motions and ${redundancy} independent self-equilibrated force systems.</p>` +
+    response.innerHTML = `<h2>Equilibrium of your drawing</h2><p>Straight members with frictionless pins and loads applied only at joints carry axial force. Each joint supplies two force equations.</p>
+    <p>${m} members + ${r} reaction components − 2 × ${j} joints = ${m + r - 2 * j}. The equilibrium matrix has rank ${rank}. There are ${2 * j - rank} independent permitted motions and ${redundancy} independent self-equilibrated force systems.</p>` +
         (family === 'unbraced' ? '<p>The top edge can sway horizontally while A and B stay fixed. This internal mechanism changes the panel shape.</p>' :
             family === 'horizontal' ? '<p>The roller permits vertical motion at B. Its horizontal reaction passes through A, so neither support restrains rigid rotation about A.</p>' : '') +
-        (family === 'braced' || family === 'horizontal' ? '<p>ABC is a triangle. Adding joint D with bars AD and CD forms triangle ACD along AC. This construction makes the assembly a simple truss. Changing the roller direction changes its external restraint.</p>' : family === 'unbraced' ? '<p>Removing AC leaves a four-bar chain. Its sides can change their angles without changing length.</p>' : '') +
+        (family === 'braced' || family === 'horizontal' ? '<p>ABC is a triangle. Adding joint D with members AD and CD forms triangle ACD along AC. This construction makes the assembly a simple truss. Changing the roller direction changes its external restraint.</p>' : family === 'unbraced' ? '<p>Removing AC leaves a four-bar chain. Its sides can change their angles without changing length.</p>' : '') +
         motionRows + (compatible ? '' : '<p>The joint loads do nonzero virtual work on a permitted motion. Static equilibrium is impossible for this load.</p>') +
         (compatible && redundancy ? '<p>Joint equilibrium leaves redundant forces undetermined.</p>' : '') +
         (family === 'braced' ? `<h3>Whole-truss equilibrium</h3><p>Let P be the signed horizontal load at C. Here P = ${drawing.joints.find(v => v.id === 'C')!.fx} kN. Taking moments about A gives 4Bᵧ − 3P = 0. Horizontal and vertical equilibrium give Aₓ = −P and Aᵧ = −Bᵧ = −3P/4.</p>
-    <h3>Method of joints</h3><p>At unloaded D, the two noncollinear bars each carry zero force. Assume tension acts away from each joint. At C, horizontal equilibrium gives P − (4/5)F<sub>AC</sub> = 0. Vertical equilibrium gives −F<sub>BC</sub> − (3/5)F<sub>AC</sub> = 0. Thus F<sub>AC</sub> = 5P/4 and F<sub>BC</sub> = −3P/4. At B, horizontal equilibrium gives F<sub>AB</sub> = 0.</p>` : '') +
+    <h3>Method of joints</h3><p>At unloaded D, the two non-collinear members each carry zero force. Assume tension acts away from each joint. At C, horizontal equilibrium gives P − (4/5)F<sub>AC</sub> = 0. Vertical equilibrium gives −F<sub>BC</sub> − (3/5)F<sub>AC</sub> = 0. Thus F<sub>AC</sub> = 5P/4 and F<sub>BC</sub> = −3P/4. At B, horizontal equilibrium gives F<sub>AB</sub> = 0.</p>` : '') +
         (forces ? `<table aria-label="Forces"><caption>Member forces and support reactions</caption><thead><tr><th>Quantity</th><th>Signed force (kN)</th><th>Member state or reaction direction</th></tr></thead><tbody>${forces.map((f, i) => `<tr><th>${f.name}</th><td>${Number(f.value.toPrecision(7))}</td><td>${i < m ? (f.coefficient.n > 0n ? math(tensionSymbol) + ' Tension' : f.coefficient.n < 0n ? math(compressionSymbol) + ' Compression' : 'Zero') : 'Along reaction direction (signed)'}</td></tr>`).join('')}</tbody></table>
     <h3>Joint free bodies</h3><p>The equilibrium equations assume outward tension. A member in tension pulls away from the joint. A member in compression pushes towards it. Arrow lengths share a scale within each joint. Read the force magnitudes from the table. A zero-force member has no arrow.</p><div id="free-bodies" style="display:flex;flex-wrap:wrap"></div>` : '') +
         (family ? '<p id="proof-scope">Reference geometry, connectivity, supports and load pattern match the ' + family + ' rectangle theorem. The signed load P is a parameter of the proof.</p>' : '<p>The rank and equilibrium results for this edited drawing use exact rational elimination.</p>');
@@ -711,7 +764,7 @@ function showResponse() {
         response.querySelector('table[aria-label="Forces"]')?.after(answer);
     }
     const equations = document.createElement('details');
-    equations.innerHTML = '<summary>Joint equilibrium equations</summary><p>Assume tension in each bar. Each coefficient is the component of a unit vector pointing away from the joint. Reaction directions follow the supports.</p><table><thead><tr><th>Joint</th><th>ΣFₓ = 0</th><th>ΣFᵧ = 0</th></tr></thead><tbody>' + jointEquations(drawing, result) + '</tbody></table>';
+    equations.innerHTML = '<summary>Joint equilibrium equations</summary><p>Assume tension in each member. Each coefficient is the component of a unit vector pointing away from the joint. Reaction directions follow the supports.</p><table><thead><tr><th>Joint</th><th>ΣFₓ = 0</th><th>ΣFᵧ = 0</th></tr></thead><tbody>' + jointEquations(drawing, result) + '</tbody></table>';
     response.append(equations);
     const verification = document.createElement('p');
     verification.setAttribute('role', 'status');

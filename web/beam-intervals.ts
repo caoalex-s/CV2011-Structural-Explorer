@@ -102,7 +102,7 @@ export function beamExpressions(model: Model, id: string, station: number, side:
             const a = number(from), b = number(to);
             const jump = (field:string) => field+'('+b+'^-)-'+field+'('+a+'^+)';
             const integral = '\\int_{'+a+'}^{'+b+'}';
-            area = '<h4>Signed areas</h4><p>Use the interval containing the cut. Exclude concentrated actions at its ends.</p>'+
+            area = '<h4>Signed areas</h4><p>Use the interval containing the cut. Exclude point loads and applied moments at its ends.</p>'+
                 equation(jump('V')+'=-'+integral+' w\\,\\mathrm d'+axis+'='+number(part.endV-shear[0])+'\\,\\mathrm{kN}')+
                 equation(jump('M')+'='+integral+' V\\,\\mathrm d'+axis+'='+number(part.endM-moment[0])+'\\,\\mathrm{kN\\,m}');
         }

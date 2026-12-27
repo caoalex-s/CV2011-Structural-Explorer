@@ -38,7 +38,7 @@ export function springExplanation(model: Model, report: ReturnType<typeof decode
         title.textContent = 'Rotational spring between ' + memberLabel(model, model.members.find(m => m.id === reference)!) +
             ' (reference) and ' + memberLabel(model, member) + ' (connected end)';
         const law = document.createElement('p');
-        law.innerHTML = `Take counterclockwise rotation as positive. The relative rotation is ${math(String.raw`\Delta\theta=\theta_{\mathrm{end}}-\theta_{\mathrm{ref}}`)}. The spring transmits ${math(String.raw`T=k_\theta\Delta\theta`)}. It exerts ${math('+T')} on the reference and ${math('-T')} on the connected end.`;
+        law.innerHTML = `Take anticlockwise rotation as positive. The relative rotation is ${math(String.raw`\Delta\theta=\theta_{\mathrm{end}}-\theta_{\mathrm{ref}}`)}. The spring transmits ${math(String.raw`T=k_\theta\Delta\theta`)}. It exerts ${math('+T')} on the reference and ${math('-T')} on the connected end.`;
         const radians = (interval: IntervalReadout) => quantity(roundedDecimal(interval.midpoint, 8), '\\mathrm{rad}');
         const moment = (interval: IntervalReadout) => quantity(roundedDecimal(interval.midpoint, 8), measureUnits.moment);
         const substitution = document.createElement('p');
@@ -56,9 +56,9 @@ export function springExplanation(model: Model, report: ReturnType<typeof decode
                 \end{aligned}`, true));
         const action = spring.transmittedMoment.midpoint;
         const opposite = { numerator: String(-BigInt(action.numerator)), denominator: action.denominator };
-        substitution.insertAdjacentHTML('beforeend', ` The spring couples are approximately ${math(moment(spring.transmittedMoment))} on the reference and ${math(quantity(roundedDecimal(opposite, 8), measureUnits.moment))} on the connected end.`);
+        substitution.insertAdjacentHTML('beforeend', ` The spring moments are approximately ${math(moment(spring.transmittedMoment))} on the reference and ${math(quantity(roundedDecimal(opposite, 8), measureUnits.moment))} on the connected end.`);
         const balance = document.createElement('p');
-        balance.innerHTML = `For the connected end, let ${math('C')} be the sum of externally applied and support couples there, counterclockwise positive.
+        balance.innerHTML = `For the connected end, let ${math('C')} be the sum of applied moments and reaction moments there, anticlockwise positive.
             At local ${math(end === 'a' ? 'x=0' : 'x=L')}, the section moment in the local sign convention is ${math(end === 'a' ? 'M=T-C' : 'M=C-T')}.
             The checked section moment on this face is approximately ${math(moment(endFace.moment))}.`;
         box.append(title, law, substitution, balance);

@@ -34,7 +34,7 @@ export function sectionSketch(drawing: Drawing, retained: string[], centre: stri
     });
     return '<figure class="truss-partition"><svg viewBox="0 0 '+(width*scale+56)+' '+(height*scale+62)+
         '" role="img" aria-label="Retained joints '+retained.join(', ')+'. Moment centre '+centre+'.">'+
-        lines.join('')+joints.join('')+'</svg><figcaption>Filled joints belong to the retained part. Dashed members cross the cut. The ring marks the moment centre.</figcaption></figure>';
+        lines.join('')+joints.join('')+'</svg><figcaption>Filled joints belong to the retained part. Dashed members cross the cut. '+(drawing.joints.some(j=>j.id===centre)?'The ring marks the moment centre.':'The free body shows the intersection of the extended lines.')+'</figcaption></figure>';
 }
 
 type Action = { point: Joint; x: number; y: number; label: string; display?: string };
@@ -83,6 +83,9 @@ export function sectionFreeBody(drawing: Drawing, retained: string[], centre: Jo
         return `<g data-action="${name}" data-trial="${trial}">${forceSymbol(p.x,p.y,f.x,f.y,color,'',length,7,outward)}</g>`;
     });
     const pivot = position(centre);
+    const extensions = drawing.joints.includes(centre) ? '' :
+        cut.filter(f=>Math.abs((f.point.x-centre.x)*f.y-(f.point.y-centre.y)*f.x)<1e-8)
+            .map(f=>`<line x1="${position(f.point).x}" y1="${position(f.point).y}" x2="${pivot.x}" y2="${pivot.y}" stroke="${reaction}" stroke-width="1.6" stroke-dasharray="5 4"/>`).join('');
     const ring = `<circle cx="${pivot.x}" cy="${pivot.y}" r="10" fill="none" stroke="${reaction}" stroke-width="2"/>`;
     const pins = body.map(j => openJoint(position(j).x,position(j).y,4));
     frame.forEach(j => labels.push({origin:position(j),text:j.id}));
@@ -102,6 +105,6 @@ export function sectionFreeBody(drawing: Drawing, retained: string[], centre: Jo
     const view = [x,y,Math.max(...xs)+30-x,Math.max(...ys)+25-y].join(' ');
     return `<figure class="truss-partition truss-free-body"><svg viewBox="${view}"
         role="img" aria-label="Free body of ${retained.join(', ')}. Cut forces point outwards. Moment centre ${centre.id}.">
-        ${bars.join('')}${ring}${actions.join('')}${pins.join('')}${text.join('')}</svg>
+        ${extensions}${bars.join('')}${ring}${actions.join('')}${pins.join('')}${text.join('')}</svg>
         <figcaption>Retained part. Cut arrows show assumed tension. Applied forces and reactions share one scale.</figcaption></figure>`;
 }

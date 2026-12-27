@@ -8,7 +8,7 @@ const figures = {
     caption: 'Left segment of length $x$.',
   },
   'cut-roller': {
-    alt: 'On the right of D the vertical roller reaction has a lever arm of 3 m. The clockwise couple acts at the roller.',
+    alt: 'On the right of D the vertical roller reaction has a lever arm of 3 m. The clockwise applied moment acts at the roller.',
     caption: 'Right segment at $D$.',
   },
   'girder-first': {
@@ -24,7 +24,7 @@ const figures = {
     caption: 'Right segment for $3<x<4$.',
   },
   'tip-outer': {
-    alt: 'The right segment carries a downward tip force of 40 kN and a clockwise couple of 100 kN m.',
+    alt: 'The right segment carries a downward point load of 40 kN at the free end and a clockwise applied moment of 100 kN m.',
     caption: 'Right segment for $3<x<5$.',
   },
   'tip-inner': {
@@ -32,7 +32,7 @@ const figures = {
     caption: 'Right segment for $0<x<3$, with $s=3-x$.',
   },
   'cut-free': {
-    alt: 'The left segment carries a downward tip force, a counterclockwise tip couple and a triangular resultant a distance x over three from the cut.',
+    alt: 'The left segment carries a downward point load, an anticlockwise moment at the free end and a triangular resultant a distance x over three from the cut.',
     caption: 'Free end and retained load.',
   },
   'jump-force': {
@@ -40,8 +40,8 @@ const figures = {
     caption: 'Downward force $P$.',
   },
   'jump-couple': {
-    alt: 'The clockwise applied couple C acts between a clockwise left end moment and a counterclockwise right end moment.',
-    caption: 'Clockwise couple $C$.',
+    alt: 'The clockwise applied moment C acts between a clockwise left end moment and an anticlockwise right end moment.',
+    caption: 'Clockwise applied moment $C$.',
   },
   'transfer-point-cut': {
     alt: 'Left segment beyond C. The pin reaction is 10 kN upwards and the 16 kN load acts 3 m from A.',
@@ -57,15 +57,15 @@ const figures = {
   },
   'transfer-point': {
     alt: 'An 8 m simply supported beam has a pin at A and roller at B. A downward force of 16 kN acts at C, 3 m from A.',
-    caption: 'Point force at $C$.',
+    caption: 'Point load at $C$.',
   },
   'transfer-cantilever': {
     alt: 'A 4 m cantilever fixed at A carries 4 kN/m downwards throughout and 6 kN upwards at the free end B.',
-    caption: 'Cantilever with an upward tip force.',
+    caption: 'Cantilever with an upward point load at the free end.',
   },
   'transfer-mixed': {
     alt: 'An 8 m simply supported beam carries 4 kN/m downwards over the first 4 m to C and 8 kN downwards at D, 6 m from A.',
-    caption: 'Partial loading and a point force.',
+    caption: 'Partial loading and a point load.',
   },
   'element-normal': {
     alt: 'The normal force points outwards on each face.',
@@ -76,11 +76,11 @@ const figures = {
     caption: 'Clockwise tendency, $V>0$.',
   },
   'element-moment': {
-    alt: 'The bending moment acts clockwise on the left face and counterclockwise on the right.',
+    alt: 'The bending moment acts clockwise on the left face and anticlockwise on the right.',
     caption: 'Sagging, $M>0$.',
   },
   'element-load': {
-    alt: 'A uniform load q acts downwards over length h. Shear acts up on the left and down on the right. The left moment acts clockwise and the right one counterclockwise.',
+    alt: 'A uniform load q acts downwards over length h. Shear acts up on the left and down on the right. The left moment acts clockwise and the right one anticlockwise.',
     caption: 'Beam element of length $h$ under a uniform load $q$.',
   },
   'two-segments': {
@@ -104,12 +104,12 @@ const figures = {
     caption: 'Triangular load.',
   },
   'practice-roller': {
-    alt: 'A 6 m span has a pin at A, a roller at B and midpoint D. A clockwise couple of 20 kN m acts at B.',
-    caption: 'End couple.',
+    alt: 'A 6 m span has a pin at A, a roller at B and midpoint D. A clockwise applied moment of 20 kN m acts at B.',
+    caption: 'Applied moment at the end.',
   },
   'practice-couples': {
-    alt: 'The pin at A and roller at B are 6 m apart. The 12 kN m couples act clockwise at A and counterclockwise at B. A 50 kN force acts downwards at D, 4 m from A.',
-    caption: 'Opposing end couples.',
+    alt: 'The pin at A and roller at B are 6 m apart. The 12 kN m applied moments act clockwise at A and anticlockwise at B. A 50 kN force acts downwards at D, 4 m from A.',
+    caption: 'Opposing applied moments.',
   },
   'practice-trapezoid': {
     alt: 'A cantilever is free at A and fixed at B. The downward intensity increases from 0.5 to 3.5 kN/m over 9 m. C lies 3 m from A.',
@@ -120,11 +120,11 @@ const figures = {
     caption: 'Floor beam reactions on the girder.',
   },
   'practice-tip': {
-    alt: 'A 5 m cantilever fixed at A carries 10 kN/m downwards over the first 3 m and 50 kN downwards at 3 m. A downward force of 40 kN and a clockwise couple of 100 kN m act at the tip.',
+    alt: 'A 5 m cantilever fixed at A carries 10 kN/m downwards over the first 3 m and 50 kN downwards at 3 m. A downward force of 40 kN and a clockwise applied moment of 100 kN m act at the tip.',
     caption: 'Part-span load and tip actions.',
   },
   'practice-free': {
-    alt: 'A 5 m cantilever is fixed at B. A downward force of 4 kN and a counterclockwise couple of 2 kN m act at the free end A. The downward intensity rises from zero at A to 1.5 kN/m at B.',
+    alt: 'A 5 m cantilever is fixed at B. A downward force of 4 kN and an anticlockwise applied moment of 2 kN m act at the free end A. The downward intensity rises from zero at A to 1.5 kN/m at B.',
     caption: 'Loads on the cantilever.',
   },
   'practice-resultants': {
@@ -140,7 +140,7 @@ const figures = {
     caption: 'Secondary beam.',
   },
   'right-couple': {
-    alt: 'The right segment from D to B carries the roller reaction and a 12 kN m counterclockwise couple. The point force is outside this free body.',
+    alt: 'The right segment from D to B carries the roller reaction and a 12 kN m anticlockwise applied moment. The point load is outside this free body.',
     caption: 'Right segment at $D^+$.',
   },
   'central-equilibrium': {
@@ -160,7 +160,7 @@ const figures = {
     caption: 'Uniformly loaded cantilever.',
   },
   'tip-check': {
-    alt: 'The 6 kN resultant acts 0.5 m from the cut and the 8 kN tip force acts 1 m from the cut.',
+    alt: 'The 6 kN resultant acts 0.5 m from the cut and the 8 kN point load acts 1 m from the cut.',
     caption: String.raw`Right segment at $x=2\,\mathrm{m}$.`,
   },
   'mixed-beam': {
@@ -180,7 +180,7 @@ const figures = {
     caption: String.raw`Internal actions in (a) a truss member and (b) a beam.`,
   },
   faces: {
-    alt: 'On the left segment the normal force points right, the shear force points down, and the moment acts counterclockwise. All three directions reverse on the right segment.',
+    alt: 'On the left segment the normal force points right, the shear force points down, and the moment acts anticlockwise. All three directions reverse on the right segment.',
     caption: String.raw`Positive internal actions at one cut.`,
   },
   'off-centre': {
@@ -200,7 +200,7 @@ const figures = {
     caption: String.raw`Right segment of length $3-x$.`,
   },
   couple: {
-    alt: 'The left segment carries an upward reaction of 7 kN, a downward force of 12 kN, and a clockwise couple of 6 kN m.',
+    alt: 'The left segment carries an upward reaction of 7 kN, a downward force of 12 kN, and a clockwise applied moment of 6 kN m.',
     caption: String.raw`Left segment for $4<x<6\,\mathrm{m}$.`,
   },
   triangle: {
@@ -208,7 +208,7 @@ const figures = {
     caption: String.raw`Resultant of the triangular load on the left segment.`,
   },
   'right-fixed': {
-    alt: 'A force of 3 kN acts downwards and a couple of 4 kN m acts counterclockwise at A. The resultant of the triangular load acts downwards.',
+    alt: 'A force of 3 kN acts downwards and an applied moment of 4 kN m acts anticlockwise at A. The resultant of the triangular load acts downwards.',
     caption: String.raw`Left segment of the cantilever fixed at $B$.`,
   },
 };

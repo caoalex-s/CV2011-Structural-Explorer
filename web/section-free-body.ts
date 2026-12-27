@@ -50,7 +50,7 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
     function actionRow(station: number, X: number, Y: number, C: number, name: string) {
         const position = math('x = ' + quantity(formatSectionResult(station * length), measureUnits.length));
         const components = math(quantity(`(${formatSectionResult(X)}, ${formatSectionResult(Y)})`, measureUnits.force));
-        rows.push(`<li>${name} at ${position}, with force ${components} and couple ${math(quantity(formatSectionResult(C), measureUnits.moment))}.</li>`);
+        rows.push(`<li>${name} at ${position}, with force ${components} and moment ${math(quantity(formatSectionResult(C), measureUnits.moment))}.</li>`);
     }
     function externalAction(station: number, fx: number, fy: number, moment: number, name: string,
         color: string, gap = 0, fromOrigin = false, arrowLength = 42) {
@@ -192,6 +192,6 @@ export function sectionFreeBody(model: Model, analysis: Analysis, memberId: stri
         `;
     if (trial) return figure+`<p class="small" id="fbd-description${suffix}">The cut actions are assumed positive. A negative answer reverses the corresponding arrow.</p></figure>`;
     return figure+`<p class="fbd-values">${cutActions}</p>
-        <p class="small" id="fbd-description${suffix}">The zigzag marks the cut. The ${portionName} segment is retained. The arrows show the actual directions of the forces and couples.${directions}</p>
-        <details><summary>Forces and couples on the free body</summary><p>The local coordinate ${math('x')} runs from the member start to its end. Force components are in member axes. Couples in this list are positive counterclockwise. ${freeTip ? '' : `The net action at ${math(node)} includes the forces and couples transferred or applied at that end.`}</p><ul>${rows.join('')}</ul></details></figure>`;
+        <p class="small" id="fbd-description${suffix}">The zigzag marks the cut. The ${portionName} segment is retained. The arrows show the actual directions of the forces and moments.${directions}</p>
+        <details><summary>Forces and moments on the free body</summary><p>The local coordinate ${math('x')} runs from the member start to its end. Force components are in member axes. Moments in this list are positive anticlockwise. ${freeTip ? '' : `The net action at ${math(node)} includes the forces and moments transferred or applied at that end.`}</p><ul>${rows.join('')}</ul></details></figure>`;
 }

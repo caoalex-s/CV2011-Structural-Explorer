@@ -1,14 +1,15 @@
 /** Hand-solution sequences for editable ideal trusses. */
+import { sectionCentres } from './section-centres.js';
 import { trussReactionFigure } from './reaction-figure.js';
 import { jointFreeBody } from './joint-free-body.js';
 import { directionTriangle } from './truss-directions.js';
 import { sectionSketch, sectionFreeBody } from './truss-section-sketch.js';
 import { balanceLine, signedMember } from './truss-notation.js';
 import { solve, halfUnit, type Drawing, type Joint } from './ideal-truss.js';
-import { integer, mul, fraction, type Fraction } from './frame-rational.js';
+import { add, integer, mul, fraction, type Fraction } from './frame-rational.js';
 import { math, measureUnits, quantity } from './math.js';
 
-type Force = { display?: string; label: string; point: Joint; x: number; y: number; projections?: [number, number] };
+type Force = { otherEnd?: string; display?: string; label: string; point: Joint; x: number; y: number; projections?: [number, number] };
 type Part = { hinge: Joint; joints: Set<string> };
 type Balance = { part?: Part; unknowns: Force[]; known: Force[]; centre: Joint; values: number[] };
 type Side = 'left' | 'right';
@@ -119,7 +120,7 @@ function direction(point: Joint, other: Joint, label: string): Force {
 // Keep the drawing's end order on the page. The sorted key is used only for
 // matching the two ends of a bar in the existing joint and section APIs.
 function member(point: Joint, other: Joint, bar: [string,string]): Force {
-    return { ...direction(point, other, 'F_{' + memberName(bar) + '}'), display: 'F_{' + bar.join('') + '}' };
+    return { ...direction(point, other, 'F_{' + memberName(bar) + '}'), otherEnd:other.id, display: 'F_{' + bar.join('') + '}' };
 }
 
 type Line = 'x' | 'y' | Joint;
@@ -176,17 +177,19 @@ function workedSteps(drawing: Drawing) {
     function line(balance: Balance, axis: Line, part?: Part) {
         const name = typeof axis === 'string' ? 'F_' + axis : 'M_{' + axis.id + '}';
         const terms: string[] = [];
+        const denominator = typeof axis==='object' && 'denominator' in axis ? Number(axis.denominator) : 2;
+        const units = (value:number)=>BigInt(Math.round(value*denominator));
         const onBody = (force: Force) => !part || part.joints.has(force.point.id);
         for (const force of balance.unknowns.filter(onBody)) {
             const vector = components(force);
             const scale = Number.isInteger(vector.dx) && Number.isInteger(vector.dy) ? 1 : 2;
             const dx = scale * vector.dx, dy = scale * vector.dy;
             const p = project(dx,dy,force.point,axis);
-            if (!p) continue;
+            if (!units(p)) continue;
             const length = Math.sqrt(dx*dx+dy*dy);
             const {factor,square} = radical(dx*dx+dy*dy);
             // A moment arm can itself be a half metre.
-            const ratio = !Number.isInteger(p) ? magnitude(fraction(BigInt(2*p), BigInt(2*(dx*dx+dy*dy))), dx*dx+dy*dy) :
+            const ratio = !Number.isInteger(p) ? magnitude(fraction(units(p),BigInt(denominator)*BigInt(dx*dx+dy*dy)), dx*dx+dy*dy) :
                 Number.isInteger(length) ? magnitude(fraction(BigInt(p),BigInt(length))) :
                 Math.abs(p) % factor === 0 ? (p < 0 ? '-' : '') + '\\frac{' + Math.abs(p)/factor + '}{\\sqrt{' + square + '}}' :
                 magnitude(fraction(BigInt(p),BigInt(dx*dx+dy*dy)),dx*dx+dy*dy);
@@ -201,10 +204,12 @@ function workedSteps(drawing: Drawing) {
                 // A known inclined force can give two signed moment terms.
                 for (const [direction,arm] of [[dy,force.point.x-axis.x],[dx,axis.y-force.point.y]]) {
                     const component = mul(halfUnit(direction),coefficient);
-                    if (!arm || !component.n) continue;
+                    if (!units(arm) || !component.n) continue;
                     const sign = (component.n < 0n) !== (arm < 0) ? '-' : '';
                     const size = magnitude(component).replace(/^-/,'');
-                    terms.push(sign + size + '(' + Math.abs(arm) + ')');
+                    const distance = Number.isInteger(2*arm) ? Math.abs(arm) :
+                        magnitude(fraction(units(Math.abs(arm)),BigInt(denominator)));
+                    terms.push(sign + size + '(' + distance + ')');
                 }
             }
         }
@@ -222,7 +227,23 @@ function workedSteps(drawing: Drawing) {
             '. Taking moments about the pin eliminates both forces it transmits.</p>' + line(balance,part.hinge,part) : '';
         return geometry + momentLine + componentLines + extra;
     }
-    return { show, answer, line, complete:(balance: Balance, includeMoment: boolean) =>
+    // Resolve the two cut members on either side of the common pin.
+    // The point load at the pin is a separate external action on its body.
+    function pinForce(pin:string, cut:Force[]) {
+        const incident = cut.filter(f => f.otherEnd === pin || f.point.id === pin);
+        if (incident.length < 2) return '';
+        const lines = axes.map(axis => {
+            const values = incident.map(force => {
+                const {dx,dy,coefficient} = components(force);
+                return mul(halfUnit(axis==='x' ? dx : dy), coefficient);
+            });
+            const terms = values.map(value=>magnitude(value)).join('+').replaceAll('+-','-');
+            return equations(pin+'_'+axis+'='+terms+'='+quantity(magnitude(values.reduce(add)),measureUnits.force));
+        });
+        return '<h4>Pin force</h4><p>At '+math(pin)+', add the components of '+
+            math(incident.map(f=>f.display).join(', '))+' acting on the retained part.</p>'+lines.join('');
+    }
+    return { show, answer, line, pinForce, complete:(balance: Balance, includeMoment: boolean) =>
         show(balance,includeMoment) + balance.unknowns.map(answer).join('') };
 }
 
@@ -315,7 +336,9 @@ export function trussBySection(drawing: Drawing, cut: number, axis: 'x' | 'y', s
 
 export function retainedSection(drawing: Drawing, ids: string[], centreId: string, explain = false) {
     const support = supportBalance(drawing);
-    const centre = drawing.joints.find(joint => joint.id === centreId);
+    const centre = centreId.startsWith('@')
+        ? sectionCentres(drawing,new Set(ids)).find(choice=>choice.key===centreId)?.point
+        : drawing.joints.find(joint => joint.id === centreId);
     const retained = (point: Joint) => ids.includes(point.id);
     if (!support || !centre || !ids.length || ids.some(id => !drawing.joints.some(j => j.id === id))) return;
     const ends = new Map(drawing.joints.map(point => [point.id, point]));
@@ -432,7 +455,7 @@ export function renderTrussJoints(drawing: Drawing, focus = '', continuous = fal
 
 }
 
-function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSection>) {
+function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSection>, pinJoint?:string) {
     if (!outcome) return '';
     const work = workedSteps(drawing);
     if (!work) return '';
@@ -495,13 +518,14 @@ function sectionSolution(drawing: Drawing, outcome: ReturnType<typeof retainedSe
     const other = drawing.joints.filter(p => p !== section.centre)
         .sort((a,b) => activeAt(a).length-activeAt(b).length)
         .find(p => activeAt(p).length && work.line(result,p));
-    return reactions + start + equilibrium + geometry + sequence + (other ?
+    const pin = pinJoint ? work.pinForce(pinJoint, cutForces) : '';
+    return reactions + start + equilibrium + geometry + sequence + pin + (other ?
         '<h4 data-study-step="Check" data-use-cut>Moment check</h4><p>Substitute the signed forces and take moments about ' + math(other.id) +
         '.</p>' + work.line(result,other) : '');
 }
 
-export function renderRetainedSection(drawing: Drawing, ids: string[], centre: string) {
-    return sectionSolution(drawing,retainedSection(drawing,ids,centre,true));
+export function renderRetainedSection(drawing: Drawing, ids: string[], centre: string, pinJoint?:string) {
+    return sectionSolution(drawing,retainedSection(drawing,ids,centre,true),pinJoint);
 }
 
 export function renderTrussSection(drawing: Drawing, cut: number, axis: 'x' | 'y', side: Side, centre: string): string {

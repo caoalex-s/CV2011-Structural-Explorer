@@ -180,6 +180,8 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         });
     }
     function clear(message: string) {
+        // The verified checker has fixed wording. Use the course term in the interface.
+        message = message.replace('vertical distributed loads', 'vertical line loads');
         checkFailed = /limit|timed out|inconclusive|failed|unavailable/i.test(message);
         onStatus?.(message);
         cancelProposal?.();
@@ -213,10 +215,10 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
                 amplitude.closest('label')!.hidden = true;
                 // The workspace owns the distance and limit controls. Starting
                 // the checker must not reveal the underlying member fraction.
-                host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')}, fixed or pin supports, and rollers at 0, 90, 180, or 270 degrees. Point forces, couples, and linearly varying vertical loads may act over partial or overlapping member intervals. Distributed loads may change sign. Drawing labels are downward positive; the stored global-y forces are upward positive. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are supported within the arithmetic and one-second limits. Inputs retain their exact parsed binary64 values. Source and certificate rationals allow 128 digits, with 256 digits for normalized candidate intermediates and 513 before reduction. The packet limit is 1 MiB. A limit or timeout is inconclusive. ${math('N')} is positive in tension, ${math('M')} is positive in sagging, ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is counterclockwise. The main canvas draws numerical curves. In the whole-member worked solution, the sketch uses the checked polynomial coefficients. The tables give the checked section values and extrema. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding. Edits are checked locally without invoking the Lean kernel.`;
+                host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')}, fixed or pin supports, and rollers at 0, 90, 180, or 270 degrees. Point loads, applied moments, and linearly varying vertical loads may act over partial or overlapping member intervals. Line loads may change sign. Drawing labels are downward positive; the stored global-y forces are upward positive. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are supported within the arithmetic and one-second limits. Inputs retain their exact parsed binary64 values. Source and certificate rationals allow 128 digits, with 256 digits for normalized candidate intermediates and 513 before reduction. The packet limit is 1 MiB. A limit or timeout is inconclusive. ${math('N')} is positive in tension, ${math('M')} is positive in sagging, ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is anticlockwise. The main canvas draws numerical curves. In the whole-member worked solution, the sketch uses the checked polynomial coefficients. The tables give the checked section values and extrema. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding. Edits are checked locally without invoking the Lean kernel.`;
                 if (starting.supportsInclinedFrames) {
                     host.querySelector('#portal-introduction')!.textContent = 'For a determinate beam or rigid frame, start with the support reactions and equilibrium at the selected cut. Local checking gives checked values or intervals for supported drawings.';
-                    host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')} and rigid joints. Supports may be fixed, pinned, or rollers at arbitrary finite degree angles. Point forces, couples, and linearly varying vertical loads may act over partial or overlapping member intervals. Original parsed binary64 coordinates, angles, and actions define the real model. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are admitted within the arithmetic budget and 1 MiB packet limit. The exact-cardinal route has a one-second deadline. Inclined requests have a ${inclinedDeadlineMilliseconds / 1000}-second deadline and original-coordinate partial-load checks allow up to 150 seconds per worker. Requests are cancelled when the drawing or selected section changes. A timeout or failed enclosure check is inconclusive and does not establish a mechanism. ${math('N')} is positive in tension, ${math('M')} is positive in sagging with ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is counterclockwise. The main canvas draws numerical curves. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding.`;
+                    host.querySelector('#portal-scope')!.innerHTML = `The checker covers linear Euler–Bernoulli frames with positive ${math('EA')} and ${math('EI')} and rigid joints. Supports may be fixed, pinned, or rollers at arbitrary finite degree angles. Point loads, applied moments, and linearly varying vertical loads may act over partial or overlapping member intervals. Original parsed binary64 coordinates, angles, and actions define the real model. Up to 8 members, 16 nodes, 16 active points, 16 segments, 16 supports, and 16 loads are admitted within the arithmetic budget and 1 MiB packet limit. The exact-cardinal route has a one-second deadline. Inclined requests have a ${inclinedDeadlineMilliseconds / 1000}-second deadline and original-coordinate partial-load checks allow up to 150 seconds per worker. Requests are cancelled when the drawing or selected section changes. A timeout or failed enclosure check is inconclusive and does not establish a mechanism. ${math('N')} is positive in tension, ${math('M')} is positive in sagging with ${math(String.raw`\mathrm{d}M/\mathrm{d}x=V`)}, global ${math('y')} is upward, and rotation is anticlockwise. The main canvas draws numerical curves. Acceptance relies on the proved compiled checker, its compiler and runtime, and the decoder and input binding.`;
                 }
             }
             if (starting.supportsHingeFrames) {
@@ -228,7 +230,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
                 host.querySelector('#portal-scope')!.textContent = 'Inclined members and roller directions use interval arithmetic. A release preserves the joint translations and gives the member end its own rotation. An inconclusive calculation leaves stability undetermined.';
             }
             if (starting.supportsSprings) {
-                host.querySelector('#portal-introduction')!.textContent = 'Generate the shear and moment diagrams for the selected member and inspect the rotations and transmitted couple at each spring.';
+                host.querySelector('#portal-introduction')!.textContent = 'Generate the shear and moment diagrams for the selected member and inspect the rotations and transmitted moment at each spring.';
                 host.querySelector('#portal-scope')!.textContent = 'The checker uses the rotational stiffness specified at each connected end. Translations are shared at the joint. The whole-member check uses the specified spring stiffness and the solved equilibrium. On inclined members the table encloses physical locations and ordinates. A failed interval check leaves stability undetermined.';
             }
             update(member, parameter);
@@ -357,7 +359,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
                 const role = typeof endConnection(drawing, m, end).rotation === 'number' ? 'spring-connected end rotation' : face.released ? 'independent released-end rotation' :
                     referenceMember(drawing, face.node) === m.id ? 'reference rotation at the joint' : 'shares the reference rotation';
                 const couples = drawing.loads.filter(load => load.kind === 'moment' && load.member === m.id && load.t === face.end);
-                const actions = couples.length ? `Applied ${couples.length === 1 ? 'couple' : 'couples'} on this end as drawn, ${couples.map(load => `${load.mz} kN m`).join(', ')} (counterclockwise positive).` : 'No couple is applied to this end.';
+                const actions = couples.length ? `Applied ${couples.length === 1 ? 'moment' : 'moments'} on this end as drawn, ${couples.map(load => `${load.mz} kN m`).join(', ')} (anticlockwise positive).` : 'There is no applied moment at this end.';
                 return `Node ${labels.get(face.node)}, member ${memberLabel(drawing, m)} (${role}). Shared displacement ux ≈ ${roundedDecimal(face.ux.midpoint, 6)} m, uy ≈ ${roundedDecimal(face.uy.midpoint, 6)} m. Rotation ≈ ${roundedDecimal(face.rotation.midpoint, 6)} rad. ${actions} Section moment ≈ ${roundedDecimal(face.moment.midpoint, 6)} kN m.`;
             });
             const presentation = renderIntervalValues(values, drawing);
@@ -424,7 +426,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
             acceptedGeneration = () => {
                 if (!requests.isCurrent(token) || checker !== runtime) return;
                 const teaching = ['The connected ends move together horizontally and vertically. Each released end has its own rotation.'];
-                if (frame.kind === 'solution') teaching.push('Balance moments on each released end. With no applied couple or rotational restraint there, the internal end moment is zero. A couple acts on the member selected in the drawing.');
+                if (frame.kind === 'solution') teaching.push('Balance moments on each released end. With no applied moment or rotational restraint there, the internal end moment is zero. An applied moment acts on the member selected in the drawing.');
                 workedOutput.replaceChildren(...paragraphs([...teaching, ...lines]));
                 workedOutput.hidden = false; collapse.hidden = false; collapse.textContent = 'Collapse solution';
                 collapse.setAttribute('aria-expanded', 'true');
@@ -547,7 +549,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         clear(enabled ? 'Checking current drawing…' : 'This section has not been checked. The first check may reload the workspace.');
         if (pendingGeneration && !courseSolutionKey) showCourseSolution();
         if (modelAtPresent().loads.some(load => load.direction !== undefined)) {
-            clear('Numerical analysis. The compiled checker covers distributed loads entered along global downward only.');
+            clear('Numerical analysis. The compiled checker covers line loads entered along global downward only.');
             return;
         }
         let snapshot: Model;

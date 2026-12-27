@@ -1,0 +1,224 @@
+---
+import LessonLayout from '../../layouts/LessonLayout.astro';
+import CourseProse from '../../components/CourseProse.astro';
+import Formula from '../../components/Math.astro';
+import FigureViewer from '../../components/FigureViewer.astro';
+import '../../styles/textbook.css';
+import '../../styles/practice.css';
+import ProblemPager from '../../components/ProblemPager.astro';
+import { problems, assessmentLabels } from '../../practice/problems';
+import { tensionSymbol, compressionSymbol } from '../../../web/truss-notation';
+import { feedbackFor } from '../../practice/feedback';
+import { diagram } from '../../practice/diagrams';
+export function getStaticPaths() {
+  return problems.map(problem=>({params:{problem:problem.id},props:{problem}}));
+}
+interface Props { problem:(typeof problems)[number] }
+const {problem:p}=Astro.props;
+const parts = p.parts.map((part, index) => ({
+  ...part,
+  letter: '(' + String.fromCharCode(97 + index) + ')',
+}));
+const hasUnits = parts.some(part => part.answers?.some(answer => answer.unit));
+const base=import.meta.env.BASE_URL;
+const directory=base+'practice/';
+const models:Record<string,string[][]>={
+  s1:[['s1','Floor roller'],['s1-wall','Wall roller']],
+  s2:[['s2','Truss I'],['s2-flat','Truss II']],
+  l2:[['l2-edge','Edge beam'],['l2','Interior beam']],
+  j1:[['j1','Truss II']],
+  j3:[['j3','Unloaded joint'],['j3-loaded','Additional load']],
+};
+const sandbox=(id:string)=>base+'?practice='+id+([2,3].includes(p.week)?'&exercise=ideal-planar-truss':'')+'#sandbox';
+const index=problems.findIndex(q=>q.id===p.id);
+const hintCaptions: Record<string, string> = {
+  s1:'Roller orientation',j1:'Roof joint',t3:'One possible section',t5:'Inclined chord',t6:'Joint $B$',t7:'Common pin',m3:'Load boundaries',
+  l2: 'Midway between the beams',
+  h5: 'Free body of span $DE$',
+  s2: 'Support reaction directions',
+  j3: 'Members at joint $B$',
+  j7: 'Member $3$–$4$',
+  t4: 'Member $3$–$6$',
+  m4: 'Resultant of the line load',
+  m7: 'Bending moment at each internal hinge',
+};
+const caption:Record<string,string>={
+  j1:'Truss arrangements',s1:'Floor and wall rollers',
+  l2:'Slab and supporting beams',
+  s2:'Pin at $A$ · rollers at $B$ and $C$',
+  t4:'Dashed line · section through three members',
+};
+---
+<LessonLayout textbook title={p.number+' '+p.title+' · Practice'} description={p.description}>
+  <article class="bank" data-problem={p.id} data-items={JSON.stringify(problems.map(({id,title,assessment,week})=>({id,title,assessment,week})))}>
+    <ProblemPager index={index} />
+    <header class="problem-head">
+      <p class="eyebrow">{p.difficulty} · {assessmentLabels[p.assessment]}</p>
+      <h1><span class="problem-number">{p.number}</span> {p.title}</h1>
+      <a class="problem-course" data-course href={base+'learn/week-'+p.week+'/?fromPractice='+p.id+'#'+p.lesson}>Week 0{p.week} · {p.topic} ↗</a>
+      <p class="credit">{p.source.includes('Original problem')?'':'Adapted from '}{p.source}</p>
+    </header>
+    <div class="problem-body">
+      <section aria-label="Problem">
+        <figure class="cut-figure bank-figure" aria-label={p.description}>
+          {p.id==='j1' && <img class="bank-roof" src={base+'week02/roof-3d.svg'} alt="Purlins running between roof trusses"/>}
+          <div set:html={diagram(p.id)}></div>
+          <figcaption><CourseProse text={caption[p.id]??'Loading and supports'}/></figcaption>
+        </figure>
+        <p class="prompt"><CourseProse text={p.introduction}/></p>
+        <ol class="part-list">
+          {parts.map(part => (
+            <li><span class="part-letter">{part.letter}</span><span><CourseProse text={part.question}/></span></li>
+          ))}
+        </ol>
+      </section>
+      <section class="attempt" aria-label="Check results">
+        <h2>Check your results</h2>
+        <p class="precision">Check one result at a time or several together.{hasUnits && ' Round to at least two decimal places.'}</p>
+        <p class="part-progress" hidden></p>
+        <p class="storage-warning" role="status" hidden>Progress could not be saved in this browser.</p>
+        <form id="attempt" autocomplete="off">
+          {parts.map((part,partIndex) => (
+            <div class="part-results" id={'part-'+(partIndex+1)}>
+              <span class="part-letter">{part.letter}</span>
+              <div>
+                {part.compare && <label class="review-part">
+                  <input type="checkbox" data-review />
+                  <span><span class="part-sr">Part {part.letter} </span><CourseProse text={part.compare}/></span>
+                </label>}
+                {part.answers?.map((answer, index) => {
+                  const name = part.letter + index;
+                  const feedback = 'feedback' + name;
+                  return (
+                    <div class="entry" data-value={answer.value} data-tolerance={answer.unit ? 0.005000001 : 0}>
+                      {answer.choices ? (
+                        <fieldset aria-describedby={feedback}>
+                          <legend><span class="part-sr">Part {part.letter} </span><CourseProse text={answer.label}/></legend>
+                          {answer.choices.map((choice,j) => <label><input type="radio" name={name} value={j}/> {choice}</label>)}
+                        </fieldset>
+                      ) : (
+                        <label class="quantity">
+                          <span><span class="part-sr">Part {part.letter} </span><CourseProse text={answer.label}/></span>
+                          <input type="text" name={name} spellcheck="false" aria-describedby={feedback}/>
+                          {answer.unit && <Formula tex={answer.unit}/>}
+                        </label>
+                      )}
+                      <div class="entry-tip" hidden id={feedback}>
+                        <p data-retry><CourseProse text={answer.retry}/></p>
+                        <p data-invalid hidden>Enter a number or a fraction without units. The denominator must be nonzero.</p>
+                        {feedbackFor(p.id,name,answer).map(prompt=>(
+                          <div data-match={prompt.value} hidden>
+                            <p><CourseProse text={prompt.text}/></p>
+                            {prompt.memberSign && <div class="member-signs">
+                              <span><Formula tex={tensionSymbol}/>Tension <Formula tex="F>0"/></span>
+                              <span><Formula tex={compressionSymbol}/>Compression <Formula tex="F<0"/></span>
+                            </div>}
+                            {prompt.diagram && <div class="retry-figure" set:html={diagram(prompt.diagram)}></div>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div class="actions-bank">
+            <button class="primary" type="submit">Check</button>
+            <button type="button" class="link-button" aria-controls="hint" aria-expanded="false">Hints</button>
+            <button type="reset" class="link-button" title="Clear this problem and its saved answers" hidden>Reset</button>
+          </div>
+          <p role="status" id="outcome"></p>
+        </form>
+        <div id="hint" hidden>
+          <figure class="cut-figure bank-figure">
+            <div set:html={diagram('hint-'+p.id)}></div>
+            <figcaption><CourseProse text={hintCaptions[p.id]}/></figcaption>
+          </figure>
+          <ol class="part-list">
+            {parts.map(part => (
+              <li><span class="part-letter">{part.letter}</span><span><CourseProse text={part.hint}/></span></li>
+            ))}
+          </ol>
+        </div>
+        <button type="button" class="link-button solution-toggle" aria-controls="solution" aria-expanded="false">Show worked solution</button>
+      </section>
+    </div>
+    <section id="solution" hidden aria-labelledby="solution-title">
+      <h2 id="solution-title" tabindex="-1">Worked solution</h2>
+      {parts.map(step=>(
+        <section class="bank-step solution-row">
+          <div>
+            <h3><span>{step.letter}</span> <CourseProse text={step.title}/></h3>
+            <p><CourseProse text={step.text}/></p>
+            {step.equations?.map(tex=><Formula display tex={tex}/>)}
+          </div>
+          <figure class="cut-figure bank-figure">
+            {step.diagram==='j1-roof' && <img class="bank-roof" src={base+'week02/roof-frame.svg'} alt="Line load on the ridge purlin"/>}
+            <div set:html={diagram(step.diagram)}></div>
+            <figcaption><CourseProse text={step.caption ?? step.title}/></figcaption>
+          </figure>
+        </section>
+      ))}
+      {p.id==='j7' && (
+        <p class="prediction"><CourseProse text="Move the point load at $9$ to $7$. Will member $3$–$6$ still carry zero force?"/> <a href={directory+'t4/'}>Loss of symmetry →</a></p>
+      )}
+      {p.id==='h5' && (
+        <p class="prediction"><CourseProse text={String.raw`Increase the line load on $EG$ to $5\,\mathrm{kN/m}$. Which support reactions will change?`}/> <a href={directory+'m7/'}>Maximum bending moment →</a></p>
+      )}
+      {p.id==='t4' && (
+        <section class="bank-comparison solution-row">
+          <div>
+            <h3>Load position</h3>
+            <p><CourseProse text="In the upper truss the loads at $5$ and $9$ are symmetric. The dashed member $3$–$6$ carries no force. Moving the load from $9$ to $7$ increases the reaction at $1$. The downward component of the force in member $3$–$6$ balances the difference between the reaction at $1$ and the load at $5$."/></p>
+            <a href={directory+'j7/'}>Symmetric loads →</a>
+          </div>
+          <figure class="cut-figure bank-figure">
+            <div set:html={diagram('symmetry')}></div>
+            <figcaption><CourseProse text="Force in member $3$–$6$"/></figcaption>
+          </figure>
+        </section>
+      )}
+      {p.id==='m7' && (
+        <>
+          <section class="bank-comparison solution-row">
+            <div>
+              <h3>Whole beam</h3>
+              <p><CourseProse text="At $D$ and $E$ the bending moment is zero. At the point load on $DE$, the shear force jumps from positive to negative. On $FG$, it decreases continuously through zero. Each change in sign gives a local maximum of the bending moment."/></p>
+            </div>
+            <figure class="cut-figure bank-figure">
+              <div set:html={diagram('assembled')}></div>
+              <figcaption>Loading, shear force and bending moment</figcaption>
+            </figure>
+          </section>
+          <section class="bank-comparison solution-row">
+            <div>
+              <h3>Line load on <Formula tex="EG"/></h3>
+              <p><CourseProse text={String.raw`Increase the line load on $EG$ from $2$ to $5\,\mathrm{kN/m}$. The reactions at $F$ and $G$ increase. The load on $DE$ stays the same, so the hinge force at $E$ remains $2.5\,\mathrm{kN}$. The reactions at $A$ and $C$ are unchanged.`}/></p>
+              <a href={directory+'h5/'}>Suspended span →</a>
+            </div>
+            <figure class="cut-figure bank-figure">
+              <div set:html={diagram('hinge-comparison')}></div>
+              <figcaption><CourseProse text="Reactions at $F$ and $G$"/></figcaption>
+            </figure>
+          </section>
+        </>
+      )}
+      <div class="practice-models">
+        {p.id==='l2' && <p><CourseProse text="Each model shows a simply supported beam with the line load from its tributary strip."/></p>}
+        {p.id==='s2' && <p><CourseProse text="Both models use a unit point load at $D$. Compare the directions in which the joints can move."/></p>}
+        {p.id==='t5' && <p><CourseProse text="In Solve, intersect $BC$ and $EF$ to locate $O$. Change the height of $F$ and predict how the intersection moves."/></p>}
+        {p.id==='t7' && <p><CourseProse text="Keep $A,B$ and take moments about $C$. The forces in $AC$ and $BC$ together give the pin force on the left part. Now keep $C,D,E$. Which forces reverse direction?"/></p>}
+        {p.id==='m7' && <p><CourseProse text="In Analyse, select $FG$. Move the cut to the point where $V=0$ and read $M$. How does this value compare with the largest $|M|$ on the whole beam?"/></p>}
+        {p.id==='t6' && <p><CourseProse text="Switch the moment centre from $L$ to $B$. Which chord force can you find directly?"/></p>}
+        {['t4','j7'].includes(p.id) && <p><CourseProse text="In Sandbox, joints $1$ to $12$ have labels $A$ to $L$. Member $3$–$6$ is $CF$."/></p>}
+        {(models[p.id]??[[p.id,'']]).map(([id,label])=><a href={sandbox(id)}>Open in Sandbox{label?' · '+label:''} ↗</a>)}
+      </div>
+    </section>
+    <ProblemPager index={index} lower />
+    <FigureViewer/>
+  </article>
+</LessonLayout>
+<script>
+  import '../../practice/attempt';
+</script>

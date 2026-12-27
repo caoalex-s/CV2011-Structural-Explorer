@@ -4,8 +4,8 @@ export const shapeCases = [
     { load: 'Unloaded', shear: 'Constant', moment: 'Linear', intensity: 0 },
     { load: 'Uniform', shear: 'Linear', moment: 'Quadratic', intensity: 2 },
     { load: 'Triangular', shear: 'Quadratic', moment: 'Cubic', intensity: 6, triangular: true },
-    { load: 'Point force', shear: 'Downward jump', moment: 'Continuous', intensity: 0, point: 2 },
-    { load: 'Clockwise couple', shear: 'Constant', moment: 'Upward jump', intensity: 0, couple: 0.5 },
+    { load: 'Point load', shear: 'Downward jump', moment: 'Continuous', intensity: 0, point: 2 },
+    { load: 'Clockwise applied moment', shear: 'Constant', moment: 'Upward jump', intensity: 0, couple: 0.5 },
 ];
 
 export function shapeAt(row: typeof shapeCases[number], x: number, side: 'left' | 'right' = 'right') {

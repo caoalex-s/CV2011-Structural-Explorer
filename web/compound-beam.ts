@@ -157,8 +157,8 @@ function freeBody(part: Part, scale: number) {
 function describeLoads(part: Part) {
     return part.loads.map(({run,x,fy,moment}) => {
         const station = part.restraints.find(r => r.kind === 'hinge' && r.x === x);
-        if (station) return `<p>Include the applied ${moment ? 'couple' : 'force'} at ${math(station.name)} on ${math(part.name)} only. Reverse the hinge forces on the adjoining part.</p>`;
-        if (moment) return `<p>The ${short(Math.abs(moment))} kN m couple acts ${moment > 0 ? 'anticlockwise' : 'clockwise'}.</p>`;
+        if (station) return `<p>Include the ${moment ? 'applied moment' : 'point load'} at ${math(station.name)} on ${math(part.name)} only. Reverse the hinge forces on the adjoining part.</p>`;
+        if (moment) return `<p>The ${short(Math.abs(moment))} kN m applied moment acts ${moment > 0 ? 'anticlockwise' : 'clockwise'}.</p>`;
         const distance = `${short(x - part.left.x)} m from ${math(part.left.name)}`;
         if (!run) return x === part.left.x ? '' : `<p>The ${short(Math.abs(fy))} kN force acts ${distance}.</p>`;
         return `<p>Replace the uniform load by its resultant at the midpoint of the loaded length, ${distance}.</p>` +

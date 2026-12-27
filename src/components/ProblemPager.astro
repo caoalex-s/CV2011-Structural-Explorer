@@ -1,0 +1,12 @@
+---
+import { problems } from '../practice/problems';
+interface Props { index:number; lower?:boolean }
+const {index,lower=false}=Astro.props;
+const directory=import.meta.env.BASE_URL+'practice/';
+const previous=problems[index-1], next=problems[index+1];
+---
+<nav class:list={['bank-pager',{lower}]} aria-label={lower?'Problem navigation below':'Problem navigation above'}>
+  <a data-previous hidden={!previous} href={previous?directory+previous.id+'/':undefined} aria-label={previous?'Previous problem, '+previous.title:undefined}>← Previous</a>
+  <a data-back href={directory} aria-label={'All problems, problem '+(index+1)+' of '+problems.length}>All problems · {index+1} of {problems.length}</a>
+  <a data-next href={next?directory+next.id+'/':directory} aria-label={next?'Next problem, '+next.title:'Finish practice'}>{next?'Next →':'Finish →'}</a>
+</nav>

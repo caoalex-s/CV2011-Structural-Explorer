@@ -111,7 +111,7 @@ export async function runMemberDeformationStudentCases({ page, base, output, rec
         assert.match(status, /^Accepted/);
         assert.match(text, /slope/i);
         assert.match(text, /local transverse displacement/i);
-        assert.match(text, /counterclockwise|CCW/i);
+        assert.match(text, /anticlockwise/i);
         const receipt = JSON.parse(await page.locator('#portal-certificate').textContent());
         const { sourceRequest, kinematics } = receipt;
         if (kinematics.protocol !== undefined) assert.equal(kinematics.protocol, deformationProtocol);

@@ -97,7 +97,7 @@ export function renderMemberDiagram(bytes: Uint8Array, member: string, label: st
     section.insertAdjacentHTML('beforeend', `<p>Measure ${math('x')} in metres from the first drawn end. On each interval starting at ${math('a')}, ${math(String.raw`\xi=x-a`)}. The signed transverse load is ${math(String.raw`q(\xi)=q_0+g\xi`)}, with ${math('q_0')} in ${math(intensityUnit)} and ${math('g')} in ${math(gradientUnit)}. ${loadProjection} ${differentialRelations}</p>` + equation);
     const direction = cosine === 1 ? `For this rightward horizontal member, positive editor load ${math('w')} acts downwards, so ${math('q=-w')}.` :
         cosine === -1 ? `For this leftward horizontal member, positive editor load ${math('w')} acts in the positive local transverse direction, so ${math('q=w')}.` :
-        'On this vertical member, the vertical distributed load has zero transverse component.';
+        'On this vertical member, the vertical line load has zero transverse component.';
     const sign = document.createElement('p'); sign.innerHTML = direction; section.append(sign);
     pieces.forEach((p, i) => {
         const [n,d] = p.V[2].split('/').map(BigInt);

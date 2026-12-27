@@ -31,6 +31,7 @@ try {
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
     const course = await pageFrame(page, 'learn/', 'Course');
+    assert.deepEqual(await pageFrame(page, 'practice/', 'Practice'), course);
     for (const week of [1, 2, 3, 4]) {
         assert.deepEqual(await pageFrame(page, 'learn/week-' + week + '/', 'Course'), course);
     }

@@ -15,7 +15,7 @@ const questions = [
     prompt:raw`The load acts at the midpoint $P$ of $AC$. The horizontal projection of $AC$ is $4\,\mathrm m$. Can $AC$ carry the $12\,\mathrm{kN}$ load by axial force alone? Calculate the moment of this load about $A$.`,
     hint:'Measure the lever arm perpendicular to the load.',
     check:raw`Its clockwise moment has magnitude $24\,\mathrm{kN\,m}$.`,
-    solution:[{ title:'Member equilibrium',text:raw`The horizontal distance to $P$ is $2\,\mathrm m$. Axial forces along $AC$ have no moment about $A$. Their moments cannot balance the applied moment. The member bends.`,
+    solution:[{ title:'Member equilibrium',text:raw`The horizontal distance to $P$ is $2\,\mathrm m$. Axial forces along $AC$ have no moment about $A$. They cannot balance the moment of the point load about $A$. The member bends.`,
       equations:[raw`\sum M_A=-12(2)=-24\ne0.`] }],
   },
   {
@@ -47,8 +47,8 @@ const questions = [
   {
     topic:'Crossed diagonals',method:'determinacy',link:'Static determinacy',
     structure:'week02/cross.svg',description:'Two unconnected diagonals brace a four-joint rectangular panel.',
-    prompt:'Add a pin at the crossing and divide each diagonal into two bars. How does the degree of static indeterminacy change?',
-    hint:'Count how many complete bars disappear when four shorter bars are introduced.',
+    prompt:'Add a pin at the crossing and divide each diagonal into two members. How does the degree of static indeterminacy change?',
+    hint:'Count how many complete members disappear when four shorter members are introduced.',
     check:'One new pin supplies two new equilibrium equations.',
     solution:[{ title:'Force count',text:'Initially one diagonal is redundant. The new joint adds two members overall. The two diagonal directions are independent, so the new joint is restrained. The degree stays at one.',
       equations:['D=6+3-2(4)=1,','D=8+3-2(5)=1.'] }],
@@ -113,7 +113,7 @@ const problems = [
         freeBody:body('panel-body','Two components at A and a vertical reaction at B.','Whole truss'),
         balances:[balance('M_A','4B_y-4(3)','B_y=3'),balance('F_y','A_y+3','A_y=-3'),balance('F_x','A_x+4','A_x=-4')]},
       {title:'Joints D and B',text:'At the unloaded corner both forces vanish. Horizontal equilibrium at $B$ gives a third zero force.',
-        freeBody:body('corner','One vertical and one horizontal bar meet at D.','Joint $D$'),
+        freeBody:body('corner','One vertical and one horizontal member meet at D.','Joint $D$'),
         balances:[balance('F_x','F_{DC}','F_{DC}=0'),balance('F_y','-F_{DA}','F_{DA}=0'),balance('F_x','-F_{BA}','F_{BA}=0'),balance('F_y','3+F_{BC}',compression('F_{BC}=-3'))]},
       {title:'Joint C',text:'The diagonal pulls downwards and to the left. The vertical member pushes upwards.',
         freeBody:body('panel-c-side','The applied force acts rightwards. The trial forces act towards A and B.','Joint $C$'),
@@ -123,7 +123,7 @@ const problems = [
   },
   {
     id:'independent-bracing',title:'Panel bracing',figure:'bracing-task',alt:'Three panels with two diagonals crossing without a pin in the first panel.',
-    prompt:'Count the unknowns and equations. Can the supports hold the truss in place? Can the bars hold its shape? Relocate one member to obtain a stable, statically determinate truss and classify the new arrangement.',
+    prompt:'Count the unknowns and equations. Can the supports hold the truss in place? Can the members hold its shape? Relocate one member to obtain a stable, statically determinate truss and classify the new arrangement.',
     hint:'Which panel has a redundant diagonal? Which panel can change shape?',
     check:'The number of unknowns stays at sixteen. Each panel must be rigid after the change.',
     steps:[
@@ -142,7 +142,7 @@ const problems = [
       {title:'Support reactions',text:'Use symmetry or take moments about the pin.',
         freeBody:body('capacity-body','Only D carries a downward load. The pin and roller provide three reaction components.','Whole truss'),
         balances:[balance('M_A','6B_y-3P','B_y=P/2'),balance('F_y','A_y+P/2-P','A_y=P/2'),balance('F_x','A_x','A_x=0')]},
-      {title:'Joint D',text:'The vertical bar carries the entire applied load in tension. The two bottom members have the same axial force.',
+      {title:'Joint D',text:'The vertical member carries the entire applied load in tension. The two bottom members have the same axial force.',
         freeBody:body('loaded','The force P acts down at D. The tensile direction of DC is upwards.','Joint $D$'),
         balances:[balance('F_y','F_{DC}-P',tension('F_{DC}=P')),balance('F_x','-F_{AD}+F_{DB}','F_{DB}=F_{AD}')]},
       {title:'Joint A',text:'Both diagonals carry compression by symmetry. The lower chord is in tension.',

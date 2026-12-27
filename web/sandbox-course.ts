@@ -51,7 +51,7 @@ function exampleTask(example: WorkedExample, query: URLSearchParams) {
         return 'Isolate joint $' + joint + '$. Which forces are already known? Draw the remaining forces in tension and check both components of equilibrium.';
     if (id === 'tributary-load') {
         const slab = slabCase(query.toString());
-        return String.raw`At $${slab.spacing}\,\mathrm m$ centres the initial beam load is $w=4(${slab.spacing})+1=${slab.line}\,\mathrm{kN/m}$. What is the reaction at each support?`;
+        return String.raw`At $${slab.spacing}\,\mathrm m$ centres the initial line load is $w=4(${slab.spacing})+1=${slab.line}\,\mathrm{kN/m}$. What is the reaction at each support?`;
     }
     if (id === 'k-truss' && query.get('keep') === 'ABLM')
         return 'Keep $A,B,L,M$. Take moments about $L$. Which unknowns remain? Remove $M$ from the retained joints and try again.';

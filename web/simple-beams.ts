@@ -192,7 +192,7 @@ async function check(logReveal: boolean, resumed = false) {
         <p>The arrows at the cut show the assumed positive directions.</p>${cutEquations(beam,q.parameter,q.side)}
         <p>V = ${Ay} kN${includes ? ' − ' + beam.load + ' kN' : ''} = <strong>${signed(V)} kN</strong></p>
         <p>M = (${Ay} kN)(${q.x} m)${includes ? ' − (' + beam.load + ' kN)(' + (q.x-4) + ' m)' : ''} = <strong>${signed(M)} kN·m</strong></p>
-        <p>${count} of your 2 predictions agree. Across P, shear drops by ${beam.load} kN. Bending moment is continuous because the point load has zero lever arm at the cut and there is no applied couple.</p>
+        <p>${count} of your 2 predictions agree. Across P, shear drops by ${beam.load} kN. Bending moment is continuous because the point load has zero lever arm at the cut and there is no applied moment.</p>
         <details><summary>Local check receipt</summary><pre id="beam-receipt"></pre></details>`;
         el('beam-receipt').textContent = JSON.stringify(receipt,null,2);
         el('beam-answer').hidden = false;

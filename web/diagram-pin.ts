@@ -23,7 +23,7 @@ function sourceLabel(model: Model) {
     if (model.loads.length !== 1) return model.loads.length + ' applied loads';
     const load = model.loads[0], label = loadLabelLatex(loadLabels(model).get(load.id)!);
     if (load.kind === 'moment') return math(label + '=' + quantity(formatNumber(load.mz),measureUnits.moment));
-    if (load.kind === 'distributed') return math(label) + ' distributed load';
+    if (load.kind === 'distributed') return math(label) + ' line load';
     const magnitude = Math.hypot(load.fx,load.fy);
     const source = math(label + '=' + quantity(formatNumber(magnitude),measureUnits.force));
     if (!magnitude) return source;

@@ -48,7 +48,7 @@ try {
     assert.equal(await page.locator('#moment-side').isVisible(), false);
     await page.locator('#lesson-results').click();
     assert.equal(await page.locator('#moment-side').inputValue(), 'compression');
-    await page.locator('#moment-side').selectOption('tension');
+    await page.locator('#moment-side + .workspace-choices [data-value=tension]').click();
     await page.reload();
     await grip.waitFor({ state: 'attached' });
     assert.equal(await page.locator('#moment-side').isVisible(), false);

@@ -99,6 +99,13 @@ body:is(.textbook,.drawing-workspace,.truss-workspace) {
     body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header nav { gap:.64rem; }
 }
 
+/* Preserve one line for the three module links on small phones. */
+@media screen and (max-width:360px) {
+    body:is(.textbook,.drawing-workspace,.truss-workspace) .site-header {
+        padding-inline:.625rem; gap:.45rem;
+    }
+}
+
 /* All interactive diagrams use the same structural notation. */
 svg .svg-variable { font-family:var(--font-math); font-style:italic; }
 /* A section line identifies a position, independently of the sign of the

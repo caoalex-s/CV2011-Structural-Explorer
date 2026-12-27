@@ -33,7 +33,7 @@ const workspace = `${base}?lesson=beam-basics`;
       </section>
       <section id="equilibrium" class="lesson-section">
         <p class="eyebrow">02 · Find the reactions</p><h2>The lever arm determines the share of load</h2>
-        <p>The downward point force <Math tex="P" /> acts at distance <Math tex="a" /> from support A on a span <Math tex="L" />. Assume upward reactions <Math tex="A_y" /> and <Math tex="B_y" />. Global <Math tex="x" /> points rightward, global <Math tex="y" /> points upward, and positive moments act counterclockwise.</p>
+        <p>The downward point load <Math tex="P" /> acts at distance <Math tex="a" /> from support A on a span <Math tex="L" />. Assume upward reactions <Math tex="A_y" /> and <Math tex="B_y" />. Global <Math tex="x" /> points rightward, global <Math tex="y" /> points upward, and positive moments act anticlockwise.</p>
         <Prediction index={1} />
         <div class="activity beam-activity">
           <div class="activity-header"><h3>Move the force. Follow the response.</h3><button id="reset-beam" class="quiet">Reset example</button></div>
@@ -46,7 +46,7 @@ const workspace = `${base}?lesson=beam-basics`;
       </section>
       <section id="sections" class="lesson-section">
         <p class="eyebrow">03 · Cut and draw</p><h2>Internal forces balance the retained segment</h2>
-        <p>Retain the left portion and expose the right cut face at coordinate <Math tex="x" />. Positive normal force <Math tex="N" /> points rightward, positive shear force <Math tex="V" /> points downward, and positive bending moment <Math tex="M" /> acts counterclockwise on that face. The actions on the opposite cut face reverse.</p>
+        <p>Retain the left portion and expose the right cut face at coordinate <Math tex="x" />. Positive normal force <Math tex="N" /> points rightward, positive shear force <Math tex="V" /> points downward, and positive bending moment <Math tex="M" /> acts anticlockwise on that face. The actions on the opposite cut face reverse.</p>
         <div class="activity section-activity">
           <h3>Follow a section through the beam</h3>
           <BeamControls prefix="section" />
@@ -66,7 +66,7 @@ const workspace = `${base}?lesson=beam-basics`;
           </details>
         </div>
         <Prediction index={2} />
-        <details class="derivation" data-reveal="moment"><summary>Derive the shear-force and bending-moment diagrams</summary><p>A cut before the load contains only the reaction at A. A cut after the load also contains <Math tex="P" /> with moment arm <Math tex="x-a" />. Equilibrium of each retained segment gives:</p><Math display tex={String.raw`N(x)=0,\qquad V(x)=\begin{cases} A_y,&0<x<a,\\ A_y-P,&a<x<L,\end{cases}`} /><Math display tex={String.raw`M(x)=\begin{cases}A_yx,&0\leq x\leq a,\\ A_yx-P(x-a),&a\leq x\leq L.\end{cases}`} /><p>Between the concentrated forces, <Math tex={String.raw`\mathrm dV/\mathrm dx=0`} /> and <Math tex={String.raw`\mathrm dM/\mathrm dx=V`} />. The shear force is constant on each interval, and the bending moment varies linearly. At the point force, <Math tex={String.raw`V(a^+)-V(a^-)=-P`} /> while <Math tex="M" /> remains continuous.</p><p>For <Math tex="P>0" /> and <Math tex="0<a<L" />, the shear force is positive before the load and negative after it. The bending moment therefore reaches its maximum at <Math tex="x=a" />. Substituting into either branch gives <Math tex={String.raw`M_{\max}=Pa(L-a)/L`} />.</p></details>
+        <details class="derivation" data-reveal="moment"><summary>Derive the shear-force and bending-moment diagrams</summary><p>A cut before the load contains only the reaction at A. A cut after the load also contains <Math tex="P" /> with moment arm <Math tex="x-a" />. Equilibrium of each retained segment gives:</p><Math display tex={String.raw`N(x)=0,\qquad V(x)=\begin{cases} A_y,&0<x<a,\\ A_y-P,&a<x<L,\end{cases}`} /><Math display tex={String.raw`M(x)=\begin{cases}A_yx,&0\leq x\leq a,\\ A_yx-P(x-a),&a\leq x\leq L.\end{cases}`} /><p>Between the point loads, <Math tex={String.raw`\mathrm dV/\mathrm dx=0`} /> and <Math tex={String.raw`\mathrm dM/\mathrm dx=V`} />. The shear force is constant on each interval, and the bending moment varies linearly. At the point load, <Math tex={String.raw`V(a^+)-V(a^-)=-P`} /> while <Math tex="M" /> remains continuous.</p><p>For <Math tex="P>0" /> and <Math tex="0<a<L" />, the shear force is positive before the load and negative after it. The bending moment therefore reaches its maximum at <Math tex="x=a" />. Substituting into either branch gives <Math tex={String.raw`M_{\max}=Pa(L-a)/L`} />.</p></details>
         <details class="derivation"><summary>Tension side, compression side, and sign</summary><p>Positive bending moment produces sagging and tension at the bottom of this horizontal beam. The tension-side plot places this diagram below the member, while the compression-side plot places it above. Switching the plotting side preserves the signed bending moment and all reaction values.</p></details>
       </section>
       <section id="practice" class="lesson-section">
@@ -82,7 +82,7 @@ const workspace = `${base}?lesson=beam-basics`;
           <p><a href={`${base}StructuralProofs.lean`}>Read the generic Lean theorems</a> · <a href={`${workspace}#sandbox`}>Open the published example and its worked proof</a></p>
           <p>Live substitutions do not create new instance certificates. The separate worked-solution panel reports symbolic checks and certificates for supported individual examples. Modified examples require the connected verifier, and local Lean execution remains disabled in this pilot.</p>
         </details>
-        <details class="derivation"><summary>Course sources and modelling assumptions</summary><p>This unit follows Week 1 for idealisation and equilibrium, Week 2 for constraints and static determinacy, and Week 4 for beam sections and internal-force signs. The activity uses a straight continuous beam with engaged supports and small displacements. The bending-moment plotting selector provides both diagram sides without changing the signed result.</p><p class="small">After this introduction: distributed loading and applied couples, frame members, elastic curves, moment-area theorems, and virtual work. Ideal truss analysis requires a separate element formulation.</p></details>
+        <details class="derivation"><summary>Course sources and modelling assumptions</summary><p>This unit follows Week 1 for idealisation and equilibrium, Week 2 for constraints and static determinacy, and Week 4 for beam sections and internal-force signs. The activity uses a straight continuous beam with engaged supports and small displacements. The bending-moment plotting selector provides both diagram sides without changing the signed result.</p><p class="small">After this introduction: line loading and applied moments, frame members, elastic curves, moment-area theorems, and virtual work. Ideal truss analysis requires a separate element formulation.</p></details>
       </section>
     </article>
   </div>

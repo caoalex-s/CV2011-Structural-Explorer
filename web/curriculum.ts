@@ -66,12 +66,12 @@ export const curriculum: CourseWeek[] = [
         examples: [...weekOneCases, {
             title: 'Slab loading',
             sandbox: { id: 'tributary-load', anchor: 'example-1', task: 'Change the converted line load and inspect how the reactions change.' },
-            problem: String.raw`A one-way slab transfers a uniform surface load of $4\,\mathrm{kN/m^2}$ to parallel beams at $2\,\mathrm m$ centres. An internal beam spans $6\,\mathrm m$ and weighs $1\,\mathrm{kN/m}$. Idealise the beam and determine its line load and total load.`,
+            problem: String.raw`A one-way slab transfers a uniform surface load of $4\,\mathrm{kN/m^2}$ to parallel beams at $2\,\mathrm m$ centres. An interior beam spans $6\,\mathrm m$ and weighs $1\,\mathrm{kN/m}$. Idealise the beam and determine its line load and total load.`,
             steps: [
-                { title: 'Identify the load path', text: String.raw`The slab spans between adjacent beams. The internal beam receives the slab load from half the spacing on each side, giving a tributary width of $2\,\mathrm m$. The beam transfers this load to its end supports.` },
-                { title: 'Choose the model and convert the load', text: 'Model the span as a line member with simple supports if the connections provide no effective moment restraint. Multiply the slab pressure by the tributary width and add the beam self-weight once.',
+                { title: 'Identify the load path', text: String.raw`The slab spans between adjacent beams. The interior beam receives the slab load from half the spacing on each side, giving a tributary width of $2\,\mathrm m$. The beam transfers this load to its end supports.` },
+                { title: 'Choose the model and convert the load', text: 'Model the span as a line member with simple supports if the connections provide no effective moment restraint. Multiply the surface load by the tributary width and add the beam self-weight once.',
                     equations: [String.raw`w=(4)(2)+1=9\,\mathrm{kN/m},\qquad W=wL=54\,\mathrm{kN}.`] },
-                { title: 'Locate the resultant', text: String.raw`The resultant acts at the centroid of the uniform load diagram, $3\,\mathrm m$ from either end. Use it for external equilibrium and retain the distributed load when analysing a cut within the span. The reactions and internal forces from the analysis are inputs to the subsequent design checks.` },
+                { title: 'Locate the resultant', text: String.raw`The resultant acts at the centroid of the uniform load diagram, $3\,\mathrm m$ from either end. Use it for external equilibrium and retain the line load when analysing a cut within the span. The reactions and internal forces from the analysis are inputs to the subsequent design checks.` },
             ],
         }, {
             title: 'Reactions in a compound beam',
@@ -79,7 +79,7 @@ export const curriculum: CourseWeek[] = [
             problem: String.raw`A horizontal beam is fixed at $A$, hinged internally at $B$ and supported by a vertical roller at $C$. Both $AB$ and $BC$ are $2\,\mathrm m$ long. A downward force of $6\,\mathrm{kN}$ acts at the midpoint of $BC$. Check stability and static determinacy, then find the support reactions and the forces at $B$.`,
             steps: [
                 { title: 'Stability', text: String.raw`The fixed support holds $AB$ in place. The position of $B$ is therefore fixed, although $BC$ can rotate relative to $AB$ at the hinge. The roller at $C$ prevents $BC$ from rotating about $B$. The beam is stable.` },
-                { title: 'Hinge forces and reactions', text: String.raw`Draw the three reactions at $A$ and one at $C$. Show equal and opposite horizontal and vertical forces at $B$ on the two free bodies. Each pair counts once. The hinge transfers no couple. There are six unknowns and six independent equilibrium equations. The beam is therefore statically determinate.`,
+                { title: 'Hinge forces and reactions', text: String.raw`Draw the three reactions at $A$ and one at $C$. Show equal and opposite horizontal and vertical forces at $B$ on the two free bodies. Each pair counts once. The hinge transfers no bending moment. There are six unknowns and six independent equilibrium equations. The beam is therefore statically determinate.`,
                     equations: [String.raw`n=2,\quad r=3+1+2=6.`, String.raw`D=6-3(2)=0.`] },
                 { title: 'Secondary part', text: String.raw`The free body of $AB$ has five unknowns. On $BC$ the only unknowns are $B_x,B_y$ and $C_y$. Taking moments about $B$ eliminates both hinge forces.`,
                     balances: [balance('M_B','2C_y-6(1)',String.raw`C_y=3\,\mathrm{kN}`),
@@ -187,7 +187,7 @@ export const curriculum: CourseWeek[] = [
             sandbox: { id: 'beam-internal-forces', anchor: 'example-2', task: 'At midspan, compare the left and right limits of the shear force $V$ and bending moment $M$.' },
             problem: String.raw`An $8\,\mathrm m$ simply supported beam carries a central downward force of $20\,\mathrm{kN}$. Find the signed normal force $N$, shear force $V$, and bending moment $M$ immediately to either side of the load.`,
             steps: [
-                { title: 'Support reactions', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, the positive normal force $N$ acts to the right, the positive shear force $V$ acts downwards, and the positive bending moment $M$ acts counterclockwise.`,
+                { title: 'Support reactions', text: String.raw`The two vertical reactions are each $10\,\mathrm{kN}$ by symmetry and vertical equilibrium. For the retained left segment, the positive normal force $N$ acts to the right, the positive shear force $V$ acts downwards, and the positive bending moment $M$ acts anticlockwise.`,
                     balances: [
                       balance('F_x', 'A_x'),
                       balance('M_A', '8B_y-20(4)', String.raw`B_y=10\,\mathrm{kN}`),

@@ -28,9 +28,9 @@ const descriptions: Record<string, [
     string
 ]> = {
     M: ['Bending moment', `For a horizontal member directed rightward, positive ${math('M')} is sagging with tension at the bottom. A sagging moment plots above the beam on the compression side and below it on the tension side. Changing the plotting side preserves the signed moment. For an inclined member, use its local axis from the first joint to the second.`],
-    V: ['Shear force', `Positive ${math('V')} acts downward on the right cut face of the retained left portion. On the opposite cut face its arrow reverses. Between concentrated actions, ${math(String.raw`\mathrm{d}M/\mathrm{d}x = V`)} and ${math(String.raw`\mathrm{d}V/\mathrm{d}x = -w`)} for downward-positive distributed intensity ${math('w')}.`],
+    V: ['Shear force', `Positive ${math('V')} acts downward on the right cut face of the left segment. On the opposite cut face its arrow reverses. Between point loads and applied moments, ${math(String.raw`\mathrm{d}M/\mathrm{d}x = V`)} and ${math(String.raw`\mathrm{d}V/\mathrm{d}x = -w`)} for downward-positive distributed intensity ${math('w')}.`],
     N: ['Normal force', `Positive normal force ${math('N')} represents tension. Negative values represent compression. The local member axis runs from the first joint to the second.`],
-    displacement: ['Deflected shape and elastic curve', `The section readout gives global vertical displacement ${math('u_y')}, positive upward. The member's transverse displacement ${math('v')} is measured along its local normal. The slope ${math(String.raw`\theta = \mathrm{d}v/\mathrm{d}x`)} is positive counterclockwise in the local axes for small rotations. Global ${math('u_y')} equals local ${math('v')} for a rightward horizontal member. The drawing magnifies displacement; numerical values retain their actual magnitude.`],
+    displacement: ['Deflected shape and elastic curve', `The section readout gives global vertical displacement ${math('u_y')}, positive upward. The member's transverse displacement ${math('v')} is measured along its local normal. The slope ${math(String.raw`\theta = \mathrm{d}v/\mathrm{d}x`)} is positive anticlockwise in the local axes for small rotations. Global ${math('u_y')} equals local ${math('v')} for a rightward horizontal member. The drawing magnifies displacement; numerical values retain their actual magnitude.`],
     none: ['Structural model', 'Click a joint, support, load, or member to inspect it. Snap to a member interior while drawing to create a rigid connection. Crossing members remain separate.'],
 };
 
@@ -94,7 +94,7 @@ export function renderResponses(options: ResponseOptions) {
         ['Normal force ' + math('N'), sample?.N, 'kN'],
         ['Shear force ' + math('V'), sample?.V, 'kN'],
         ['Bending moment ' + math('M'), sample?.M, 'kN m'],
-        ['Physical rotation ' + math('\\theta') + ' (CCW +)', sample ? sample.rotation * 1000 : undefined, 'mrad'],
+        ['Rotation ' + math('\\theta') + ' (anticlockwise +)', sample ? sample.rotation * 1000 : undefined, 'mrad'],
         ['Global vertical displacement ' + math('u_y') + ' (upward +)', sample ? sample.uy * 1000 : undefined, 'mm'],
     ];
     $('section-results').innerHTML = metrics.map(([label, value, unit], index) => `<div class="metric ${responseFields[index] === layer ? 'is-current' : ''}"><small>${label}${face && index < 3 ? ' (' + face.toLowerCase() + ')' : ''}</small><strong>${value === undefined ? '—' : formatSectionResult(Number(value))} <em>${unit}</em></strong></div>`).join('');
@@ -123,7 +123,7 @@ export function renderResponses(options: ResponseOptions) {
         const horizontal = math(horizontalSymbol + ' = ' + quantity(number(r.fx), measureUnits.force));
         const vertical = math(verticalSymbol + ' = ' + quantity(number(r.fy), measureUnits.force));
         const moment = math(momentSymbol + ' = ' + quantity(number(r.mz), measureUnits.moment));
-        return `<div class="reaction-row"><b>${name} at ${math(quantity(`(${number(r.x)}, ${number(r.y)})`, measureUnits.length))}</b><span>${horizontal}, ${vertical}</span>${Math.abs(r.mz) > 1e-7 ? `<span>${moment} (CCW +)</span>` : ''}</div>`;
+        return `<div class="reaction-row"><b>${name} at ${math(quantity(`(${number(r.x)}, ${number(r.y)})`, measureUnits.length))}</b><span>${horizontal}, ${vertical}</span>${Math.abs(r.mz) > 1e-7 ? `<span>${moment} (anticlockwise +)</span>` : ''}</div>`;
     }).join('');
     $('reactions').hidden = !resultsVisible;
     (document.querySelector('.support-reactions') as HTMLElement).hidden = analysis.status !== 'stable' || (!resultsVisible);

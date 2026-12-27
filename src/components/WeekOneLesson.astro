@@ -1,4 +1,5 @@
 ---
+import PracticeLink from './PracticeLink.astro';
 import SlabLoading from './SlabLoading.astro';
 import PracticeNav from './PracticeNav.astro';
 import ForcePair from './ForcePair.astro';
@@ -110,6 +111,7 @@ const motions = [
       <SlabLoading />
     </details>
     <WeekOneReading topic="idealisation" />
+    <PracticeLink id="l2" />
   </section>
 
   <section class="lesson-section" id="free-bodies">
@@ -246,6 +248,7 @@ const motions = [
     </WeekOneStudy>
     <p class="small">The diagrams show possible small motions of the idealised structure. They describe geometric stability under the specified restraints. Buckling under increasing load is a separate question.</p>
     <WeekOneReading topic="stability" />
+    <PracticeLink id="s1" />
   </section>
 
   <section class="lesson-section" id="beam-equilibrium">
@@ -269,17 +272,17 @@ const motions = [
       </figure>
       <p>The upward component at <Math tex="P" /> turns the body anticlockwise. The rightward component acts above <Math tex="O" /> and turns it clockwise. Use the perpendicular distance to each line of action.</p>
       <Math tex="M_O^{(F)}=xF_y-yF_x." display />
-      <h3>Couple</h3>
+      <h3>Applied moment</h3>
       <figure class="cut-figure">
         <img src={base + 'week01/couple.svg'} alt="A downward force and an equal upward force separated by distance d. The downward force is a from A and the upward force is b from B." />
         <figcaption>Equal and opposite forces.</figcaption>
       </figure>
-      <p>The net force is zero. Calculate the moment about either end. The terms involving <Math tex="a" /> or <Math tex="b" /> cancel.</p>
+      <p>Two equal and opposite parallel forces with different lines of action form a couple. Their resultant force is zero. Calculate their moment about either end. The terms involving <Math tex="a" /> or <Math tex="b" /> cancel.</p>
       <Math tex="M_A=-Fa+F(a+d)=Fd," display />
       <Math tex="M_B=F(b+d)-Fb=Fd." display />
-      <p>A couple has the same moment about every point. Reversing the arrows gives a clockwise couple with moment <Math tex="-Fd" />.</p>
-      <h3>Distributed load</h3>
-      <p>For a distributed load acting in one direction, the area of the load diagram gives the resultant magnitude and the centroid locates its line of action. A uniform load of intensity <Math tex="q" /> over length <Math tex="L" /> gives <Math tex="qL" /> at midspan of the loaded length. A triangular load of peak intensity <Math tex="q" /> gives <Math tex="qL/2" /> at <Math tex="L/3" /> from the larger end. Split a trapezoid into a rectangle and a triangle.</p>
+      <p>The moment of the couple is the same about every point. We can replace the two forces by a single applied moment. Reversing the arrows gives a clockwise applied moment of <Math tex="-Fd" />.</p>
+      <h3>Line load</h3>
+      <p>A line load is a load distributed along a member. If it acts in one direction, the area under the load diagram gives the total load. The resultant acts through the centroid of that area. A uniform load of intensity <Math tex="q" /> over length <Math tex="L" /> gives <Math tex="qL" /> at midspan of the loaded length. A triangular load of peak intensity <Math tex="q" /> gives <Math tex="qL/2" /> at <Math tex="L/3" /> from the larger end. Split a trapezoid into a rectangle and a triangle.</p>
       <figure class="cut-figure">
         <img src={base + 'week01/resultant.svg'} alt="Triangular load increasing from zero at A to 6 kN/m at B over 3 m. The equivalent force acts 2 m from A. Both cuts are at 1.5 m." />
         <figcaption>Triangular load and its resultant.</figcaption>
@@ -288,7 +291,7 @@ const motions = [
       <Math tex={String.raw`R=\tfrac12(3)(6)=9\,\mathrm{kN},`} display />
       <Math tex={String.raw`\bar x=\tfrac23(3)=2\,\mathrm m.`} display />
       <Math tex={String.raw`M_A^{(R)}=-9(2)=-18\,\mathrm{kN\,m}.`} display />
-      <p>The dashed lines mark a cut at <Math tex={String.raw`1.5\,\mathrm m`} />. Which loads remain to the left of the cut? The upper beam carries a triangular load over this length. On the lower beam the concentrated force lies entirely to the right of the cut.</p>
+      <p>The dashed lines mark a cut at <Math tex={String.raw`1.5\,\mathrm m`} />. Which loads remain to the left of the cut? The upper beam carries a triangular load over this length. On the lower beam the point load lies entirely to the right of the cut.</p>
       <Math tex={String.raw`W_{\mathrm{left}}=\tfrac12(1.5)(3)=2.25\,\mathrm{kN}.`} display />
       <p>The resultant preserves the force and moment on the complete beam. For a portion of the beam, use only the load acting on that portion. Compare the <a href={base + 'learn/week-4/#distributed-load'}>two loading arrangements in Section 4.3</a>.</p>
     </details>
@@ -303,7 +306,7 @@ const motions = [
         <img src={base + 'week01/overhang.svg'} alt="Free body with reactions at A and B and downward forces of 8 kN at D and 4 kN at C." />
         <figcaption>Free body of the overhanging beam.</figcaption>
       </figure>
-      <p slot="week01-overhang-check">For the whole beam, <Math tex={String.raw`\sum M_B=0`} />. The roller supplies no couple. Does this mean that the bending moment in the beam at <Math tex="B" /> is zero? Sketch the overhang alone and consider the moment of the tip load about <Math tex="B" />. What would change if the beam had a hinge there?</p>
+      <p slot="week01-overhang-check">For the whole beam, <Math tex={String.raw`\sum M_B=0`} />. The roller supplies no reaction moment. Does this mean that the bending moment in the beam at <Math tex="B" /> is zero? Sketch the overhang alone and consider the moment of the tip load about <Math tex="B" />. What would change if the beam had a hinge there?</p>
     </WeekOneStudy>
     <p>In Week 04 we use these reactions to find the internal forces in <a href={base + 'learn/week-4/#concentrated-load'}>the <Math tex={String.raw`6\,\mathrm{m}`} /> beam</a> and the bending moment <a href={base + 'learn/week-4/#roller-moment'}>above the roller of the overhanging beam</a>.</p>
     <details class="derivation"><summary>Additional span</summary>
@@ -363,7 +366,7 @@ const motions = [
         <RollerContact href={base + sandboxExamplePath(example('week01-compound-a'))} />
       </div>
       <figure slot="week01-compound-a" class="cut-figure separated-parts">
-        <img src={base + 'week01/compound-a.svg'} alt="AD carries the applied couple at B and reactions at A and C. DE carries 5 kN at midspan. EG carries 2 kN/m and reactions at F and G. The arrows at D and E reverse on adjacent parts." />
+        <img src={base + 'week01/compound-a.svg'} alt="AD carries the applied moment at B and reactions at A and C. DE carries 5 kN at midspan. EG carries 2 kN/m and reactions at F and G. The arrows at D and E reverse on adjacent parts." />
         <figcaption>Free bodies of <Math tex="AD" />, <Math tex="DE" /> and <Math tex="EG" />.</figcaption>
       </figure>
       <figure slot="week01-compound-b" class="cut-figure separated-parts">
@@ -412,6 +415,7 @@ const motions = [
       </div>
     </WeekOneStudy>
     <WeekOneReading topic="compound-beam" />
+    <PracticeLink id="h5" />
   </section>
 
   <section class="lesson-section" id="extensions">

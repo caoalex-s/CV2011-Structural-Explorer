@@ -58,7 +58,7 @@ const trussTools: Record<string,string> = {
     edit: icon(pin(5,5) + '<g transform="translate(6 6) scale(.77)">' + pointer + '</g>') + 'Edit joint',
     joint: icon(pin(8,15) + '<path d="M12 7h8m-4-4v8"/>') + 'Add joint',
     bar: icon(member + trussEnds) + 'Connect',
-    remove: icon('<path d="M4 18 8 15m8-6 4-3M9.5 9.5l5 5m0-5-5 5"/>' + trussEnds) + 'Remove bar',
+    remove: icon('<path d="M4 18 8 15m8-6 4-3M9.5 9.5l5 5m0-5-5 5"/>' + trussEnds) + 'Remove member',
 };
 export function trussToolLabel(_name: string, value: string) {
     return trussTools[value];
