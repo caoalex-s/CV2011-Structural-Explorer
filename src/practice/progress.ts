@@ -1,6 +1,6 @@
 // Save only this browser's current work, keyed by the stable problem ID.
 // Each entry remembers the help available when that answer was written.
-export type Help = 'first' | 'feedback' | 'hint' | 'solution';
+export type Help = 'first' | 'feedback' | 'hint' | 'model' | 'solution';
 export interface Response {
     raw: string;
     checked: boolean;
@@ -13,12 +13,13 @@ export interface Attempt {
     updated: number;
     filter: string;
     sketch?: string;
+    choices?: string[];
     complete: boolean[];
 }
 
-const levels: Help[] = ['first','feedback','hint','solution'];
+const levels: Help[] = ['first','feedback','hint','model','solution'];
 export const helpLabel: Record<Help,string> = {
-    first:'Without help', feedback:'After feedback', hint:'With hints', solution:'After viewing the solution',
+    first:'Without help', feedback:'After feedback', hint:'With hints', model:'With Sandbox results', solution:'After viewing the solution',
 };
 export function strongest(...help: Help[]) {
     return levels[Math.max(0,...help.map(value=>levels.indexOf(value)))];
@@ -33,13 +34,15 @@ export function newAttempt(fields:number, parts:number): Attempt {
 export function summary(state:Attempt) {
     const count=state.complete.filter(Boolean).length;
     const total=state.complete.length;
-    const started=!!state.sketch || state.answers.some(answer=>answer.raw.trim()) || state.reviews.some(Boolean);
+    const started=!!state.choices?.some(Boolean) || !!state.sketch || state.answers.some(answer=>answer.raw.trim()) || state.reviews.some(Boolean);
     const help=strongest(...state.answers.filter(answer=>answer.raw.trim()).map(answer=>answer.help),
         ...state.reviews.filter((value):value is Help=>value!==null));
     const status=!started?'new':count===total?'complete':'partial';
     const label=status==='new'?'Not started':status==='complete'?'Completed · '+helpLabel[help]:
         'In progress · '+count+' of '+total+' parts';
-    return {count,total,status,label,help,next:state.complete.indexOf(false)};
+    const reviewed=state.reviews.some(value=>value!==null);
+    return {count,total,status,label:status==='complete' && reviewed ? label+' · Includes self-checks' : label,
+        help,next:state.complete.indexOf(false)};
 }
 
 function key(id:string) {
@@ -65,6 +68,7 @@ export function readAttempt(id:string, fields:number, parts:number): Attempt|und
             !state.reviews.every(value=>value===null || levels.includes(value))) return;
         if (!Array.isArray(state.complete) || state.complete.length!==parts ||
             !state.complete.every(value=>typeof value==='boolean')) return;
+        if (!Array.isArray(state.choices) || !state.choices.every(s=>typeof s==='string')) delete state.choices;
         return state;
     } catch { return; }
 }

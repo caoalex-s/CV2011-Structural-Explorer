@@ -75,6 +75,23 @@ export function amplitude(points:Point[]) {
     return Math.max(0,...points.map(p=>Math.abs(p.y)));
 }
 
+// A downward line load cannot cause a rise in shear. Measure each rise
+// relative to the lowest preceding ordinate, excluding support closures.
+// Return the first significant interval so the editor can mark it.
+export function risingInterval(samples:Point[]) {
+    const span=samples.at(-1)?.x;
+    const tolerance=.035*amplitude(samples);
+    let low=0;
+    for (let i=1;i<samples.length;i++) {
+        const point=samples[i];
+        if (point.x===0 || point.y<=samples[low].y) low=i;
+        if (point.x===span || point.y-samples[low].y<=tolerance) continue;
+        while (i+1<samples.length && samples[i+1].x!==span && samples[i+1].y>samples[i].y) i++;
+        return samples.slice(low,i+1);
+    }
+    return [];
+}
+
 // Problem 4.1. Check features in order of dependency and give one prompt
 // per check. Compare slopes relative to the student's own vertical scale.
 export function checkPartSpan(field:Field,points:Knot[]) {
@@ -274,7 +291,10 @@ export function checkBeamSketch(id:string,field:Field,points:Knot[],layout:Sketc
             return field==='V'?'straightShear':'momentSlope';
     }
     if (field==='V') {
-        if (id==='m8' && (y(3)<=0 || y(4)>=0 || y(.5)>y(0)+.025)) return 'curvedShear';
+        if (id==='m8') {
+            if (risingInterval(samples).length) return 'risingShear';
+            if (y(3)<=0 || y(4)>=0 || y(.5)>y(0,true)+.025) return 'curvedShear';
+        }
         return 'shearOK';
     }
     if (id==='m4') {

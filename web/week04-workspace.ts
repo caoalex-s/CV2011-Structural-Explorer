@@ -1,3 +1,4 @@
+import { tabStorage } from './workspace-storage.js';
 import { sectionStudy, sectionDiagram, momentHint } from './truss-study.js';
 import { showTrussNavigation, arrangeTrussWorkspace, trussActivities } from './truss-navigation.js';
 import type { Drawing } from './ideal-truss.js';
@@ -150,7 +151,7 @@ async function reveal(began = clock(), resumed = false) {
             await Promise.all([isolateForCheck(), pending]);
             if (revision !== current)
                 return;
-            sessionStorage.setItem(resumeKey, JSON.stringify({ q: query(), p: field('section-load').value, prediction: prediction(), connected: session.connected, courseId: session.courseId, began, started }));
+            tabStorage.setItem(resumeKey, JSON.stringify({ q: query(), p: field('section-load').value, prediction: prediction(), connected: session.connected, courseId: session.courseId, began, started }));
             location.reload();
             return;
         }
@@ -191,8 +192,8 @@ type PendingReveal = {
     connected: boolean; courseId: string; began: number; started: number;
 };
 function takePendingReveal(): PendingReveal | undefined {
-    const saved = sessionStorage.getItem(resumeKey);
-    sessionStorage.removeItem(resumeKey);
+    const saved = tabStorage.getItem(resumeKey);
+    tabStorage.removeItem(resumeKey);
     if (!saved) return;
     try {
         const state = JSON.parse(saved) as PendingReveal;

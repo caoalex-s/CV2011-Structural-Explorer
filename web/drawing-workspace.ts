@@ -1,3 +1,4 @@
+import { tabStorage } from './workspace-storage.js';
 import { exampleGallery } from './example-gallery.js';
 import { allWeeks } from './free-drawing.js';
 import { groupCommands, selectionPreference, symbolChoice, exampleLibrary, restoreSelect, showChoices, workspaceDialog } from './workspace-choices.js';
@@ -118,10 +119,10 @@ export function createDrawingWorkspace(useActivities: boolean, select: (object: 
     checks.innerHTML = '<input type="checkbox"> Show computational verification in Analyse';
     const showChecks = checks.querySelector('input')!;
     const checksKey = 'cv2011-show-verification';
-    showChecks.checked = sessionStorage.getItem(checksKey)==='yes';
+    showChecks.checked = tabStorage.getItem(checksKey)==='yes';
     showChecks.onchange = ()=>{
         document.body.classList.toggle('show-verification',showChecks.checked);
-        sessionStorage.setItem(checksKey,showChecks.checked ? 'yes' : 'no');
+        tabStorage.setItem(checksKey,showChecks.checked ? 'yes' : 'no');
     };
     workspace.dialog.append(preferences,checks);
     const title = document.createElement('div');

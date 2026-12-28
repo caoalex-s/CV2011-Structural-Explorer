@@ -344,7 +344,7 @@ const { prompt, answers, correct } = predictions[topic];
     {answers.map(([label]) => <button type="button" aria-pressed="false" aria-label={topic === 'week01-first-body' ? label.replaceAll('$','') : undefined}><CourseProse text={label} /></button>)}
   </div>
   <div aria-live="polite">
-    {answers.map(([, feedback], i) => <p hidden><strong>{i === correct ? 'Correct.' : 'Try again.'}</strong> <CourseProse text={feedback} /></p>)}
+    {answers.map(([, feedback], i) => <p hidden><strong class="answer-verdict" data-verdict={i===correct?'correct':'incorrect'}>{i === correct ? 'Correct.' : 'Incorrect.'}</strong> <CourseProse text={feedback} /></p>)}
   </div>
 </div>
 <style>
@@ -354,6 +354,7 @@ const { prompt, answers, correct } = predictions[topic];
   .choices button { min-height:2.65rem; background:var(--surface); border:1px solid var(--line); border-radius:.25rem; font:600 .93rem var(--font-ui); color:var(--accent); padding:.48rem .8rem; }
   .choices button:hover { border-color:var(--accent); }
   .choices button[aria-pressed=true] { color:var(--surface); background:var(--accent); }
+  .prediction:has(p:not([hidden]) [data-verdict=correct]) .choices button[aria-pressed=true] { background:var(--figure-force); }
   @media print { .prediction { display:none; } }
 </style>
 <script>

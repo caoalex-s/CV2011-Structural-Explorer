@@ -1,9 +1,11 @@
 ---
+import CompactTruss from './CompactTruss.astro';
 import CourseProse from './CourseProse.astro';
 interface Props { name: string; caption: string; alt: string; small?: boolean; folder?: string; }
 const { name, caption, alt, small, folder = 'week02' } = Astro.props;
 ---
 <figure class:list={['cut-figure','truss-view',{small, wide:folder === 'week03' && (name.includes('full-') || name === 'roof-centre' || name === 'roof-pair' || name === 'warren')}]}>
+  {['warren','bracing-task'].includes(name) && <CompactTruss name={name} alt={alt}/>}
   <img src={import.meta.env.BASE_URL+folder+'/'+name+'.svg'} alt={alt} />
   <figcaption><CourseProse text={caption} /></figcaption>
 </figure>
@@ -11,5 +13,8 @@ const { name, caption, alt, small, folder = 'week02' } = Astro.props;
   .truss-view img { width:100%; max-height:25rem; max-width:36rem; object-fit:contain; }
   .truss-view.wide img { max-width:45rem; max-height:28rem; }
   .truss-view.small img { max-width:21rem; max-height:14rem; }
+  @media(max-width:540px) {
+    .truss-view :global(.compact-truss) + img { display:none; }
+  }
   .truss-view figcaption { text-align:center; }
 </style>

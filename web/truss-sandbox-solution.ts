@@ -126,6 +126,7 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
             output.innerHTML = stability(current,result) + (motion ? motionFigure(motion) : '');
             status.textContent = method.value === 'stability' ? '' : 'Equilibrium cannot give a unique set of forces.';
             onReveal('Stability and static determinacy');
+            document.dispatchEvent(new Event('practice-solution'));
             return;
         }
         const ids = retained.value.toUpperCase().replace(/[,\s]+/g,'').split('');
@@ -152,6 +153,7 @@ export function mountTrussSolution(host: HTMLElement, virtualLesson: boolean,
                 : 'Use three independent reactions, or four reactions with a common pin that separates the truss into two parts.';
         if (html && reading) presentSteps(output);
         if (html) onReveal(method.selectedOptions[0].text);
+        if (html) document.dispatchEvent(new Event('practice-solution'));
     };
     return {
         clear,

@@ -61,7 +61,7 @@ export const transfer:Problem[]=[
     introduction:sectionLoad,
     parts:[
         {question:'Find the vertical reactions.',hint:'Take moments about $A$.',
-         answers:[number('$A_y$',10,'The larger load is nearer A.'),number('$D_y$',8,'Use lever arms of 4 m and 8 m.')],
+         answers:[number('$A_y$',10,'The larger load is nearer $A$.'),number('$D_y$',8,tex`Use lever arms of $4\,\mathrm{m}$ and $8\,\mathrm{m}$.`)],
          title:'Whole truss',diagram:'t3-body',text:'The horizontal reaction is zero because both point loads are vertical.',equations:reactions},
         {question:'Choose a section for $EF$. Draw the retained part. Which moment centre eliminates the other two cut forces?',hint:'Extend the other two cut members to their intersection.',
          compare:'I checked which cut forces pass through my moment centre.',title:'Moment centre',diagram:'t3-cut',text:'One section crosses $BC$, $BF$ and $EF$. Keep $A,B,E$. Both $BC$ and $BF$ pass through $B$, so their forces have zero moment about $B$.'},
@@ -129,12 +129,12 @@ export const transfer:Problem[]=[
     ],
 },
 {
-    id:'m3',week:4,difficulty: 'Medium', assessment: 'quiz',title:'Part-span loading',topic:'Section equations',lesson:'mixed-load',
+    id:'m3',week:4,difficulty: 'Medium', assessment: 'quiz',title:'Line load and point load',topic:'Section equations',lesson:'mixed-load',
     source:original+' · Related problem in CV2011 AY2016/17 S2, Q2(a)',
     description:'Pin A and roller B span 8 m. The first 4 m carry 2 kN/m. A 12 kN point load acts at 6 m.',
     introduction:'Measure $x$ from $A$ in metres. Assume constant $EI$.',
     parts:[
-        {question:'Mark the intervals for the section equations. Predict the shapes of $V$ and $M$ before finding the support reactions.',hint:'Which two stations change the loading? Replace the line load by its resultant only for the whole beam.',
+        {question:'Sketch the deflected beam before calculating. Mark the intervals for the section equations and predict the shapes of $V$ and $M$.',hint:'Which two stations change the loading? Replace the line load by its resultant only for the whole beam.',
          answers:[number('Intervals',3,'Mark the end of the line load and the point load.',''),number('$A_y$',9,'Take moments about $B$.'),number('$B_y$',11,'The resultant acts $2\\,\\mathrm{m}$ from $A$.')],
          title:'Reactions',diagram:'m3-body',text:'The first $4\\,\\mathrm m$ carry a total load of $8\\,\\mathrm{kN}$. Its resultant acts halfway along this length.',
          equations:[tex`\sum M_A=8B_y-8(2)-12(6)=0`,tex`B_y=11\,\mathrm{kN}\quad A_x=0`,tex`\sum F_y=A_y+11-8-12=0`,tex`A_y=9\,\mathrm{kN}`,tex`\sum M_B=8(6)+12(2)-9(8)=0`]},
@@ -143,7 +143,7 @@ export const transfer:Problem[]=[
          title:'Section equations',diagram:'m3-cut',text:'For a cut in $AC$, vertical and moment equilibrium give the first two equations. Beyond $C$ the whole line load acts on the left part. Include the point load only beyond $D$. Use kilonewtons and metres.',
          equations:[tex`\sum F_y=9-2x-V=0`,tex`\sum M_{\rm cut}=M-9x+2x(x/2)=0`,tex`AC:\ V=9-2x,\quad M=9x-x^2`,tex`CD:\ V=1,\quad M=x+16`,tex`DB:\ V=-11,\quad M=88-11x`]},
         {question:'Where does the shear force change sign? Find the greatest bending moment and check it by superposition.',hint:'Find the change of sign of the shear force. Consider each load separately at that section.',
-         answers:[number('$x$ at maximum',6,'Check the shear force on either side of $D$.',metres),number('Maximum $M$',22,'Add the two contributions at D.',kNm)],
+         answers:[number('$x$ at maximum',6,'Check the shear force on either side of $D$.',metres),number('Maximum $M$',22,'Add the two contributions at $D$.',kNm)],
          title:'Superposition',diagram:'m3-check',text:tex`At $C$ the slope of the shear force diagram changes. At $D$ the shear force jumps from positive to negative. The bending moment is continuous at both stations and reaches its maximum at $D$. The two loads separately give left reactions of $6$ and $3\,\mathrm{kN}$.`,
          equations:[tex`M_q(D)=6(6)-8(4)=4\,\mathrm{kN\,m}`,tex`M_P(D)=3(6)=18\,\mathrm{kN\,m}`,tex`M_D=4+18=22\,\mathrm{kN\,m}`]},
     ],

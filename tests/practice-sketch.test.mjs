@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkBeamSketch,checkPartSpan,emptyDrawing,interpolate,readDrawing,trace} from '../src/practice/sketch.ts';
+import {checkBeamSketch,checkPartSpan,emptyDrawing,interpolate,readDrawing,trace,risingInterval} from '../src/practice/sketch.ts';
 
 const knot=(x,y,shape='line',bow=0)=>({x,y,shape,bow});
 const shear=[knot(0,.72),knot(4,.08),knot(6,.08),knot(6,-.88),knot(8,-.88)];
@@ -91,6 +91,10 @@ test('A triangular load needs a parabolic shear and a cubic moment',()=>{
     const check=p=>checkBeamSketch('m8','V',p,layout,reference);
     assert.equal(check([knot(0,.5),knot(6,-1)]),'curvedShear');
     assert.equal(check([knot(0,.5),knot(6,-1,'parabola',.375)]),'shearOK');
+    assert.equal(check([knot(0,.2),knot(6,-.4,'parabola',.15)]),'shearOK');
+    assert.equal(check([knot(0,0),knot(0,.5),knot(6,-1,'parabola',.375),knot(6,0)]),'shearOK');
+    assert.equal(check([knot(0,.5),knot(1.5,-.35,'parabola',.25),
+        knot(3,.12,'parabola',.25),knot(6,-.9,'parabola',.25)]),'risingShear');
     const peak=[knot(0,0),knot(3.5,.75,'cubic'),knot(6,0,'cubic')];
     const checkMoment=p=>checkBeamSketch('m8','M',p,layout,trace(peak));
     assert.equal(checkMoment(peak),'momentOK');
@@ -138,4 +142,11 @@ test('A triangular load has one moment peak beyond the lowest deflection',()=>{
     const late=sag.with(1,cubic(3.33,-.9));
     assert.equal(check(early,late),'order');
     assert.equal(checkBeamSketch('m8','uy',late,layout,trace(sag),early),'order');
+});
+
+test('Shear feedback marks a significant reversal and ignores support closures and small ripples',()=>{
+    const curve=[knot(0,0),knot(0,.5),knot(1,.45),knot(1.1,.47),knot(6,-1),knot(6,0)];
+    assert.deepEqual(risingInterval(curve),[]);
+    const rise=[knot(2,-.2),knot(2.5,-.18),knot(3,.1)];
+    assert.deepEqual(risingInterval([...curve.slice(0,4),...rise,...curve.slice(4)]),rise);
 });

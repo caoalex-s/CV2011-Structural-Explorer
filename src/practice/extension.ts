@@ -86,7 +86,7 @@ export const extension:Problem[]=[
     parts:[
         {...start,diagram:'j8-body'},
         {question:'Which of $A$, $B$ and $D$ has just two unknown member forces before applying any zero-force rule?',hint:'Count the members meeting at each joint.',
-         answers:[choice('Starting joint',['A','B','D'],0,'Count the vertical member at both ends.')],
+         answers:[choice('Starting joint',['$A$','$B$','$D$'],0,'Count the vertical member at both ends.')],
          title:'Joint selection',diagram:'j8-count',text:'Only $AB$ and $AD$ meet at $A$. The pin reactions are known. Joint $C$ would also work.',
          equations:[tex`\sum F_x=A_x=0`]},
         {question:'Find the two member forces at that joint.',hint:'Resolve the diagonal force using the rise and run of one panel.',

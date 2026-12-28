@@ -114,7 +114,7 @@ if (!check) throw new Error('Missing calculation check for ' + problem);
   </div>
   <div id={'feedback-'+problem} role="status">
     {[check.correct,check.alternative[1],check.retry,'Enter a number without units. Round to two decimal places if needed.'].map((message,index) =>
-      <p hidden><strong>{['Correct.','Try again.','Try again.',''][index]}</strong> <CourseProse text={message} /></p>)}
+      <p hidden><strong class="answer-verdict" data-verdict={index===0?'correct':index===3?'invalid':'incorrect'}>{['Correct.','Incorrect.','Incorrect.','Invalid entry.'][index]}</strong> <CourseProse text={message} /></p>)}
   </div>
 </form>
 <script>

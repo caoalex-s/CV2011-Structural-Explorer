@@ -1,3 +1,4 @@
+import { tabStorage } from './workspace-storage.js';
 import { math, measureUnits, quantity } from './math.js';
 import { beamDrawing, cutDrawing, cutEquations } from './lesson-view.js';
 import { beamValues, initialBeam, lessonBeam, retainsPointLoad, type CutSide } from './lesson-beam.js';
@@ -177,7 +178,7 @@ async function check(logReveal: boolean, resumed = false) {
             if (resumed) throw Error('Browser isolation did not start.');
             await Promise.all([isolateForCheck(), pending]);
             if (revision !== current) return;
-            sessionStorage.setItem(resumeKey, JSON.stringify({ load: load.value, cut: cut.value, prediction: prediction(), connected: session.connected, courseId: session.courseId }));
+            tabStorage.setItem(resumeKey, JSON.stringify({ load: load.value, cut: cut.value, prediction: prediction(), connected: session.connected, courseId: session.courseId }));
             location.reload(); return;
         }
         const q = station(), beam = inputs(), receipt = await checkBeam(beam, q.parameter, q.side);
@@ -210,8 +211,8 @@ el('replay').onclick = async () => {
 };
 el('instructor').onclick = async () => { await pending; el('insights-panel').hidden = false; await session.renderInsights(); el('insights-panel').scrollIntoView(); };
 refreshModel();
-const saved = sessionStorage.getItem(resumeKey);
-sessionStorage.removeItem(resumeKey);
+const saved = tabStorage.getItem(resumeKey);
+tabStorage.removeItem(resumeKey);
 if (saved) {
     try {
         const state = JSON.parse(saved);

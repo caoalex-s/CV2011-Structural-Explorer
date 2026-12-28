@@ -63,3 +63,9 @@ export function downloadJson(name: string, data: unknown): void {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Shared labels for the results of a Sandbox calculation. */
+export function answerVerdict(result:'correct'|'incorrect'|'missing') {
+    const label={correct:'Correct.',incorrect:'Incorrect.',missing:'Unanswered.'};
+    return '<strong class="answer-verdict" data-verdict="'+result+'">'+label[result]+'</strong>';
+}

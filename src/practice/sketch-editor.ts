@@ -1,4 +1,4 @@
-import { amplitude, checkBeamSketch, emptyDrawing, interpolate, maxPoints, readDrawing, trace } from './sketch.js';
+import { amplitude, checkBeamSketch, emptyDrawing, interpolate, maxPoints, readDrawing, risingInterval, trace } from './sketch.js';
 import type { Field, Knot, Point, Shape, SketchLayout } from './sketch.js';
 
 const clamp=(n:number,low:number,high:number)=>Math.max(low,Math.min(n,high));
@@ -62,6 +62,8 @@ export function setupSketch(root:HTMLElement,saveAttempt:SaveSketch) {
             '<path d="M'+abscissa(x)+' 0v'+plot.clientHeight+'" stroke="var(--line)" stroke-dasharray="5 4"/>').join('')+
             '<path d="M'+abscissa(0)+' '+axis+'H'+abscissa(span)+'" stroke="var(--figure-muted)"/>';
         plot.querySelector('.attempt-line')!.setAttribute('d',path(curve));
+        const highlight=root.querySelector('[data-prompt="risingShear"]:not([hidden])');
+        plot.querySelector('.rising-interval')!.setAttribute('d',highlight?path(risingInterval(curve)):'');
         plot.querySelector('.reference')!.setAttribute('d',compare?path(reference[field],amplitude(curve)):'');
         const handles=symbols();
         const active=handles.find(p=>p.index===drag?.index && p.bow===drag.bow);
@@ -349,6 +351,10 @@ export function setupSketch(root:HTMLElement,saveAttempt:SaveSketch) {
         const other=field==='M'?drawing.uy:drawing.M;
         const key=checkBeamSketch(problem.dataset.problem!,field,drawing[field],layout,reference[field],other);
         feedback(key);
+        paint();
+        const response=root.querySelector<HTMLElement>('.response')!;
+        const overflow=response.getBoundingClientRect().bottom-dialog.getBoundingClientRect().bottom;
+        if (overflow>0) dialog.scrollTop+=overflow+12;
         if (key!=='span') save('feedback');
     };
     button('compare').onclick=()=>{
@@ -357,6 +363,13 @@ export function setupSketch(root:HTMLElement,saveAttempt:SaveSketch) {
     };
     for (const launcher of launchers) launcher.onclick=()=>{
         if (spansBeam(field)) field=fields.find(key=>!spansBeam(key))??field;
+        dialog.showModal();
+        dialog.scrollTop=0;
+        refresh();
+    };
+    const prediction=problem.querySelector<HTMLButtonElement>('.predict-shape');
+    if (prediction) prediction.onclick=()=>{
+        field='uy';
         dialog.showModal();
         dialog.scrollTop=0;
         refresh();

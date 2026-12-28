@@ -28,6 +28,7 @@ try {
         await fields.last().fill('40');
         await click('.beam-attempt button');
         assert.match(await trial.locator('[role=status]').innerText(),/Check the sign/);
+        assert.deepEqual(await trial.locator('.answer-verdict').allInnerTexts(),['Incorrect.','Correct.']);
         assert.ok(await trial.locator('#section-fbd-trial').isVisible());
 
         // Changing the free body preserves the station and limit. Changing

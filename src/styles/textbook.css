@@ -438,7 +438,7 @@ body:has(.figure-viewer[open]) { overflow:hidden; }
 .figure-viewer > form button { min-height:2rem; padding:.3rem .65rem; }
 .figure-viewer .enlarge { display:none; }
 .figure-viewer .figure-stage { overflow:auto; }
-/* Open on the full comparison. Pan only after a deliberate zoom. */
+/* A zoomed image scrolls inside the viewer, independently of the chapter. */
 .figure-viewer .figure-stage figure { margin:0; border:0; min-width:0; }
 .figure-viewer .figure-stage.zoomed figure:not(.addition) { min-width:max(38rem, 150%); }
 .figure-viewer .figure-stage.zoomed .lesson-plot > svg { max-width:none; max-height:none; }
@@ -469,6 +469,7 @@ body:has(.figure-viewer[open]) { overflow:hidden; }
   .chapter-week .practice-return { font-size:.93rem; }
   .figure-viewer { padding-inline:.55rem; }
 }
+.figure-viewer .figure-stage.zoomed .cut-figure img { max-height:none; }
 .figure-viewer .figure-stage .cut-figure img { max-width:none; max-height:72dvh; object-fit:contain; }
 .figure-viewer .figure-stage .lesson-plot > svg { max-width:57rem; max-height:62dvh; }
 .figure-viewer .week-four-curves img { max-width:100%; }

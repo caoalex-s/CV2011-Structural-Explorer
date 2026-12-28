@@ -1,0 +1,39 @@
+---
+import {courseColors,forceSymbol,openJoint,supportSymbol,horizontalDimension} from '../../web/symbols';
+interface Props { name:string; alt:string }
+const {name,alt}=Astro.props;
+const warren=name==='warren';
+// The original plate uses small dimension lettering. Keep its geometry
+// and force scale, with larger labels when a panel is only 75 px wide.
+const y=warren?184:110;
+const height=warren?78:52;
+const points:Record<string,number[]>={};
+for (const [index,id] of [...'ABCD'].entries()) points[id]=[24+104*index,y];
+for (const [index,id] of [...(warren?'EFG':'EFGH')].entries())
+    points[id]=[24+104*index+(warren?52:0),y-height];
+const bars=warren?'AB BC CD AE EB BF FC CG GD EF FG':'AB BC CD EF FG GH AE BF CG DH AF BG EB';
+const {member,force}=courseColors;
+---
+<svg class="compact-truss" role="img" aria-label={alt} viewBox={'0 0 388 '+(warren?257:158)}>
+  {bars.split(' ').map(([a,b])=><line x1={points[a][0]} y1={points[a][1]} x2={points[b][0]} y2={points[b][1]} stroke={member} stroke-width="2.7"/>)}
+  <g set:html={supportSymbol('pin',24,y)+supportSymbol('roller',336,y)} />
+  {Object.entries(points).map(([id,[x,v]])=><g>
+    <g set:html={openJoint(x,v,4)}/>
+    <text class="svg-variable" x={x+(warren && 'EG'.includes(id)?-19:id==='A'?-14:id==='D'?14:0)} y={v+('BC'.includes(id)?25:-12)}>{id}</text>
+  </g>)}
+  {warren && <>
+    {([{id:'E',load:18},{id:'G',load:6}]).map(({id,load})=><g>
+      <g set:html={forceSymbol(points[id][0],106,0,-1,force,'',load*4,5)}/>
+      <text fill={force} x={points[id][0]} y={92-load*4}>{load} kN</text>
+    </g>)}
+    <g set:html={Array.from({length:6},(_,i)=>horizontalDimension(24+52*i,76+52*i,246,'2 m')).join('')}/>
+    <g transform="translate(376 184) rotate(-90)" set:html={horizontalDimension(0,78,0,'3 m')}/>
+  </>}
+</svg>
+<style>
+  .compact-truss { display:none; font:18px var(--font-math-roman); text-anchor:middle; width:100%; }
+  @media(max-width:540px) {
+    .compact-truss { display:block; }
+    :global(.figure-viewer) .compact-truss { max-height:none; }
+  }
+</style>

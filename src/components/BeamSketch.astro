@@ -82,6 +82,7 @@ const questions=sketchCases[id]?.questions??{
           <g class="guides"></g>
           <g class="alignment" aria-hidden="true"></g>
           <path class="attempt-line"/>
+          <path class="rising-interval" aria-hidden="true"/>
           <path class="reference"/>
           <g class="knots"></g>
           <circle class="cursor" r="8" visibility="hidden"/>
@@ -121,7 +122,11 @@ const questions=sketchCases[id]?.questions??{
       <button type="button" class="link-button" data-compare aria-pressed="false">Compare</button>
     </div>
     <div class="response" role="status">
-      {Object.entries(prompts).map(([key,text])=><span hidden data-prompt={key}><CourseProse text={text}/></span>)}
+      {Object.entries(prompts).map(([key,text])=><span hidden data-prompt={key}>
+        <strong class="answer-verdict" data-verdict={key.endsWith('OK')?'correct':key==='span'?'missing':'incorrect'}>
+          {key.endsWith('OK')?'Correct shape.':key==='span'?'Incomplete sketch.':'Incorrect shape.'}
+        </strong>{' '}<CourseProse text={text}/>
+      </span>)}
     </div>
     <div data-unsaved hidden>This browser could not save your sketch.</div>
   </dialog>
@@ -154,6 +159,7 @@ const questions=sketchCases[id]?.questions??{
   .plus { top:4%; } .zero { top:50%; transform:translateY(-50%); } .minus { bottom:4%; }
   .plot path { fill:none; stroke-width:3; stroke-linejoin:round; }
   .attempt-line { stroke:var(--figure-member); }
+  .plot .rising-interval { stroke:var(--accent); stroke-width:5; stroke-dasharray:9 3; }
   .reference { stroke:var(--accent); stroke-dasharray:7 5; }
   .cursor { fill:none; stroke:var(--figure-force); stroke-width:2; }
   #sketch-guide { color:var(--muted); margin:.65rem 0; min-height:2.7em; }
@@ -162,7 +168,7 @@ const questions=sketchCases[id]?.questions??{
   [data-guide="compare"] span::before { content:""; width:1.9rem; border-top:3px solid var(--figure-member); }
   [data-guide="compare"] span+span::before { border-top:3px dashed var(--accent); }
   .review { gap:1.35rem; }
-  .response { min-height:2.7em; margin-top:.5rem; color:var(--figure-force); }
+  .response { min-height:2.7em; margin-top:.5rem; color:var(--ink); }
   [data-unsaved] { color:var(--accent); }
   @media (any-pointer:coarse) {
     .beam-sketch button { min-width:44px; min-height:44px; touch-action:manipulation; }

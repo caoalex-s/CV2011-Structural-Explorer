@@ -1,3 +1,4 @@
+import { answerVerdict } from './ui.js';
 import { solve, type Drawing } from './ideal-truss.js';
 import { math, numberLatex, quantity, measureUnits } from './math.js';
 import { signedMember, compressionSymbol, tensionSymbol } from './truss-notation.js';
@@ -81,15 +82,15 @@ export function sectionDiagram(drawing: Drawing, outcome: NonNullable<ReturnType
 }
 
 export function checkForce(value: number, expected: number) {
-    if (!Number.isFinite(value)) return 'Enter a signed force.';
+    if (!Number.isFinite(value)) return answerVerdict('missing')+' Enter a signed force.';
     const tolerance = Math.max(1e-9,.005*Math.abs(expected));
-    if (Math.abs(value-expected)<=tolerance) return 'Correct.';
+    if (Math.abs(value-expected)<=tolerance) return answerVerdict('correct');
     if (Math.abs(value+expected)<=tolerance) {
         const state = expected<0 ? math(compressionSymbol)+' Compression pushes on the joint. Use a negative force.'
             : math(tensionSymbol)+' Tension pulls on the joint. Use a positive force.';
-        return 'Check the sign. The magnitude is correct. '+state;
+        return answerVerdict('incorrect')+' Check the sign. The magnitude is correct. '+state;
     }
-    return 'Check the force components and the equilibrium equations.';
+    return answerVerdict('incorrect')+' Check the force components and the equilibrium equations.';
 }
 
 export function jointHint(drawing: Drawing, joint: string) {

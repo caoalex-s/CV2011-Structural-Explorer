@@ -1,3 +1,4 @@
+import { tabStorage } from './workspace-storage.js';
 import { analyse, position, type Analysis, type Model, type Sample } from './engine.js';
 import { loadLabels, loadLabelLatex } from './load-labels.js';
 import { sampleSection } from './responses.js';
@@ -45,17 +46,17 @@ export function createDiagramPin(storageKey: string) {
     }
     let pinned: ReturnType<typeof snapshot>;
     try {
-        const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        const saved = JSON.parse(tabStorage.getItem(storageKey) || 'null');
         if (saved && isDiagramField(saved.field)) pinned = snapshot(saved.model,saved.field);
     } catch { /* A stale tab snapshot cannot supply a comparison. */ }
     const button = document.getElementById('pin-diagram') as HTMLButtonElement;
     const buttonHome = button.parentElement!;
     const panel = document.getElementById('diagram-comparison')!;
     function toggle(model: Model, layer: string) {
-        if (pinned) { pinned = undefined; sessionStorage.removeItem(storageKey); }
+        if (pinned) { pinned = undefined; tabStorage.removeItem(storageKey); }
         else if (isDiagramField(layer)) {
             pinned = snapshot(model,layer);
-            if (pinned) sessionStorage.setItem(storageKey,JSON.stringify({model:pinned.model,field:layer}));
+            if (pinned) tabStorage.setItem(storageKey,JSON.stringify({model:pinned.model,field:layer}));
         }
     }
     function update(active: boolean, model: Model, analysis: Analysis, layer: string, member: string, t: number, side: 'left'|'right') {

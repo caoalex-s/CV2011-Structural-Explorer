@@ -123,7 +123,9 @@ for (const form of document.querySelectorAll<HTMLFormElement>('[data-question]')
         if (!choice) return;
         submit.disabled = true;
         feedback.hidden = false;
-        feedback.innerHTML = lessonText(`${answer === question.correct ? 'Correct.' : 'Review the free body.'} ${question.explanation}`);
+        const correct=answer===question.correct;
+        feedback.innerHTML = '<strong class="answer-verdict" data-verdict="'+(correct?'correct':'incorrect')+'">'+
+            (correct?'Correct.':'Incorrect.')+'</strong> '+lessonText(question.explanation);
         try {
             const attemptContext = context(question.id, feedbackSeen || session.conceptWasAssisted(question.id));
             feedbackSeen = true;

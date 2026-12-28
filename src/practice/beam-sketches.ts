@@ -7,7 +7,7 @@ type Sketch=Pick<Problem['parts'][number],'question'|'hint'|'compare'|'text'|'eq
 // attempts retain their part letters. Students still explain their diagrams.
 const sketches:Record<string,Sketch>={
     m3:{
-        question:'Sketch the shear force diagram, the bending moment diagram and the deflected beam. Plot positive $M$ above the beam, on the compression side. Does the curvature change sign where $V$ changes sign? Identify the fibres in tension.',
+        question:'Sketch the shear force diagram, the bending moment diagram and the deflected beam. Compare your prediction with the curvature from $M/EI$. Plot positive $M$ above the beam, on the compression side. Does the curvature change sign where $V$ changes sign? Identify the fibres in tension.',
         hint:'Use the sign of $M$ on either side of the peak to identify the tension face.',
         compare:'I sketched all three diagrams and identified the fibres in tension.',
         text:'The line load ends at $C$. The shear force becomes constant there and changes sign across the jump at $D$. The bending moment stays positive throughout the span between the supports. The curvature therefore keeps the same sign, and the lower fibres remain in tension. The lowest point occurs to the left of $D$, where the tangent is horizontal.',

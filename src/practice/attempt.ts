@@ -1,3 +1,4 @@
+import { setupDecision } from './decisions.js';
 import { setupSketch } from './sketch-editor.js';
 import { matchesPracticeSet } from '../../web/practice-navigation.js';
 import { newAttempt, parseAnswer, readAttempt, saveAttempt, strongest, summary } from './progress.js';
@@ -34,7 +35,7 @@ if (position>=0) {
     }
     document.querySelector<HTMLAnchorElement>('.site-header [aria-current=page]')!.href=back;
     // The Course link already carries the set before this module loads.
-    for (const link of page.querySelectorAll<HTMLAnchorElement>('.practice-models a')) {
+    for (const link of page.querySelectorAll<HTMLAnchorElement>('.practice-models a, .try-model a')) {
         const url=new URL(link.href);
         url.searchParams.set('set',filter);
         link.href=url.href;
@@ -78,10 +79,26 @@ function updateProgress(save=true) {
 // As with hints, the level of help applies to subsequent answers only.
 const sketch=page.querySelector<HTMLElement>('.beam-sketch');
 const restoreSketch=sketch && setupSketch(sketch,(drawing,help)=>{
+    // Editing an already reviewed drawing requires a fresh self-check.
+    if (state.sketch!==drawing && state.reviews.at(-1)) {
+        parts.at(-1)!.querySelector<HTMLInputElement>('[data-review]')!.checked=false;
+        state.reviews[parts.length-1]=null;
+    }
     state.sketch=drawing;
     state.help=strongest(state.help,help);
     updateProgress();
     return warning.hidden;
+});
+
+const decision=page.querySelector<HTMLElement>('[data-decision]');
+const restoreDecision=decision && setupDecision(decision,(choices,checked)=>{
+    if (id==='t3' && !checked && state.reviews[1]) {
+        parts[1].querySelector<HTMLInputElement>('[data-review]')!.checked=false;
+        state.reviews[1]=null;
+    }
+    state.choices=choices;
+    if (checked) state.help=strongest(state.help,'feedback');
+    updateProgress();
 });
 
 function reveal(button:HTMLButtonElement,open:boolean) {
@@ -100,6 +117,7 @@ for(const button of toggles)button.onclick=()=>reveal(button,button.getAttribute
 
 function clear(entry:HTMLElement) {
     delete entry.dataset.correct;
+    entry.querySelector<HTMLElement>('.answer-verdict')!.hidden=true;
     entry.querySelector<HTMLElement>('.entry-tip')!.hidden=true;
     entry.querySelectorAll('input').forEach(input=>input.removeAttribute('aria-invalid'));
     outcome.textContent='';
@@ -112,6 +130,10 @@ function mark(entry:HTMLElement,raw:string) {
     const correct=matches(entry.dataset.value!);
     const valid=Number.isFinite(value);
     entry.dataset.correct=String(correct);
+    const verdict=entry.querySelector<HTMLElement>('.answer-verdict')!;
+    verdict.dataset.verdict=!valid?'invalid':correct?'correct':'incorrect';
+    verdict.textContent=!valid?'Invalid entry':correct?'Correct':'Incorrect';
+    verdict.hidden=false;
     entry.querySelectorAll('input').forEach(input=>input.setAttribute('aria-invalid',String(!correct)));
     const tip=entry.querySelector<HTMLElement>('.entry-tip')!;
     tip.hidden=correct;
@@ -142,6 +164,7 @@ form.oninput=event=>{
 form.onreset=()=>{
     state=newAttempt(entries.length,parts.length);
     restoreSketch?.();
+    restoreDecision?.();
     entries.forEach(clear);
     toggles.forEach(button=>reveal(button,false));
     parts.forEach(part=>{
@@ -170,6 +193,7 @@ form.onsubmit=event=>{
         else answer.help=strongest(answer.help,'feedback');
     });
     updateProgress();
+    outcome.toggleAttribute('data-success',attempted>0 && hits===attempted);
     if (!attempted) {
         outcome.textContent='Enter a result to check.';
     } else if (invalid) {
@@ -183,11 +207,29 @@ form.onsubmit=event=>{
     } else {
         outcome.textContent=hits+' of '+attempted+' correct. Check the marked results.';
     }
+    const firstError=entries.find(entry=>entry.dataset.correct==='false');
+    const result=firstError ?? outcome;
+    if (result.getBoundingClientRect().top<0 || result.getBoundingClientRect().bottom>innerHeight)
+        result.scrollIntoView({block:'nearest',behavior:'instant'});
 };
 
 function restore() {
     state=readAttempt(id,entries.length,parts.length) ?? newAttempt(entries.length,parts.length);
+    // Return to the same attempt after editing the model. Browser Back
+    // also reaches this path when the page is restored from the cache.
+    const query=new URLSearchParams(location.search);
+    const key='cv2011-trial:'+document.body.dataset.base+':'+id;
+    let assisted=query.get('help');
+    try {
+        assisted=sessionStorage.getItem(key) ?? assisted;
+        sessionStorage.removeItem(key);
+    } catch { /* A restricted browser may still return via the link. */ }
+    if (assisted==='model' || assisted==='solution') {
+        state.help=strongest(state.help,assisted);
+        warning.hidden=saveAttempt(id,state);
+    }
     restoreSketch?.(state.sketch);
+    restoreDecision?.(state.choices);
     entries.forEach((entry,index)=>{
         clear(entry);
         const answer=state.answers[index];
@@ -207,9 +249,29 @@ restore();
 window.addEventListener('pageshow',event=>{
     if (event.persisted && warning.hidden) restore();
 });
-if (new URLSearchParams(location.search).has('resume')) {
+const query=new URLSearchParams(location.search);
+if (query.has('fromModel')) {
+    const link=page.querySelector<HTMLAnchorElement>('.try-model a')!;
+    link.focus({preventScroll:true});
+    link.scrollIntoView({block:'center'});
+    history.replaceState(null,'',location.pathname+location.hash);
+}
+for (const link of page.querySelectorAll<HTMLAnchorElement>('.try-model a')) {
+    link.addEventListener('click',()=>{
+        // If saving is unavailable, keep the current answers open in this tab.
+        if (!saveAttempt(id,state)) {
+            warning.hidden=false;
+            link.target='_blank';
+        }
+    });
+}
+if (query.has('resume')) {
     const next=parts.find(part=>!part.hasAttribute('data-complete'));
-    if (next) {
+    if (next && sketch && next===parts.at(-1)) {
+        const launch=page.querySelector<HTMLButtonElement>('.figure-action .launch')!;
+        launch.focus({preventScroll:true});
+        launch.scrollIntoView({block:'center'});
+    } else if (next) {
         next.tabIndex=-1;
         next.focus({preventScroll:true});
         next.scrollIntoView({block:'center'});

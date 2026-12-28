@@ -65,3 +65,28 @@ test('Every problem has diagnostic feedback and a single way to complete each pa
     assert.equal(reviews,13);
     console.log(prompts+' feedback cases for '+fields+' fields and '+reviews+' self-checks');
 });
+
+const {sectionCheck}=await import('../src/practice/decisions.ts');
+
+test('Either side of a cut can isolate EF with moments about B',()=>{
+    assert.equal(sectionCheck('ABE','B'),'');
+    assert.equal(sectionCheck('CDF','B'),'');
+    assert.match(sectionCheck('ABE','C'),/still has a moment/);
+    assert.match(sectionCheck('ABE','F'),/no moment/);
+    assert.match(sectionCheck('AB','B'),/upper chord/);
+    assert.match(sectionCheck('ABCDEF','B'),/one side/);
+});
+
+test('A diagram choice is work in progress, and a self-check stays identifiable',()=>{
+    const state=newAttempt(1,2);
+    state.choices=['ABE','B'];
+    assert.equal(summary(state).status,'partial');
+    assert.equal(summary(state).count,0);
+    state.answers[0]={raw:'10',checked:true,help:'first'};
+    state.help='model';
+    assert.equal(summary(state).help,'first');
+    state.complete=[true,true];
+    state.reviews[1]=state.help;
+    assert.match(summary(state).label,/Sandbox results.*self-checks/);
+    assert.equal(strongest(state.help,'solution'),'solution');
+});

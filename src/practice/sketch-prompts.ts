@@ -51,6 +51,7 @@ export const sketchCases:Record<string,Case>={
         feedback:{
             extraPeak:tex`The shear changes sign only once. Since $\mathrm dM/\mathrm dx=V$, how many turning points can the moment diagram have?`,
             order:tex`Compare your two sketches. The lowest point of the beam lies just to the left of the maximum moment. At the lowest point, $\mathrm dv/\mathrm dx=0$.`,
+            risingShear:tex`Shear rises in the marked interval. With a downward line load, what sign must $\mathrm dV/\mathrm dx=-q$ have?`,
             curvedShear:tex`Here $q$ increases from zero. Use $\mathrm dV/\mathrm dx=-q$ to draw a parabola that starts horizontally and steepens towards $B$.`,
             cubicMoment:tex`A parabolic shear gives a cubic moment. Place the peak where $V=0$. Is it to the left or right of midspan?`,
             lowest:'Find the horizontal tangent to the deflected beam. It lies near midspan, before the section of greatest bending moment.',

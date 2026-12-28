@@ -1,3 +1,4 @@
+import { drawingStorage } from './workspace-storage.js';
 import { workspaceButton } from './workspace-choices.js';
 
 export function allWeeks() {
@@ -50,11 +51,11 @@ export function freeDrawingHeader<T>(options: {
     recover.type = 'button';
     recover.className = 'recover-drawing';
     recover.textContent = 'Restore previous drawing';
-    recover.hidden = !localStorage.getItem(previous);
+    recover.hidden = !drawingStorage.getItem(previous);
     commands.append(recover);
     function remember() {
         if (!options.empty()) {
-            localStorage.setItem(previous, JSON.stringify(options.read()));
+            drawingStorage.setItem(previous, JSON.stringify(options.read()));
             recover.hidden = false;
         }
     }
@@ -64,11 +65,11 @@ export function freeDrawingHeader<T>(options: {
         options.start();
     };
     recover.onclick = () => {
-        const saved = localStorage.getItem(previous);
+        const saved = drawingStorage.getItem(previous);
         if (!saved) return;
         const current = options.read();
         try {
-            if (options.restore(JSON.parse(saved))) localStorage.setItem(previous, JSON.stringify(current));
+            if (options.restore(JSON.parse(saved))) drawingStorage.setItem(previous, JSON.stringify(current));
         } catch {
             recover.textContent = 'Cannot read the previous drawing';
         }

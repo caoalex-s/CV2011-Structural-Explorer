@@ -1,3 +1,4 @@
+import { drawingStorage, tabStorage, onTemporaryStorage } from './workspace-storage.js';
 /** Workspace controller: model/history ownership, pointer interaction, and canvas drawing.
  * Presentation is delegated to inspector.ts, responses.ts, workspace-controls.ts,
  * and worked.ts. learning-session.ts owns connection settings and submitted records.
@@ -74,7 +75,8 @@ if (isPortalWorkspace) {
 }
 const practiceId=new URLSearchParams(location.search).get('practice') ?? '';
 const bankBeam=(!isPortalWorkspace && !lesson && !portalExercise) ? practiceBeamModel(practiceId) : undefined;
-const modelStorageKey = bankBeam ? 'cv2011-bank-beam:'+practiceId : portalExercise ? exerciseStorage : isPortalWorkspace ? portalStorageKey : lesson?.storageKey || 'cv2011-model';
+const trial=!!bankBeam && new URLSearchParams(location.search).has('try');
+const modelStorageKey = trial ? 'cv2011-trial-beam:'+practiceId : bankBeam ? 'cv2011-bank-beam:'+practiceId : portalExercise ? exerciseStorage : isPortalWorkspace ? portalStorageKey : lesson?.storageKey || 'cv2011-model';
 if (lesson) {
     const lessonLink = drawingLesson ? '' : '<a href="learn/beam-basics/">← Back to the beam lesson</a> · ';
     $('workspace').insertAdjacentHTML('afterbegin', `<p class="lesson-banner">${lessonLink}<a href="./#sandbox">Return to your saved sandbox</a> · <button id="restart-lesson" class="quiet">Restart lesson example</button></p>`);
@@ -98,7 +100,7 @@ if (lesson) {
 let model: Model = portalExercise ? { nodes:[], members:[], supports:[], loads:[] } : isPortalWorkspace
     ? example('frame') : lesson ? clone(lesson.model) : bankBeam ? clone(bankBeam) : example();
 try {
-    const saved = localStorage.getItem(modelStorageKey);
+    const saved = trial ? null : drawingStorage.getItem(modelStorageKey);
     if (saved) {
         const candidate = JSON.parse(saved);
         if (isPortalWorkspace) {
@@ -143,7 +145,7 @@ const courseMethodPanel = sandboxMethods ? document.createElement('details') : u
 const courseSolution = courseMethodPanel && mountSandboxSolution(courseMethodPanel,
     activeExample?.sandbox.id ?? (bankBeam && ['s1','s1-wall','h5','l2','l2-edge','s3','s4','h6'].includes(practiceId)?'week01-bank':''),
     lessonWeek, () => render(), drawingLesson && drawingLesson.week === 4 ? originalLessonDrawing : undefined,
-    bankBeam && practiceId==='m10' ? 'force-superposition' : undefined);
+    !trial && bankBeam && practiceId==='m10' ? 'force-superposition' : undefined);
 const solutionAction = $('sandbox-solution-action');
 const guidedDrawing = !!(sandboxMethods && drawingLesson && lessonWeek && lessonWeek <= 4);
 const beamWorkspace = sandboxMethods && (!lesson || guidedDrawing);
@@ -266,7 +268,7 @@ if (requestedCut && originalBeam && drawingLesson.week === 4) {
 let restoredPortalView = false;
 let restoreCheckerControls: (() => void) | undefined;
 function preserveCheckerView() {
-    sessionStorage.setItem(modelStorageKey + '/view', JSON.stringify({ model: JSON.stringify(model),
+    tabStorage.setItem(modelStorageKey + '/view', JSON.stringify({ model: JSON.stringify(model),
         member: currentMember, parameter: sectionT, layer, mode, side, view, autoFit, selected, tool,
         history, future, solutionStep, solutionRevealed, hintUsed, practiceResultsVisible, practiceView,
         gridSpacing: $<HTMLInputElement>('grid-spacing').value,
@@ -279,8 +281,8 @@ if (isCheckedWorkspace) {
     // identical saved model; a certificate is always checked afresh.
     const stateKey = modelStorageKey + '/view';
     try {
-        const saved = sessionStorage.getItem(stateKey);
-        sessionStorage.removeItem(stateKey);
+        const saved = tabStorage.getItem(stateKey);
+        tabStorage.removeItem(stateKey);
         const state = saved ? JSON.parse(saved) : null;
         if (state?.model === JSON.stringify(model) && model.members.some(member => member.id === state.member)
             && Number.isFinite(state.parameter) && state.parameter >= 0 && state.parameter <= 1
@@ -412,7 +414,7 @@ function changed(keepInspector = false) {
     assignLoadLabels(model);
     updateEvidenceBinding();
     analysis = analyse(model);
-    localStorage.setItem(modelStorageKey, JSON.stringify(model));
+    drawingStorage.setItem(modelStorageKey, JSON.stringify(model));
     render(keepInspector);
 }
 function editModel(action: () => void, startUndo: boolean, keepInspector: boolean) {
@@ -1565,6 +1567,7 @@ stationSlider.oninput = () => {
     render();
 };
 $('export-model').onclick = () => download('cv2011-model.json', { version: model.loads.some(load => load.direction !== undefined) ? 3 : 2, model });
+onTemporaryStorage(()=>$('export-model').click());
 $('export-evidence').onclick = async () => {
     try {
         updateEvidenceBinding();
@@ -1774,7 +1777,7 @@ portalPanel = createPortalPanel(() => model, value => commit(() => {
     if (model.loads.length === 1) { model.loads[0].fy = value; model.loads[0].qEnd = value; }
 }), value => { sectionT = value; render(); }, modelStorageKey, () => {
     preserveCheckerView();
-    if (mode === 'practice' && practiceResultsVisible) sessionStorage.setItem(modelStorageKey + '/practice-focus', '1');
+    if (mode === 'practice' && practiceResultsVisible) tabStorage.setItem(modelStorageKey + '/practice-focus', '1');
 }, (drawing, member, rows) => momentExercise?.checked(drawing,member,rows), message => momentExercise?.status(message));
 
 if (beamWorkspace) updateDistance = distanceControl(value => {
@@ -1809,8 +1812,8 @@ setMode(location.hash.slice(1) || (restoredPortalView ? mode : 'sandbox'));
 modelFile.onchange = openSelectedModel;
 if (modelFile.files?.length) void openSelectedModel();
 else setWorkspaceBusy(false);
-if (sessionStorage.getItem(modelStorageKey + '/practice-focus')) {
-    sessionStorage.removeItem(modelStorageKey + '/practice-focus');
+if (tabStorage.getItem(modelStorageKey + '/practice-focus')) {
+    tabStorage.removeItem(modelStorageKey + '/practice-focus');
     if (mode === 'practice' && practiceResultsVisible) document.getElementById('step-feedback')?.focus();
 }
 void session.connect();

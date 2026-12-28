@@ -1,3 +1,4 @@
+import { drawingStorage, tabStorage } from './workspace-storage.js';
 /** Verifier connection and pseudonymous records. Sandbox edits never enter this queue. */
 import type { Drawing } from './ideal-truss.js';
 import type { Model } from './engine.js';
@@ -65,14 +66,14 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
     let insightGroup: SubmissionGroup = 'first';
     const loopback = ['localhost', '127.0.0.1'].includes(location.hostname);
     let config = {
-        url: localStorage.getItem('cv2011-api') || (loopback ? location.origin : ''),
-        courseId: localStorage.getItem('cv2011-id') || '',
-        token: sessionStorage.getItem('cv2011-token') || '',
-        instructor: sessionStorage.getItem('cv2011-instructor') || '',
+        url: drawingStorage.getItem('cv2011-api') || (loopback ? location.origin : ''),
+        courseId: drawingStorage.getItem('cv2011-id') || '',
+        token: tabStorage.getItem('cv2011-token') || '',
+        instructor: tabStorage.getItem('cv2011-instructor') || '',
     };
     let attempts: Attempt[] = [];
     try {
-        attempts = JSON.parse(localStorage.getItem('cv2011-attempts') || '[]');
+        attempts = JSON.parse(drawingStorage.getItem('cv2011-attempts') || '[]');
     }
     catch {
         attempts = [];
@@ -85,7 +86,7 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
         catch { return false; }
     }
     function saveAttempts(): void {
-        localStorage.setItem('cv2011-attempts', JSON.stringify(attempts));
+        drawingStorage.setItem('cv2011-attempts', JSON.stringify(attempts));
         updateSession();
     }
 
@@ -160,8 +161,8 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
                     config.courseId = health.localDemo.courseId;
                     config.token = health.localDemo.token;
                     config.instructor = health.localDemo.instructor;
-                    sessionStorage.setItem('cv2011-token', config.token);
-                    sessionStorage.setItem('cv2011-instructor', config.instructor);
+                    tabStorage.setItem('cv2011-token', config.token);
+                    tabStorage.setItem('cv2011-instructor', config.instructor);
                 }
                 localDemo = !!health.localDemo;
                 online = health.sympy === true && !!config.token;
@@ -171,7 +172,7 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
                         throw Error('Course ID does not correspond to this access token.');
                     config.courseId = identity.courseId;
                     // The checker can reload Practice after the local verifier assigns an ID.
-                    localStorage.setItem('cv2011-id', config.courseId);
+                    drawingStorage.setItem('cv2011-id', config.courseId);
                 }
             }
             catch {
@@ -193,10 +194,10 @@ export function createLearningSession({ notify: toast, onConnectionChange, exerc
             token: $<HTMLInputElement>('access-token').value.trim(),
             instructor: $<HTMLInputElement>('instructor-token').value.trim(),
         };
-        localStorage.setItem('cv2011-api', config.url);
-        localStorage.setItem('cv2011-id', config.courseId);
-        sessionStorage.setItem('cv2011-token', config.token);
-        sessionStorage.setItem('cv2011-instructor', config.instructor);
+        drawingStorage.setItem('cv2011-api', config.url);
+        drawingStorage.setItem('cv2011-id', config.courseId);
+        tabStorage.setItem('cv2011-token', config.token);
+        tabStorage.setItem('cv2011-instructor', config.instructor);
         await connect();
         toast(online ? 'Connected to the verifier.' : 'Connection unavailable. Records remain on this device.');
     };

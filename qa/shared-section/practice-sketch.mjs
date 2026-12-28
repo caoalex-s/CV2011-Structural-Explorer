@@ -20,6 +20,8 @@ try {
         const check=async key=>{
             await click('[data-check]');
             assert.equal(await dialog.locator('[data-prompt]:visible').getAttribute('data-prompt'),key);
+            const verdict=dialog.locator('[data-prompt]:visible .answer-verdict');
+            assert.equal(await verdict.getAttribute('data-verdict'),key.endsWith('OK')?'correct':key==='span'?'missing':'incorrect');
         };
         async function position(x,y) {
             const box=await plot.boundingBox();

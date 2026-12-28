@@ -146,3 +146,34 @@ svg .shear-fill { color:var(--figure-member); }
     outline:2px solid var(--focus); outline-offset:2px; position:relative; z-index:2;
 }
 .choice-strip label:hover > span, .workspace-choices.choice-strip [role=radio]:hover { background:var(--paper-deep); }
+
+/* A selected answer and a checked answer are different states. Keep a
+   written verdict alongside the mark, including on monochrome displays. */
+.answer-verdict {
+    font:700 1rem/1.35 var(--font-ui);
+    color:var(--muted);
+}
+.answer-verdict[data-verdict="correct"] { color:var(--figure-force); }
+.answer-verdict[data-verdict="incorrect"],
+.answer-verdict[data-verdict="invalid"] { color:var(--accent-hover); }
+.answer-verdict[data-verdict="correct"]::before,
+.answer-verdict[data-verdict="incorrect"]::before {
+    content:"";
+    display:inline-block;
+    margin-right:.4em;
+    vertical-align:.1em;
+}
+.answer-verdict[data-verdict="correct"]::before {
+    width:.45em;
+    height:.8em;
+    border:solid currentColor;
+    border-width:0 .16em .16em 0;
+    transform:rotate(45deg);
+}
+.answer-verdict[data-verdict="incorrect"]::before {
+    width:.8em;
+    height:.8em;
+    background:linear-gradient(45deg,transparent 42%,currentColor 43% 57%,transparent 58%),
+        linear-gradient(-45deg,transparent 42%,currentColor 43% 57%,transparent 58%);
+    vertical-align:0;
+}

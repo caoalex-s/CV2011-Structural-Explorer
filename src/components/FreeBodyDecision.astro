@@ -1,0 +1,91 @@
+---
+import Formula from './Math.astro';
+import {joints,sectionSymbols} from '../practice/decisions';
+interface Props { id:string }
+const {id}=Astro.props;
+const roller=id==='s1';
+const choices=roller?[['x','Horizontal'],['y','Vertical'],['xy','Both']]:[['up','Up'],['down','Down'],['zero','Zero']];
+const prompts=roller?['I · Floor','II · Wall']:['Load at B','Load at D'];
+---
+<div class="decision" data-decision={id} hidden>
+  {id==='t3'?<>
+    {sectionSymbols.map(symbol=><template data-symbol={symbol}><Formula tex={symbol}/></template>)}
+    <div class="modes">
+      <button type="button" data-mode>Retained joints</button>
+      <button type="button" data-mode>Moment centre</button>
+    </div>
+    <div class="pick">
+      <svg viewBox="0 0 352 218" aria-hidden="true"></svg>
+      {joints.map(({x,y,id:joint})=><button type="button" data-choice={joint}
+        style={'left:'+(32+x*24)/352*100+'%;top:'+(176-y*24)/218*100+'%'}></button>)}
+    </div>
+    <div data-selected aria-live="polite"></div>
+    {['Section','Moment centre'].map((label,i)=><div class="section-result" data-result-row={i} hidden>
+      <span>{label}</span> <strong class="answer-verdict"></strong>
+    </div>)}
+  </>:<>
+    <p>{roller?<>Choose the possible reaction components before solving for their values.</>:<>Isolate <Formula tex="B"/>. Assume tension in the horizontal members. Which way does <Formula tex="BD"/> act on the joint?</>}</p>
+    {roller && <div class="case" role="group" aria-label="Pin at A" aria-describedby="decision-2" data-result-row="2">
+      <div class="case-heading"><strong>Pin at <Formula tex="A"/> · Both beams</strong></div>
+      <div class="options">{choices.map(([value,text])=><button type="button" data-choice={value} data-row="2">{text}</button>)}</div>
+      <div class="case-feedback" id="decision-2" role="status">
+        <strong class="answer-verdict" hidden></strong>
+        <span class="reason">Which translations does the pin prevent? Include a component even if its value may be zero.</span>
+      </div>
+    </div>}
+    {prompts.map((prompt,row)=><div class="case" role="group" aria-label={prompt} aria-describedby={'decision-'+row} data-result-row={row}>
+      <div class="case-heading"><strong>{roller?<>{prompt} · Roller at <Formula tex="B"/></>:<>Load at <Formula tex={row?'D':'B'}/></>}</strong>
+      </div>
+      <svg aria-hidden="true" viewBox={roller?'0 0 352 144':'0 0 352 150'}></svg>
+      <div class="options">
+        {choices.map(([value,text])=><button type="button" data-choice={value} data-row={row}>{text}</button>)}
+      </div>
+      <div class="case-feedback" id={'decision-'+row} role="status">
+        <strong class="answer-verdict" hidden></strong>
+        <span class="reason">{roller?
+          (row?'The roller can slide along the wall. Which direction does the wall restrain?':'The roller can move along the floor. Which direction does the floor restrain?'):
+          (row?<>When the load moves to <Formula tex="D"/>, can either horizontal member balance a vertical force at <Formula tex="B"/>?</>:<>The point load acts downwards. Which way must <Formula tex="BD"/> act to balance it?</>)}</span>
+      </div>
+    </div>)}
+  </>}
+  <div class="check-row"><button type="button" data-check-choice>{id==='t3'?'Check section':roller?'Check reactions':'Check forces'}</button>
+    <strong data-summary role="status" aria-atomic="true"></strong>
+  </div>
+  <div data-explanation role="status"></div>
+  <div class="balance" hidden>
+    {roller?<>Each reaction is normal to its surface. Which one has a moment about <Formula tex="A"/>?</>:
+      id==='j9'?<>At <Formula tex="B"/>, <Formula tex={String.raw`\sum F_y=0`}/> gives <Formula tex="F_{BD}-12=0"/> for the first case and <Formula tex="F_{BD}=0"/> for the second. Forces are in <Formula tex={String.raw`\mathrm{kN}`}/>.</>:
+      <>The other cut forces pass through your centre. Use <Formula tex={String.raw`\sum M=0`}/> to find <Formula tex="F_{EF}"/>. Try the opposite side.</>}
+  </div>
+</div>
+<style>
+.decision { scroll-margin-block:.5rem; margin-top:.7rem; font:1rem/1.45 var(--font-ui); background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-panel); padding:.6rem; }
+.decision p { margin:0; }
+.decision svg { display:block; width:100%; max-width:23rem; margin:auto; font:18px var(--font-math-roman); }
+.options,.modes { display:flex; gap:.25rem; }
+.decision button { color:var(--ink); min-height:44px; padding:.3rem; border:1px solid var(--line); background:var(--paper); font:600 .95rem/1.2 var(--font-ui); flex:auto; touch-action:manipulation; }
+.decision button[aria-pressed=true] { color:var(--surface); background:var(--figure-member); }
+.case[data-result=correct] button[aria-pressed=true] { background:var(--figure-force); }
+.case[data-result=incorrect] button[aria-pressed=true] { background:var(--accent); }
+.case-heading,.section-result,.check-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:.25rem .6rem; }
+.case-heading,.section-result { justify-content:space-between; }
+.section-result[hidden], .reason { display:none; }
+.case[data-result] .case-feedback { margin-top:.4rem; }
+.case[data-result=incorrect] .reason { display:inline; color:var(--ink); }
+.case[data-result=incorrect] .answer-verdict::after { content:". "; }
+.section-result { margin-top:.35rem; }
+.check-row { scroll-margin-block:.6rem; align-items:center; margin-top:.7rem; }
+[data-summary] { font-weight:600; color:var(--accent-hover); }
+[data-summary][data-complete] { color:var(--figure-force); }
+.case-heading + .options { margin-top:.4rem; }
+.case { margin-top:.8rem; padding-top:.6rem; border-top:1px solid var(--line); }
+.pick { position:relative; max-width:23rem; margin:.7rem auto; }
+.pick button[data-choice] { position:absolute; width:44px; height:44px; transform:translate(-50%,-50%); background:none; border:0; border-radius:50%; }
+.pick .kept::after { content:''; position:absolute; inset:11px; background:color-mix(in srgb,var(--figure-force) 18%,transparent); border:2px solid var(--figure-force); border-radius:50%; }
+.pick button:hover,.pick button:focus-visible { outline:2px solid var(--accent); }
+.decision [data-check-choice] { flex:none; background:none; color:var(--accent); padding:.4rem .8rem; border:1px solid currentColor; }
+.decision [data-explanation]:not(:empty) { margin-top:.6rem; color:var(--accent-hover); }
+.balance { margin-top:.6rem; }
+[data-selected] { font-size:.94rem; white-space:pre-wrap; }
+@media print { .decision { display:none; } }
+</style>

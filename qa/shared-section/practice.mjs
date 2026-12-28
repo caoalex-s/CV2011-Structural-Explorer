@@ -72,6 +72,25 @@ try {
         const chapter=await page.request.get(target.href);
         assert.ok(chapter.ok() && (await chapter.text()).includes('id="'+target.hash.slice(1)+'"'),lesson);
         // Check the words students read, including hidden hints and solutions.
+        // Include conditional retry prompts even if the current answer
+        // does not trigger them. Check prose separately from SVG labels.
+        const unformatted=await page.locator('.problem-body, #solution').evaluateAll(regions=>{
+            const matches=[];
+            for (const region of regions) {
+                const walker=document.createTreeWalker(region,NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    const node=walker.currentNode;
+                    if (node.parentElement.closest('.katex,svg,style,script')) continue;
+                    const text=node.textContent.trim();
+                    // Ignore sentence-initial articles and Roman case numbers.
+                    if (/\b(?:[B-HJ-Z]|[A-H]{2,3}|[pqxywv])\b|\b(?:at|about|nearer|joint|beam) A\b|\d\s*(?:kN|m)\b|[$\\]/.test(text))
+                        matches.push(text);
+                }
+            }
+            return matches;
+        });
+        assert.deepEqual(unformatted,[],id+' has a symbol or unit outside the maths renderer');
+        if (id==='j8') assert.deepEqual(await page.locator('fieldset label annotation').allTextContents(),['A','B','D']);
         const prose = await page.locator('article.bank').textContent();
         assert.doesNotMatch(prose, /\b(?:point force|concentrated force|applied couple|distributed load|counterclockwise|bars?)\b/i, id);
         if (id === 'l2') {
@@ -104,11 +123,13 @@ try {
         };
         await fill(values.map(value=>value==='0'?'1':'0'));
         assert.equal(await page.locator('.entry-tip:visible').count(),values.length);
+        assert.equal(await page.locator('.entry [data-verdict=incorrect]:visible').count(),values.length);
         await page.locator('[aria-controls=hint]').click();
         assert.ok(await page.locator('#hint').isVisible());
         await fill(values);
         assert.match(await page.locator('#outcome').innerText(),/^Correct\./,id);
         assert.equal(await page.locator('.entry[data-correct=true]').count(), values.length);
+        assert.equal(await page.locator('.entry [data-verdict=correct]:visible').count(),values.length);
         if (id.startsWith('m')) {
             // Numerical answers alone cannot establish that a sketch was made.
             assert.match(await page.locator('.part-progress').textContent(),/In progress/,id);

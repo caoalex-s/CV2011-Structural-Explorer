@@ -42,8 +42,13 @@
         space.style.height = figure.offsetHeight + 'px';
         figure.replaceWith(space);
         stage.append(figure);
-        setZoom(false);
         showDialog(viewer);
+        // A fitted course diagram can be smaller in the viewer than on the
+        // page. Start wide on a phone and keep the full-span view one tap away.
+        const wide = figure.matches('.cut-figure:has(img):not(.bank-figure), .truss-view');
+        setZoom(wide && stage.clientWidth<540);
+        stage.tabIndex=0;
+        stage.setAttribute('aria-label','Diagram. Scroll horizontally to see the full width.');
         viewer.scrollTop = 0;
         viewer.addEventListener('close', () => {
           space.replaceWith(figure);

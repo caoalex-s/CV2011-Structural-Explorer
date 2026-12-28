@@ -1,3 +1,4 @@
+import { drawingStorage, tabStorage, onTemporaryStorage } from './workspace-storage.js';
 import { practiceTrussModel } from './practice-models.js';
 import { practiceReturn } from './practice-return.js';
 import { permittedMotion } from './permitted-motion.js';
@@ -22,9 +23,14 @@ const lessonName = courseLesson?.example.sandbox.id ?? null;
 const preset = trussLesson(lessonName, new URLSearchParams(location.search));
 const practiceId = new URLSearchParams(location.search).get('practice') ?? '';
 const bankTruss = !courseLesson && practiceTrussModel(practiceId);
+const trial=!!bankTruss && new URLSearchParams(location.search).has('try');
 if (bankTruss) {
     preset.model=bankTruss;
-    preset.key='bank-'+practiceId;
+    preset.key=(trial?'trial-':'bank-')+practiceId;
+}
+// A first attempt opens an unmarked truss. Only the worked example
+// nominates a joint, a cut or the part to retain.
+if (bankTruss && !trial) {
     if (['j3','j3-loaded'].includes(practiceId)) preset.joint='B';
     if (practiceId==='j8') preset.joint='A';
     if (practiceId==='j9') preset.joint='B';
@@ -47,10 +53,11 @@ document.body.classList.add('truss-workspace');
 let drawingRevision = 0;
 let pendingRecord: Promise<unknown> = Promise.resolve();
 let drawing = starter ? structuredClone(starter) : rectangle();
+onTemporaryStorage(()=>downloadJson('cv2011-truss.json',drawing));
 let events: Event[] = [], chosen = preset.joint, tool = 'edit', start = '', predicted = false, revealed = false;
 try {
-    const saved = JSON.parse(localStorage.getItem(storage) || 'null');
-    if (saved) {
+    const saved = JSON.parse(drawingStorage.getItem(storage) || 'null');
+    if (saved && !trial) {
         validate(saved.drawing);
         drawing = saved.drawing;
         events = Array.isArray(saved.events) ? saved.events : [];
@@ -86,7 +93,7 @@ const trussSolution = mountTrussSolution(methodPanel, lessonName === 'truss-virt
     { ...preset, useActivities, guided: !!courseLesson && courseLesson.week <= 4,
         // The point load at C belongs to the right triangle.
         connection:bankTruss && practiceId==='t7' ? {pin:'C', parts:['AB','CDE']} : undefined,
-        initialCentre:bankTruss && ['t3','t8'].includes(practiceId)?'B':bankTruss && practiceId==='t7'?'C':undefined,
+        initialCentre:!trial && bankTruss && ['t3','t8'].includes(practiceId)?'B':!trial && bankTruss && practiceId==='t7'?'C':undefined,
         checkStability: (lessonName === 'braced-truss' && !preset.practice) || (!!bankTruss && ['j1','s2','s2-flat'].includes(practiceId)) },
     method => record('reveal', 'Generated solution · ' + method), motionFigure);
 arrangeTrussWorkspace(courseGuide,useActivities);
@@ -197,7 +204,7 @@ const session = createLearningSession({ exercise: 'ideal_planar_truss', notify: 
 session.updateStatus();
 el('instructor').onclick = async () => { await pendingRecord; el('insights-panel').hidden = false; await session.renderInsights(); el('insights-panel').scrollIntoView(); };
 const svg = document.querySelector<SVGSVGElement>('#truss-canvas')!;
-const persist = () => localStorage.setItem(storage, JSON.stringify({ drawing, events }));
+const persist = () => drawingStorage.setItem(storage, JSON.stringify({ drawing, events }));
 trussSolution.update(drawing);
 courseGuide.update(drawing);
 if (courseGuide.reference) {
@@ -792,8 +799,8 @@ function showResponse() {
             if (revision !== drawingRevision || !revealed)
                 return;
             if (session.connected)
-                sessionStorage.setItem('cv2011-truss-reconnect', '1');
-            sessionStorage.setItem('cv2011-truss-resume-check', JSON.stringify(drawing));
+                tabStorage.setItem('cv2011-truss-reconnect', '1');
+            tabStorage.setItem('cv2011-truss-resume-check', JSON.stringify(drawing));
             location.reload();
         }
         catch (error) {
@@ -806,10 +813,10 @@ function showResponse() {
     }
     response.scrollIntoView();
 }
-if (sessionStorage.getItem('cv2011-truss-resume-check') === JSON.stringify(drawing)) {
-    sessionStorage.removeItem('cv2011-truss-resume-check');
-    if (sessionStorage.getItem('cv2011-truss-reconnect') === '1') {
-        sessionStorage.removeItem('cv2011-truss-reconnect');
+if (tabStorage.getItem('cv2011-truss-resume-check') === JSON.stringify(drawing)) {
+    tabStorage.removeItem('cv2011-truss-resume-check');
+    if (tabStorage.getItem('cv2011-truss-reconnect') === '1') {
+        tabStorage.removeItem('cv2011-truss-reconnect');
         await session.connect();
     }
     if (events.some(event => event.courseId === session.courseId && event.action === 'reveal' && JSON.stringify(event.drawing) === JSON.stringify(drawing))) {

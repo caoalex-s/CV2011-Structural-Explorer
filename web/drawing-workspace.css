@@ -574,7 +574,7 @@ html:has(#workspace .beam-activities:not([hidden])) {
 .beam-attempt p { margin:.3rem 0 .6rem; }
 .beam-attempt details { margin:.45rem 0; }
 .beam-attempt figure { max-width:36rem; margin:.5rem auto; }
-.beam-attempt [role=status] { color:var(--figure-force); }
+.beam-attempt [role=status], .truss-attempt [role=status] { color:var(--ink); }
 .attempt-fields { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; }
 .attempt-fields label:has(input) { flex:0 1 8rem; }
 .attempt-fields label:has(.workspace-choices) { flex-basis:100%; }
@@ -1209,7 +1209,7 @@ body:not(.drawing-workspace,.truss-workspace) :is(.drawing-types,.new-drawing,.r
 }
 .drawing-workspace.free-motion :is(.response-toolbar,#diagram-comparison,.canvas-header #layers) { display:none; }
 .drawing-workspace #cut-distance { max-width:12rem; }
-.drawing-workspace .beam-attempt [role=status]:not(:empty) { border-left:3px solid var(--accent); padding-left:.7rem; }
+.drawing-workspace .beam-attempt [role=status]:not(:empty) { border-left:3px solid var(--line); padding-left:.7rem; }
 .drawing-workspace .beam-attempt [role=status] p { margin:.3rem 0; }
 
 /* Keep short free bodies alongside the balances. Leave the full screen
@@ -1234,3 +1234,12 @@ body:not(.drawing-workspace,.truss-workspace) :is(.drawing-types,.new-drawing,.r
 }
 .bank-return { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem 1rem; grid-column:1/-1; font-size:.95rem; margin:.35rem 0; }
 .bank-return button { background:transparent; color:var(--accent); font-weight:600; border:0; padding:.35rem 0; }
+
+#temporary-storage {
+    max-width:72rem;
+    margin:.65rem auto;
+    padding:.55rem 1rem;
+    color:var(--ink);
+    background:var(--paper-deep);
+    border-left:3px solid var(--accent);
+}

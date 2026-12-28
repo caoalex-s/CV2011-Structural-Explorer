@@ -2,6 +2,7 @@
 import LessonLayout from '../../layouts/LessonLayout.astro';
 import CourseProse from '../../components/CourseProse.astro';
 import Formula from '../../components/Math.astro';
+import FreeBodyDecision from '../../components/FreeBodyDecision.astro';
 import SketchLauncher from '../../components/SketchLauncher.astro';
 import BeamSketch from '../../components/BeamSketch.astro';
 import FigureViewer from '../../components/FigureViewer.astro';
@@ -50,7 +51,7 @@ const models:Record<string,string[][]>={
   j1:[['j1','Truss II']],
   j3:[['j3','Unloaded joint'],['j3-loaded','Additional load']],
 };
-const sandbox=(id:string)=>base+'?practice='+id+([2,3].includes(p.week)?'&exercise=ideal-planar-truss':'')+'#sandbox';
+const sandbox=(id:string,trial=false)=>base+'?practice='+id+(trial?'&try=1':'')+([2,3].includes(p.week)?'&exercise=ideal-planar-truss':'')+'#sandbox';
 const index=problems.findIndex(q=>q.id===p.id);
 const hintCaptions: Record<string, string> = {
   s3:'Sliding bearing',s4:'Normal to the bearing',h6:'Internal hinge',
@@ -101,7 +102,7 @@ const caption:Record<string,string>={
           <div set:html={diagram(p.id)}></div>
           <figcaption><CourseProse text={caption[p.id]??'Loading and supports'}/></figcaption>
         </figure>
-        {sketchTask && <SketchLauncher part={sketchTask.letter}/>}
+        {sketchTask && <SketchLauncher part={sketchTask.letter} prediction={p.id==='m3'}/>}
         <p class="prompt"><CourseProse text={p.introduction}/></p>
         {p.week===4 && p.id!=='m3' && <p class="sketch-prompt"><CourseProse text={String.raw`Before calculating, predict the shapes of $V$ and $M$. Plot positive $M$ above the beam, on the compression side. Assume constant $EI$.`}/></p>}
         <ol class="part-list">
@@ -110,12 +111,20 @@ const caption:Record<string,string>={
               <span class="part-letter">{part.letter}</span>
               <div>
                 <CourseProse text={part.question}/>
+                {((p.id==='s1' && part===parts[0]) || (['j9','t3'].includes(p.id) && part===parts[1])) && <FreeBodyDecision id={p.id}/>}
+                {p.id==='m3' && part===parts[0] && <button type="button" class="link-button predict-shape" aria-haspopup="dialog">Sketch the deflected beam ↗</button>}
                 {part===sketchTask && <SketchLauncher />}
               </div>
             </li>
           ))}
         </ol>
         {sketchTask && <BeamSketch id={p.id} />}
+        <div class="try-model">
+          {p.id==='l2' && <p>Predict the line loads before opening the beams.</p>}
+          {(models[p.id]??[[p.id,'']]).map(([id,label])=><a href={sandbox(id,true)}>
+            Try in Sandbox{label?' · '+label:''} ↗
+          </a>)}
+        </div>
       </section>
       <section class="attempt" aria-label="Check results">
         <h2>Check your results</h2>
@@ -129,7 +138,7 @@ const caption:Record<string,string>={
               <div>
                 {part.compare && <label class="review-part">
                   <input type="checkbox" data-review />
-                  <span><span class="part-sr">Part {part.letter} </span><CourseProse text={part.compare}/></span>
+                  <span><span class="part-sr">Part {part.letter} </span><strong class="self-check">Self-check{part===sketchTask?' · On paper or on screen':''}</strong><CourseProse text={part.compare}/></span>
                 </label>}
                 {part.answers?.map((answer, index) => {
                   const name = part.letter + index;
@@ -137,17 +146,18 @@ const caption:Record<string,string>={
                   return (
                     <div class="entry" data-value={answer.value} data-tolerance={answer.unit ? 0.005000001 : 0}>
                       {answer.choices ? (
-                        <fieldset aria-describedby={feedback}>
+                        <fieldset aria-describedby={'result-'+name+' '+feedback}>
                           <legend><span class="part-sr">Part {part.letter} </span><CourseProse text={answer.label}/></legend>
-                          {answer.choices.map((choice,j) => <label><input type="radio" name={name} value={j}/> {choice}</label>)}
+                          {answer.choices.map((choice,j) => <label><input type="radio" name={name} value={j}/> <CourseProse text={choice}/></label>)}
                         </fieldset>
                       ) : (
                         <label class="quantity">
                           <span><span class="part-sr">Part {part.letter} </span><CourseProse text={answer.label}/></span>
-                          <input type="text" name={name} spellcheck="false" aria-describedby={feedback}/>
+                          <input type="text" name={name} spellcheck="false" aria-describedby={'result-'+name+' '+feedback}/>
                           {answer.unit && <Formula tex={answer.unit}/>}
                         </label>
                       )}
+                      <strong class="answer-verdict" hidden id={'result-'+name}></strong>
                       <div class="entry-tip" hidden id={feedback}>
                         <p data-retry><CourseProse text={answer.retry}/></p>
                         <p data-invalid hidden>Enter a number or a fraction without units. The denominator must be nonzero.</p>

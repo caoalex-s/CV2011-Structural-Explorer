@@ -1,3 +1,4 @@
+import { drawingStorage, tabStorage } from './workspace-storage.js';
 import { directedLoadWorked } from './directed-load-worked.js';
 /** Dedicated checked portal panel, sharing the ordinary workspace and edit lifecycle. */
 import { EvidenceRequests, createEvidenceEnvelope } from './model-evidence.js';
@@ -124,8 +125,8 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
     let acceptedGeneration: (() => void) | null = null;
     let courseSolutionKey = '';
     const generationStorage = storageKey + '/generate';
-    let pendingGeneration = sessionStorage.getItem(generationStorage);
-    sessionStorage.removeItem(generationStorage);
+    let pendingGeneration = tabStorage.getItem(generationStorage);
+    tabStorage.removeItem(generationStorage);
     const sideStorage = storageKey + '/cut-side';
     // At a member endpoint only its inward face can be selected, even while
     // a newly selected checker is still starting and the selector is updating.
@@ -149,10 +150,10 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         }
     }
     try {
-        const saved = JSON.parse(sessionStorage.getItem(sideStorage) || 'null');
+        const saved = JSON.parse(tabStorage.getItem(sideStorage) || 'null');
         if (saved?.model === JSON.stringify(modelAtPresent()) && ['left', 'right'].includes(saved.side)) cutSide.value = saved.side;
     } catch { /* A fresh query is checked even when view restoration fails. */ }
-    window.addEventListener('beforeunload', () => sessionStorage.setItem(sideStorage,
+    window.addEventListener('beforeunload', () => tabStorage.setItem(sideStorage,
         JSON.stringify({ model: JSON.stringify(modelAtPresent()), side: cutSide.value })));
 
     let diagramRuntime: PortalRuntime | null = null;
@@ -672,7 +673,7 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
         const requested = pendingGeneration === original;
         stop(); clear('Enabling local checking…');
         try {
-            localStorage.setItem(storageKey, JSON.stringify(modelAtPresent()));
+            drawingStorage.setItem(storageKey, JSON.stringify(modelAtPresent()));
             prepareReload();
             const existing = await navigator.serviceWorker.getRegistrations();
             const ancestor = existing.find(registration => scope.href.startsWith(registration.scope) && registration.scope !== scope.href);
@@ -702,16 +703,16 @@ export function createPortalPanel(modelAtPresent: () => Model, changeUniformLoad
                 return;
             }
             prepareReload();
-            if (pendingGeneration === generationKey()) sessionStorage.setItem(generationStorage, pendingGeneration);
+            if (pendingGeneration === generationKey()) tabStorage.setItem(generationStorage, pendingGeneration);
             location.reload();
         } catch (error) { clear(String(error)); }
     };
     deactivate.onclick = async () => {
         pendingGeneration = null;
         stop(); clear('Disabling local checking…');
-        localStorage.setItem(storageKey, JSON.stringify(modelAtPresent()));
+        drawingStorage.setItem(storageKey, JSON.stringify(modelAtPresent()));
         prepareReload();
-        sessionStorage.removeItem(generationStorage);
+        tabStorage.removeItem(generationStorage);
         for (const registration of await navigator.serviceWorker.getRegistrations()) {
             if (ownsRegistration(registration)) await registration.unregister();
         }

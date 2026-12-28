@@ -18,7 +18,7 @@ import { loadLabels, loadLabelLatex } from './load-labels.js';
 import { renderLiveCourseMethod } from './sandbox-methods.js';
 import { superpositionPractice, workshopStations } from './week04-workshop.js';
 import { math, numberLatex, measureUnits, quantity } from './math.js';
-import { escapeHtml } from './ui.js';
+import { answerVerdict, escapeHtml } from './ui.js';
 
 const methods = {
     stability: 'Stability, static determinacy and reactions',
@@ -171,7 +171,9 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
     check.onclick = () => {
         const category = analysis.status==='unstable' ? 'unstable' : analysis.degree ? 'indeterminate' : 'determinate';
         if (classification && classification.value!==category) {
-            feedback.textContent = classification.value ? 'Check the restraint directions and the number of independent equations.' : 'Choose a classification first.';
+            feedback.innerHTML = classification.value ?
+                '<strong class="answer-verdict" data-verdict="incorrect">Incorrect classification.</strong> Check the restraint directions and the number of independent equations.' :
+                'Choose a classification first.';
             return;
         }
         const results = answers.map(({symbol,value,hint},i)=>{
@@ -180,15 +182,17 @@ function prepareAttempt(panel: HTMLElement, cut: Cut, method: string, portion: P
             const tolerance = Math.max(.0051,.005*Math.abs(value));
             const opposite = Number.isFinite(response) && Math.abs(response-value)>tolerance && Math.abs(response+value)<=tolerance;
             if (opposite && figure) panel.querySelector('details')!.open = true;
+            const correct=Math.abs(response-value)<=tolerance;
             const message = !Number.isFinite(response) ? 'Enter a value.' :
-                Math.abs(response-value)<=tolerance ? 'Correct.' :
+                correct ? '' :
                 opposite && figure ? 'Check the sign. The magnitude is correct. '+
                     (symbol==='V' ? 'The shear force acts ' : 'The bending moment acts ')+
                     (value < 0 ? 'opposite to' : 'in the direction of')+' the positive arrow below.' :
                 opposite ? 'Check the sign against the positive direction.' : hint;
-            return '<p>'+math(symbol)+' · '+message+'</p>';
+            const verdict=!Number.isFinite(response)?'missing':correct?'correct':'incorrect';
+            return '<p>'+math(symbol)+' · '+answerVerdict(verdict)+' '+message+'</p>';
         });
-        feedback.innerHTML = (classification ? '<p>Correct classification.</p>' : '')+results.join('');
+        feedback.innerHTML = (classification ? '<p><strong class="answer-verdict" data-verdict="correct">Correct classification.</strong></p>' : '')+results.join('');
     };
 }
 
@@ -316,6 +320,7 @@ export function mountSandboxSolution(host: HTMLDetailsElement, lesson: string, s
             }
         }
         if (html) {
+            document.dispatchEvent(new Event('practice-solution'));
             restoreBody();
             const sectionMethod = selected === 'sections' || selected === 'force-superposition';
             attempt.hidden = true;
