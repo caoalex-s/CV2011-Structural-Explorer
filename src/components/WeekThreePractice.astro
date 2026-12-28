@@ -134,7 +134,7 @@ const problems = [
   },
   {
     id:'independent-warren',title:'Warren truss',folder:'week03',figure:'warren',alt:'A, B, C and D lie 4 m apart on the lower chord. A is pinned and D rests on a horizontal roller support. E, F and G lie 3 m above the midpoints of AB, BC and CD. Join adjacent joints on each chord and each upper joint to both ends of its panel. Downward point loads act at E (18 kN) and G (6 kN).',
-    prompt:'Determine the forces in $BF$ and $BC$. Choose a free body, explain which forces each equation eliminates and check your results. What happens to $BF$ if the two loads become equal?',
+    prompt:'Determine the forces in $BF$ and $BC$. Draw your cut and mark the joints you retain. Which forces will your first equation eliminate? Use the other side to check both results. What happens to $BF$ if the two loads become equal?',
     hint:'Keep the reaction and the nearer applied load on the same free body. Which cut force has a vertical component?',
     check:'The left reaction is smaller than the load at $E$. The diagonal must pull upwards on the left part.',
     steps:[
@@ -144,12 +144,15 @@ const problems = [
         freeBody:{source:'week03/warren-cut.svg',description:'The two upper lines of action intersect at F beyond the cut.',caption:'Retained part $AEB$'},
         balances:[balance('F_y',raw`16-18+\tfrac3{\sqrt{13}}F_{BF}`,tension(raw`F_{BF}=2\sqrt{13}/3`)),
           balance('M_F','-16(6)+18(4)+3F_{BC}',tension('F_{BC}=8'))]},
+      {title:'Right part',text:'Keep joints $C$, $D$, $F$ and $G$ instead. Reverse the cut arrows. Taking moments about $F$ eliminates $EF$ and $BF$ again.',
+        freeBody:{source:'week03/warren-right.svg',description:'At F, the assumed tensile forces point left along EF and down to the left along BF. At C, the force in BC points left. The load at G acts downwards and the reaction at D acts upwards.',caption:'Retained joints $C$, $D$, $F$ and $G$'},
+        balances:[check('F_y',raw`8-6-\tfrac3{\sqrt{13}}(2\sqrt{13}/3)`),check('M_F','8(6)-6(4)-3(8)')]},
       {title:'Horizontal equilibrium',text:raw`Both required members carry tension. Take moments about $B$ for the upper chord, then check the horizontal components. Under equal loads the reaction at $A$ equals the load at $E$. The force in $BF$ then vanishes.`,
         balances:[balance('M_B','-16(4)+18(2)-3F_{EF}',compression('F_{EF}=-28/3')),check('F_x','-28/3+4/3+8')]},
     ],
   },
   {
-    id:'independent-range',title:'Load range · Extension',folder:'week03',figure:'warren-range',alt:'The downward loads are P at E and 12 kN at G.',
+    id:'independent-range',title:'Load range · Optional',folder:'week03',figure:'warren-range',alt:'The downward loads are P at E and 12 kN at G.',
     prompt:raw`For which downward loads $P\ge0$ does $BF$ remain in tension or carry zero force while the tension in $BC$ does not exceed $12\,\mathrm{kN}$? Express $P$ in kilonewtons.`,
     hint:'Use the same cut for both limits. Which force changes sign when the loads become equal?',
     check:'At the lower limit the diagonal carries no force. At the upper limit the lower chord reaches its tensile limit.',

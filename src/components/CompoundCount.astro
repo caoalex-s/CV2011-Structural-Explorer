@@ -1,0 +1,32 @@
+---
+import Math from './Math.astro';
+import {courseColors,openJoint,supportSymbol,symbolLabel} from '../../web/symbols';
+const joints = [
+  {id:'A',x:34,y:122},{id:'B',x:128,y:122},{id:'C',x:222,y:122},
+  {id:'D',x:316,y:122},{id:'J',x:175,y:29}
+];
+---
+<h3 id="compound-count">One truss, two counts</h3>
+<p>Two rigid triangles share the pin at <Math tex="J" />. What prevents them from rotating relative to each other? Count the unknowns first at the joints and then for the two triangles.</p>
+<figure class="count">
+  <svg viewBox="0 0 350 160" role="img" aria-label="Triangles ABJ and CDJ meet at J. Link BC joins their bases below J. A is pinned and D rests on a roller.">
+    <path d="M34 122L175 29L128 122Z M222 122L175 29L316 122Z" stroke={courseColors.member} stroke-width="3" fill="none"/>
+    <path d="M128 122H222" stroke={courseColors.reaction} stroke-width="3"/>
+    <g set:html={supportSymbol('pin',34,122)+supportSymbol('roller',316,122)}/>
+    {joints.map(({x,y,id})=><g>
+      <g set:html={openJoint(x,y,4)}/>
+      <text x={x} y={id==='J'?18:id==='A'||id==='D'?108:145} set:html={symbolLabel(id)}/>
+    </g>)}
+  </svg>
+  <figcaption>Common pin <Math tex="J" /> and link <Math tex="BC" /></figcaption>
+</figure>
+<p>The line of the link misses <Math tex="J" />. Relative rotation would change the distance between <Math tex="B" /> and <Math tex="C" />. The link prevents that motion. The pin at <Math tex="A" /> and the roller at <Math tex="D" /> restrain the complete truss.</p>
+<p><strong>Five joints.</strong> Count the seven member forces and the three external reaction components. Each joint gives two equations.</p>
+<Math display tex="D=m+r-2j=7+3-2(5)=0" />
+<p><strong>Two rigid parts.</strong> Separate the triangles at <Math tex="J" /> and cut the link. Add the two pin components and one link force to the three support reactions. Each triangle gives three equations.</p>
+<Math display tex="D=r-3n=(3+2+1)-3(2)=0" />
+<p>Both counts give a statically determinate truss. Adding the two pin components to the joint count would count forces already represented by the members.</p>
+<style>
+  .count{max-width:26rem;margin:1rem auto;text-align:center}
+  svg{width:100%;display:block;fill:var(--ink);font:17px var(--font-ui);text-anchor:middle}
+</style>

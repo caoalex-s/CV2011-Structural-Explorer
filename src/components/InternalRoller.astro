@@ -1,0 +1,39 @@
+---
+import Math from './Math.astro';
+import {courseColors, forceSymbol, supportSymbol, symbolLabel} from '../../web/symbols';
+const {member,force}=courseColors;
+---
+<h3 id="internal-roller">Contact between beams</h3>
+<p>A roller at <Math tex="C" /> rests on the lower beam. Which force can the lower beam exert on the upper beam if the roller is free to move along the surface?</p>
+<div class="contact">
+  {[false,true].map(separated=><figure>
+    <svg viewBox={separated?"0 0 320 160":"0 -36 320 160"} role="img" aria-label={separated?
+      'The contact force acts upwards on the upper beam and downwards on the lower beam at C. The supports remain in place.':
+      'A beam pinned at A rests on a roller at C. The lower beam is fixed at B.'}>
+      <path d="M38 32H166" stroke={member} stroke-width="3.5"/>
+      <g set:html={supportSymbol('pin',38,32)+supportSymbol('fixed',282,separated?128:50,180)}/>
+      <g set:html={forceSymbol(102,32,0,-1,force,'',24,3)} />
+      <text x="85" y="22" set:html={symbolLabel('P')}/>
+      <text x="21" y="26" set:html={symbolLabel('A')}/>
+      <text x="264" y={separated?118:40} set:html={symbolLabel('B')}/>
+      <text x="182" y="28" set:html={symbolLabel('C')}/>
+      {separated?<g>
+        <path d="M148 128H282" stroke={member} stroke-width="3.5"/>
+        <g set:html={forceSymbol(166,32,0,1,force,'',37,3)+forceSymbol(166,128,0,-1,force,'',37,3)}/>
+        <text x="188" y="61" set:html={symbolLabel('C_y')}/>
+        <text x="188" y="109" set:html={symbolLabel('C_y')}/>
+      </g>:<g>
+        <circle cx="166" cy="41" r="7" fill="white" stroke={member} stroke-width="1.7"/>
+        <path d="M148 50H282" stroke={member} stroke-width="3.5"/>
+      </g>}
+    </svg>
+    <figcaption>{separated?'Contact forces':'Roller at the contact'}</figcaption>
+  </figure>)}
+</div>
+<p>For smooth horizontal contact, the roller transmits one vertical force while the beams touch. The force <Math tex="C_y" /> acts upwards on the upper beam and downwards on the lower one. The pair contributes one unknown. A pin at the same point would also restrain horizontal sliding and add a second unknown.</p>
+<style>
+  .contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+  .contact figure{margin:0;text-align:center}
+  svg{width:100%;max-width:22rem;display:block;margin:auto;fill:var(--ink);font:17px var(--font-ui);text-anchor:middle}
+  svg :global(.hit){display:none}
+</style>

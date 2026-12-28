@@ -38,6 +38,7 @@ for (const route of routes) {
         assert.ok(html.includes('href="' + base + 'practice/" aria-current="page">Practice</a>'), route);
     }
     if (route === 'learn/') {
+        assert.ok(html.includes('href="' + base + 'CV2011-weeks-01-04.pdf"'), 'Missing offline study reference');
         // All thirteen weeks stay in the outline. Only the four pilot
         // weeks should offer a chapter link or any activity shortcuts.
         for (const [index, weekRoute] of weekRoutes.entries()) {
@@ -86,10 +87,11 @@ for (const route of routes) {
         assert.equal([...html.matchAll(/<g data-motion\b/g)].length, 4);
         assert.ok(!html.includes('id="truss-introduction"'));
         assert.ok(!html.includes('exercise=ideal-planar-truss'));
+        for (const id of ['internal-roller','closed-frames']) assert.ok(html.includes('id="' + id + '"'), id);
         const views = [...html.matchAll(/<img\b[^>]*\/week01\/([^"]+)\.svg"[^>]*>/g)];
         const freeBodies = [['1'], ['2'], ['3-global','3'], ['4-ac','4-cb'], ['5'], ['6-ab','6-bc'], ['7-cd','7-bc','7-ab'], ['8']];
         assert.deepEqual(views.map(match => match[1]), [
-            'bearing-pin', 'reaction-pin', 'bearing-roller', 'reaction-roller', 'bearing-fixed', 'reaction-fixed', 'girder', 'girder-model', 'girder-forces',
+            'floor-3d-20', 'bearing-pin', 'reaction-pin', 'bearing-roller', 'reaction-roller', 'bearing-fixed', 'reaction-fixed', 'girder', 'girder-model', 'girder-forces',
             ...[20,25,30].flatMap(s => ['3d','lifted','section','plan','beam'].map(view => 'floor-' + view + '-' + s)),
             'elbow-rigid', 'elbow-hinged',
             'bracket', 'elbow-parts', 'rigid', 'hinge', 'motion-x', 'motion-y', 'motion-turn',
@@ -143,7 +145,7 @@ for (const route of routes) {
         for (const view of ['roof-3d','roof-frame','roof'])
             assert.ok(html.includes('/week02/' + view + '.svg'), 'Missing roof view ' + view);
         assert.ok(html.includes('Check the new count'));
-        for (const id of ['axial-forces','classification','determinacy','zero-force','panel-wall','panel-cross']) {
+        for (const id of ['axial-forces','classification','determinacy','compound-count','zero-force','panel-wall','panel-cross']) {
             assert.ok(html.includes('id="' + id + '"'), 'Missing truss section ' + id);
         }
         assert.ok(html.includes('lesson=zero-force-truss') && html.includes('lesson=week02-cantilever'));

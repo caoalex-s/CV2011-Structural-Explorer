@@ -6,7 +6,7 @@ import { slabCases } from '../../web/slab-load';
 const base = import.meta.env.BASE_URL;
 const raw = String.raw;
 ---
-<p>A slab is the flat part of a floor that carries loads to its supports. Here the slab spans in one direction between parallel beams. Lift the slab to see the beam beneath the shaded strip.</p>
+<p>The slab spans in one direction between parallel beams. Lift the slab to see the beam beneath the shaded strip.</p>
 <StudyChoice name="slab-spacing" label="Beam spacing" options={slabCases.map(c => raw`$${c.spacing}\,\mathrm m$`)}>
   {slabCases.map(({spacing, width, area, line, total}, index) => <div data-view hidden={index!==0}>
     <figure class="cut-figure floor-view">
@@ -22,7 +22,7 @@ const raw = String.raw;
     <Math display tex={raw`b=${width}+${width}=${spacing}\,\mathrm m`}/>
     <Math display tex={raw`A_{\mathrm t}=bL=${spacing}(6)=${area}\,\mathrm{m^2}`}/>
     <TrussView folder="course" name="tributary-load" caption="Line load $w$ on $AB$" alt="An unknown uniform load w acts over the full six-metre span." />
-    <p>The surface load <Math tex={raw`p=4\,\mathrm{kN/m^2}`} /> acts over the entire slab. The beam weighs <Math tex={raw`1\,\mathrm{kN/m}`} />. What is the line load on beam <Math tex="AB" />?</p>
+    <p>The surface load <Math tex={raw`p=4\,\mathrm{kN/m^2}`} /> includes the slab’s own weight. The beam weighs <Math tex={raw`1\,\mathrm{kN/m}`} />. What is the line load on beam <Math tex="AB" />?</p>
     <details class="derivation"><summary>Line load</summary>
       <p>Each metre of beam carries the load on <Math tex={raw`${spacing}\,\mathrm{m^2}`} /> of slab. Add the beam’s own weight once.</p>
       <Math display tex={raw`w=pb+1=4(${spacing})+1=${line}\,\mathrm{kN/m}`}/>
@@ -30,6 +30,12 @@ const raw = String.raw;
       <Math display tex={raw`W=wL=${line}(6)=${total}\,\mathrm{kN}`}/>
       <p>Check the total load <Math tex="W" /> using the tributary area. The line load is uniform, so its resultant acts at midspan.</p>
       <Math display tex={raw`W=4(${area})+1(6)=${total}\,\mathrm{kN}`}/>
+      <p>The load is symmetric. Neglect the weight of the columns. How much of <Math tex="W" /> reaches each foundation?</p>
+      <Math display tex={raw`\sum M_A=0:\quad 6B_y-${total}(3)=0`}/>
+      <Math display tex={raw`B_y=${total/2}\,\mathrm{kN}`}/>
+      <Math display tex={raw`\sum F_y=0:\quad A_y+${total/2}-${total}=0`}/>
+      <Math display tex={raw`A_y=${total/2}\,\mathrm{kN}`}/>
+      <p>Each column pushes upwards on the beam. The beam pushes downwards on each column with <Math tex={raw`${total/2}\,\mathrm{kN}`}/>.</p>
     </details>
     <a class="button" href={base+`?lesson=tributary-load&spacing=${spacing}#sandbox`}>Check the reactions in Sandbox</a>
   </div>)}

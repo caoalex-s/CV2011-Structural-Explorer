@@ -1,4 +1,5 @@
 ---
+import CompoundCount from './CompoundCount.astro';
 import PracticeLink from './PracticeLink.astro';
 import PracticeNav from './PracticeNav.astro';
 import { tension, compression, tensionSymbol, compressionSymbol } from '../../web/truss-notation';
@@ -210,6 +211,7 @@ const arrangements = [
       </tbody>
     </table>
     <p><CourseProse text="A deficit of unknowns, $D<0$, indicates instability. For a stable truss, $D=0$ indicates static determinacy and $D>0$ gives the degree of static indeterminacy. Always check the geometry when the count is sufficient." /></p>
+    <CompoundCount />
     <h3>Additional vertical member</h3>
     <ExampleDrawing example={triangle} />
     <p><CourseProse text="Insert joint $D$ at the midpoint of $AB$ and connect it to $C$. Sketch the revised truss." /></p>

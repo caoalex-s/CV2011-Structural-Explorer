@@ -105,14 +105,14 @@ const problems = [
   },
   {
     id:'independent-panel',title:'Horizontal load',figure:'panel-side',alt:'A horizontal load of 4 kN acts towards the right at C on a four by three metre panel.',
-    prompt:'Identify all zero-force members. Determine the reactions and the remaining axial forces. Check both components at $A$.',
+    prompt:'Identify the zero-force members. Choose your first joint and list its unknowns. After solving it, mark the next joint you can solve. Determine the reactions and the remaining member forces. Check both components at $A$.',
     hint:'Start at $D$. At $B$ the roller supplies only a vertical reaction.',
     check:'One reaction acts downwards. The two vertical reactions form a couple.',
     steps:[
       {title:'Support reactions',text:'The horizontal load has a clockwise moment about $A$.',
         freeBody:body('panel-body','Two components at A and a vertical reaction at B.','Whole truss'),
         balances:[balance('M_A','4B_y-4(3)','B_y=3'),balance('F_y','A_y+3','A_y=-3'),balance('F_x','A_x+4','A_x=-4')]},
-      {title:'Joints D and B',text:'At the unloaded corner both forces vanish. Horizontal equilibrium at $B$ gives a third zero force.',
+      {title:'Joints D and B',text:'At $D$ only $DC$ and $DA$ are unknown. Both vanish. Now choose $B$. The vertical reaction is known, leaving $BA$ and $BC$. Horizontal equilibrium gives a third zero force.',
         freeBody:body('corner','One vertical and one horizontal member meet at D.','Joint $D$'),
         balances:[balance('F_x','F_{DC}','F_{DC}=0'),balance('F_y','-F_{DA}','F_{DA}=0'),balance('F_x','-F_{BA}','F_{BA}=0'),balance('F_y','3+F_{BC}',compression('F_{BC}=-3'))]},
       {title:'Joint C',text:'The diagonal pulls downwards and to the left. The vertical member pushes upwards.',
@@ -134,7 +134,7 @@ const problems = [
     ],
   },
   {
-    id:'independent-capacity',title:'Allowable load · Extension',figure:'capacity',alt:'A downward load P acts at the midpoint pin of a divided bottom chord. The apex is unloaded.',
+    id:'independent-capacity',title:'Allowable load · Optional',figure:'capacity',alt:'A downward load P acts at the midpoint pin of a divided bottom chord. The apex is unloaded.',
     prompt:raw`Each member can carry $10\,\mathrm{kN}$ in tension or $5\,\mathrm{kN}$ in compression. Find the largest downward load $P$ allowed by these limits. Which members govern?`,
     hint:'Express each member force as a multiple of the applied load. Compare tensile forces with the tensile limit and compressive magnitudes with the compression limit.',
     check:'At the allowable load both diagonals reach their limit together. The vertical member still has reserve capacity.',

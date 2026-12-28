@@ -40,7 +40,7 @@ const tasks = [
     title: 'Part-span loading',
     drawing: 'transfer-mixed-cut' as const,
     check: String.raw`The reactions sum to $24\,\mathrm{kN}$. At $C$ the two loads contribute $16$ and $8\,\mathrm{kN\,m}$ to the bending moment.`,
-    question: 'Determine $V(x)$ and $M(x)$ for the combined loading. Locate the maximum bending moment and explain what changes at $C$ and $D$. Check your diagrams by superposition.',
+    question: 'Sketch both diagrams. Mark where you expect the greatest bending moment and explain your choice. Derive $V(x)$ and $M(x)$ to test your prediction. What changes at $C$ and $D$? Check by superposition.',
     hint: 'At which section does the retained line load stop growing? Is there a point load at that section?',
     whole: [balance('M_A','8B_y-16(2)-8(6)','B_y=10'), balance('F_y','A_y+10-16-8','A_y=14'), check('M_B','16(6)+8(2)-14(8)')],
     segment: 'Use left segments on $AC$ and $CD$, then the right segment on $DB$. Measure $x$ from $A$ throughout.',
@@ -147,6 +147,7 @@ const deflection = (distance: number) => 268 - .34 * pointBeamShape(distance).di
             <figcaption><Formula tex={String.raw`V\ (\mathrm{kN}),\ M\ (\mathrm{kN\,m}),\ x\ (\mathrm{m})`} />.<br />{index === 0 ? 'Maximum moment and maximum downward displacement. Deflection is exaggerated.' : index === 1 ? 'Shear force and bending moment.' : 'Uniform load (dashes), point load (dots) and combined loading (solid).'}</figcaption>
           </figure>
           <p><CourseProse text={task.reason} /></p>
+          {index === 2 && <p>Keep the span and the load positions. Reduce the line load to <Formula tex={String.raw`2\,\mathrm{kN/m}`}/> and increase the point load to <Formula tex={String.raw`12\,\mathrm{kN}`}/>. Will the peak move? Mark your prediction before trying <a href={import.meta.env.BASE_URL+'practice/m3/#week-4'}>Practice 4.1</a>.</p>}
           {index === 0 && <p>The shear changes sign at <Formula tex="C" />, where the bending moment reaches <Formula tex={String.raw`30\,\mathrm{kN\,m}`} />. The beam still slopes downwards at <Formula tex="C" />. The lowest point lies farther to the right, where the tangent is horizontal and <Formula tex={String.raw`\theta=0`} />.</p>}
         </details>
       </div>

@@ -1,0 +1,75 @@
+---
+import Math from './Math.astro';
+import { courseColors, forceSymbol, symbolLabel } from '../../web/symbols';
+const { member, force, muted, reaction } = courseColors;
+const base = import.meta.env.BASE_URL;
+---
+<p class="lead">How does the weight of a classroom floor reach the ground?</p>
+<p>The <strong>slab</strong> is the flat part of the floor. Here it spans across parallel beams. Assume its weight is uniformly distributed over its area. The shaded strip shows the area carried by the middle beam <Math tex="AB" />.</p>
+<div class="load-path">
+  <figure>
+    <img src={base+'week01/floor-3d-20.svg'} alt="The shaded strip runs the length of the middle beam AB, halfway to each adjacent beam."/>
+    <figcaption>Slab and beams</figcaption>
+  </figure>
+  <figure>
+    <svg viewBox="0 0 320 176" role="img" aria-label="Elevation of AB. The slab loads the beam, the beam rests on two columns and each column bears on a foundation. The ground pushes up on the foundations.">
+      <g fill="#e5ebed" stroke={member} stroke-width="1.4">
+        <path d="M44 63v70h16V63z M260 63v70h16V63z"/>
+        <path d="M23 133h58v14H23z M239 133h58v14h-58z"/>
+        <path d="M44 54h232v9H44z" fill={member}/>
+      </g>
+      <path d="M52 21H268" stroke={force} stroke-width="1.7"/>
+      {Array.from({length:9},(_,i)=><g set:html={forceSymbol(52+27*i,54,0,-1,force,'',30,3)} />)}
+      {[52,268].map(x=><g>
+        {[-21,0,21].map(dx=><g set:html={forceSymbol(x+dx,147,0,1,force,'',23,2)} />)}
+      </g>)}
+      <path d="M60 95H121M81 140H108" fill="none" stroke={muted} />
+      <g text-anchor="middle" fill={member}>
+        <text x="160" y="15">Load from slab</text>
+        <text x="29" y="64" set:html={symbolLabel('A')}/><text x="291" y="64" set:html={symbolLabel('B')}/>
+        <text x="160" y="100">Column</text><text x="160" y="145">Foundation</text>
+      </g>
+    </svg>
+    <figcaption>Beam <Math tex="AB" /> in elevation</figcaption>
+  </figure>
+</div>
+<p>A beam spans between supports. Here each support is a vertical column. The beam pushes down on the columns. Each column transfers its load through a foundation to the ground. The ground pushes upwards. This sequence of transfers is the <strong>load path</strong>.</p>
+<p>The slab’s own weight is a <strong>permanent load</strong>. The load from people is a <strong>variable load</strong>. Both can act on the same strip.</p>
+<p>A <strong>surface load</strong> is a force per unit area. A <strong>line load</strong> is a force per unit length. Which dimension of the <a href="#example-1">shaded strip</a> would you multiply the uniform surface load by to find the line load on the beam?</p>
+<h3>Beam model</h3>
+<p>To find the forces on the columns, isolate the beam. Draw its axis as a line. At each end, replace the support by the force it exerts on the beam.</p>
+<figure class="beam-columns">
+  <svg viewBox="0 0 340 247" role="img" aria-label="A uniformly loaded beam rests on two columns. Each column pushes up on the beam. The beam pushes down on each column with an equal force. The foundations push up at the bases.">
+    <path d="M62 23H278" stroke={force} stroke-width="1.7"/>
+    {Array.from({length:9},(_,i)=><g set:html={forceSymbol(62+27*i,55,0,-1,force,'',29,3)} />)}
+    <path d="M62 55H278" stroke={member} stroke-width="4"/>
+    <g fill={member} text-anchor="middle">
+      <text x="170" y="16" set:html={symbolLabel('w')}/>
+      <text x="170" y="81">Beam</text>
+      <text x="170" y="172">Columns</text>
+      {[62,278].map((x,i)=>{
+        const joint=i===0?'A':'B';
+        const outside=x+(i===0?-24:24);
+        return <g>
+          <text x={outside} y="58" set:html={symbolLabel(joint)}/>
+          <path d={`M${x} 146v53`} stroke={member} stroke-width="5"/>
+          <g set:html={forceSymbol(x,55,0,1,reaction,'',35,4)}/>
+          <g set:html={forceSymbol(x,146,0,-1,reaction,'',35,4)}/>
+          <g set:html={forceSymbol(x,199,0,1,reaction,'',35,4)}/>
+          {[83,128,226].map(y=><text x={outside} y={y} set:html={symbolLabel(joint+'_y')}/>)}
+        </g>
+      })}
+    </g>
+  </svg>
+  <figcaption>Forces on the beam and the two columns</figcaption>
+</figure>
+<p>Follow <Math tex="A_y" /> at the left connection. The column pushes up on the beam. The beam pushes down on the column. These forces act on different bodies. Which force belongs on the free-body diagram of the beam?</p>
+<p>Here the line load <Math tex="w" /> includes the beam’s own weight. We neglect the weight of each column, so the upward force at its base equals the downward force at its top.</p>
+<style>
+  .beam-columns {margin:1rem auto;max-width:25rem;text-align:center}
+  .beam-columns svg {display:block;width:100%;font:16px var(--font-ui)}
+  .beam-columns :global(.hit) {display:none}
+  .load-path {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem;margin:1.2rem 0}
+  .load-path figure {margin:0;text-align:center}
+  .load-path :is(img,svg) {display:block;width:100%;max-width:23rem;margin:auto;font:16px var(--font-ui)}
+</style>

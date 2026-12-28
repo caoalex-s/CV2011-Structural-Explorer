@@ -474,3 +474,8 @@ body:has(.figure-viewer[open]) { overflow:hidden; }
 .figure-viewer .figure-stage .lesson-plot > svg { max-width:57rem; max-height:62dvh; }
 .figure-viewer .week-four-curves img { max-width:100%; }
 @media print { .chapter-week .enlarge { display:none; } }
+
+.textbook .study-copy {
+  display:block; width:fit-content; margin-top:.65rem;
+  font:600 1rem/1.4 var(--font-ui); color:var(--accent); text-underline-offset:.2em;
+}

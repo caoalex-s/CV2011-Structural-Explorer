@@ -1,5 +1,8 @@
 ---
 import PracticeLink from './PracticeLink.astro';
+import FloorPath from './FloorPath.astro';
+import InternalRoller from './InternalRoller.astro';
+import RigidLoops from './RigidLoops.astro';
 import SlabLoading from './SlabLoading.astro';
 import PracticeNav from './PracticeNav.astro';
 import ForcePair from './ForcePair.astro';
@@ -46,7 +49,7 @@ const motions = [
   'beam-equilibrium': 'Applications',
   'extensions': 'Practice',
 }} chapters={[
-  ['idealisation', 'Support conditions'],
+  ['idealisation', 'Load paths and supports'],
   ['free-bodies', 'Rigid parts and hinges'],
   ['equilibrium', 'Equilibrium and static determinacy'],
   ['stability', 'Stability of beams and frames'],
@@ -57,8 +60,9 @@ const motions = [
   <Fragment slot="intro">Which movements do the supports prevent? When can equilibrium determine all the reactions? <a href="#transfer">Independent problems</a></Fragment>
   <section class="lesson-section" id="idealisation">
     <p class="eyebrow">Section 1.1</p>
-    <h2>Support conditions</h2>
-    <p class="lead">How can a support carry a vertical load and still allow the beam to expand?</p>
+    <h2>Load paths and supports</h2>
+    <FloorPath />
+    <h3>Support conditions</h3>
     <p>Imagine moving the beam at its support. Which translations and rotations can occur? Replace each restrained translation by a reaction force in that direction and each restrained rotation by a reaction moment. The resulting sketch of the isolated beam is its <strong>free-body diagram</strong>.</p>
     <div class="bearings">
       <div class="bearing-key" aria-hidden="true"><span>Connection</span><span>Model</span><span>Free body</span></div>
@@ -146,6 +150,7 @@ const motions = [
       <p>Let the force on the arm be <Math tex="(H_x,H_y)" />. The force on the column is <Math tex="(-H_x,-H_y)" />. The fixed base still supplies three reactions.</p>
       <Math tex={String.raw`n=2,\qquad r=3+2=5.`} display />
     </details>
+    <InternalRoller />
     <h3>Portal frames</h3>
     <WeekOneStudy label="Portal" cases={['week01-frame','week01-hinged-frame']}>
       <figure slot="week01-frame" class="cut-figure">
@@ -176,7 +181,7 @@ const motions = [
     <BeamPrediction topic="week01-moments" />
     <p>Each of the <Math tex="n" /> rigid parts supplies three equilibrium equations, giving <Math tex="3n" /> equations in total. Taking moments about a second point can check the reactions obtained from these equations. It cannot supply a fourth independent equation for the same part.</p>
     <h3>Static determinacy</h3>
-    <p>For a planar structure, subtracting the number of available equations from the number of unknowns gives the count <Math tex="D" />.</p>
+    <p>For a planar structure, count all the unknowns, including the internal actions needed to <a href="#closed-frames">open any rigid loops</a>. Subtract the number of available equations to obtain <Math tex="D" />.</p>
     <Math tex="D=r-3n." display />
     <ul class="section-procedure">
       <li><Math tex={'D<0'} />. There are too few restraints. At least one free motion remains.</li>
@@ -249,6 +254,7 @@ const motions = [
       </div>
     </WeekOneStudy>
     <p class="small">The diagrams show possible small motions of the idealised structure. They describe geometric stability under the specified restraints. Buckling under increasing load is a separate question.</p>
+    <RigidLoops />
     <WeekOneReading topic="stability" />
     <PracticeLink id="s1" />
   </section>

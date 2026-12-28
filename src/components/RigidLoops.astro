@@ -1,0 +1,58 @@
+---
+import Math from './Math.astro';
+import { courseColors, forceSymbol, sectionMomentSymbol, supportSymbol, symbolLabel } from '../../web/symbols';
+const {member, force} = courseColors;
+const frames = [
+  {name:'Open portal', cuts:[], count:'D=3-3=0'},
+  {name:'One loop', cuts:[110], count:'D=3+3-3=3'},
+  {name:'Two loops', cuts:[72,148], count:'D=3+6-3=6'},
+];
+---
+<h3 id="closed-frames">Closed rigid frames</h3>
+<p>Each frame has rigid corners, a pin and a roller. All three are stable. Can we determine every internal force from the three support reactions alone?</p>
+<div class="frames">
+  {frames.map(({name,cuts,count})=><figure>
+    <svg viewBox="0 0 220 144" role="img" aria-label={name+'. The dashed marks indicate '+cuts.length+' cuts through the upper beam.'}>
+      <g fill="none" stroke={member} stroke-width="3.5">
+        <path d="M34 110V25H186V110"/>
+        {cuts.length>0 && <path d="M34 84H186"/>}
+        {cuts.length===2 && <path d="M110 25V84"/>}
+      </g>
+      <g set:html={supportSymbol('pin',34,110)+supportSymbol('roller',186,110)}/>
+      {cuts.map(x=><path d={`M${x+6} 8l-12 34`} stroke="#984b33" stroke-width="2.3" stroke-dasharray="6 3"/>)}
+    </svg>
+    <figcaption>{name}<Math display tex={count}/></figcaption>
+  </figure>)}
+</div>
+<p>For these supports the three equilibrium equations determine the three reactions. To count the internal unknowns as well, imagine cutting one member of each independent loop at the dashed mark. The frame remains connected after these cuts, so <Math tex="n=1" />.</p>
+<figure class="faces">
+  <svg viewBox="0 0 336 116" role="img" aria-label="At one cut the forces are equal and opposite. The left part carries tension to the right, downward shear and an anticlockwise moment. The right part carries the opposite actions.">
+    <path d="M12 58H107 M229 58H324" stroke={member} stroke-width="4"/>
+    {[107,229].map((x,i)=>{
+      const direction=i===0?1:-1;
+      return <g>
+        <g set:html={forceSymbol(x,58,direction,0,force,'',40,3,true)+forceSymbol(x,58,0,-direction,force,'',42,3,true)+sectionMomentSymbol(x,58,direction,direction)}/>
+        <text x={x+direction*31} y="79" set:html={symbolLabel('N')}/>
+        <text x={x-direction*16} y={i===0?108:21} set:html={symbolLabel('V')}/>
+        <text x={x+direction*37} y="16" set:html={symbolLabel('M')}/>
+      </g>
+    })}
+  </svg>
+  <figcaption>Opposite actions at one cut</figcaption>
+</figure>
+<p>At the cut, the normal force <Math tex="N" /> acts along the member and the shear force <Math tex="V" /> acts perpendicular to it. The bending moment <Math tex="M" /> resists relative rotation. Count each pair once. With two loops we have three external reactions and six internal unknowns.</p>
+<Math display tex="D=3+2(3)-3(1)=6" />
+<p>A real hinge would release the bending moment. The imaginary cut leaves the original connection rigid.</p>
+<style>
+  .frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .frames figure,.faces{margin:.7rem auto;text-align:center;break-inside:avoid}
+  .frames svg,.faces svg{width:100%;display:block}
+  .faces{max-width:24rem}
+  .faces text{font:17px var(--font-ui);text-anchor:middle;fill:var(--ink)}
+  .faces :global(.hit){display:none}
+  .frames :global(.equation){display:block;margin:.3rem 0;font-size:.93rem}
+  @container chapter (max-width:40rem) {
+    .frames{grid-template-columns:1fr}
+    .frames figure{display:grid;grid-template-columns:43% 57%;align-items:center;margin:.15rem auto;width:100%;max-width:26rem}
+  }
+</style>
