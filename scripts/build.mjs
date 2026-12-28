@@ -82,7 +82,7 @@ async function workspaceFiles(directory, prefix = '') {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const relative = prefix + entry.name;
-    if (!prefix && ['portal-checker', 'checker-preview'].includes(entry.name)) continue;
+    if (!prefix && ['portal-checker', 'checker-preview', 'lectures'].includes(entry.name)) continue;
     if (entry.isDirectory()) files.push(...await workspaceFiles(`${directory}/${entry.name}`, `${relative}/`));
     else files.push(relative);
   }
@@ -97,6 +97,8 @@ for (const relative of portalFiles) {
 await copyFile('qa/wasm-feasibility/isolation-sw.js', 'dist/portal-checker/isolation-sw.js');
 await copyFile('qa/wasm-feasibility/coi-LICENSE', 'dist/portal-checker/isolation-LICENSE');
 const portalIndex = await readFile('dist/portal-checker/index.html', 'utf8');
-await writeFile('dist/portal-checker/index.html', portalIndex.replace('href="portal-checker/"', 'href="../"').replace('>Checked portal</a>', '>Main workspace</a>'));
+await writeFile('dist/portal-checker/index.html', portalIndex
+  .replace('href="lectures/"', 'href="../lectures/"')
+  .replace('href="portal-checker/"', 'href="../"').replace('>Checked portal</a>', '>Main workspace</a>'));
 await import('./check_lessons.mjs');
 console.log('Built static application in dist/');

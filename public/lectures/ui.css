@@ -1,0 +1,275 @@
+*{box-sizing:border-box}
+[hidden],.hit{display:none!important}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column}
+main{margin-inline:var(--site-inset);flex:1}
+a{color:inherit;text-decoration:none}
+h1{font:400 clamp(1.85rem,3.1vw,2.8rem)/1.16 var(--font-heading);letter-spacing:-.025em;margin:.4rem 0 1.1rem;text-wrap:balance}
+button,input{font:600 1.05rem/1.3 var(--font-ui);background:none;border:0;color:var(--muted);padding:.65rem .8rem;min-height:44px}
+button{cursor:pointer}
+button:hover:not(:disabled){color:var(--accent-hover);background:var(--paper-deep)}
+button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+button:disabled{cursor:default;opacity:.35}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#gate{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:10%;min-height:65vh}
+#gate h1{font-size:clamp(2rem,4vw,3.45rem);margin:.55rem 0 2rem}
+#gate svg{width:100%}
+.login{display:flex;gap:.6rem;margin-top:.4rem}
+label{font-weight:600}
+input{background:white;color:var(--ink);border:1px solid #8d9790;border-radius:5px;min-width:0;flex:1;padding:.6rem}
+button.primary{background:var(--accent);color:white;border-radius:5px;padding-inline:1.25rem}
+button.primary:hover:not(:disabled){background:var(--accent-hover);color:white}
+#error{color:#953e26;min-height:1.4rem}
+.toolbar,.weeks,.actions,.steps,.paging{display:flex;align-items:center}
+.toolbar{justify-content:space-between;border-bottom:1px solid var(--line);padding-top:.6rem}
+.weeks,.steps{gap:.75rem}
+.actions button,.paging button{color:var(--accent)}
+.topic,.eyebrow{font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;font-size:.88rem}
+.stage{position:relative;padding-block:clamp(.85rem,2.8vh,2.2rem) 1rem}
+.drawings{display:grid;align-items:center;min-height:clamp(260px,48dvh,620px);background:white;padding:clamp(.5rem,1.6vw,1.4rem);border-block:1px solid var(--line)}
+.compare{grid-template-columns:1fr 1fr;gap:2%}
+figure{margin:0;text-align:center;min-width:0}
+figure svg{display:block;width:100%;max-height:clamp(230px,44dvh,560px);margin:auto;font:18px var(--font-ui)}
+figcaption{font-size:clamp(1rem,1.45vw,1.28rem);color:var(--muted);line-height:1.25;margin:.5rem auto .15rem}
+var{font-family:var(--font-math);font-weight:normal}
+.steps{margin:.8rem 7.5rem 0 0;flex-wrap:wrap}
+.paging{position:absolute;bottom:1rem;right:0;gap:.15rem}
+.paging button{font:400 1.55rem/1 var(--font-heading);min-width:48px;padding:.4rem .5rem}
+.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+body.project :is(.site-header,.site-footer,.weeks,.topic){display:none}
+.project main{margin:0 3vw}
+.project .toolbar{border:0;position:absolute;top:.5rem;right:3vw;z-index:1;padding:0}
+.project .stage{padding-top:.85rem}
+.project h1{margin:0 14rem 1rem 0;font-size:clamp(1.5rem,2.8vw,3.3rem)}
+.project .drawings{min-height:68dvh}
+.project figure svg{max-height:58dvh}
+.project figcaption{font-size:clamp(1.1rem,1.8vw,2rem)}
+.project .steps button{font-size:1.18rem}
+@media(max-width:800px){
+  .toolbar{flex-wrap:wrap}.steps,.weeks{gap:.2rem}.toolbar button,.steps button{font-size:.97rem;padding:.5rem}
+  .steps{margin-right:6rem}.paging button{min-width:42px}
+  #gate{grid-template-columns:1fr;gap:0;align-content:center}#gate svg{max-width:23rem}
+}
+@media(max-width:650px){
+  .toolbar .actions{margin-left:auto}.toolbar{padding-top:0}.toolbar button,.steps button{padding:.45rem;font-size:.94rem}
+  .compare{grid-template-columns:1fr;gap:1.35rem}
+  .drawings{min-height:0}.stage{padding-top:1rem}.steps{margin-right:0}.paging{position:static;justify-content:space-between;margin-top:.5rem}
+  .project .toolbar{position:static}.project h1{margin-right:0}.project .drawings{min-height:0}
+  .project .steps button{font-size:.94rem}.topic{font-size:.75rem}
+  .site-footer{font-size:.85rem}
+}
+@media(max-width:375px){
+  body.textbook .site-header{flex-wrap:wrap;gap:.2rem;padding-top:.6rem}
+  body.textbook .site-header nav{min-height:2.5rem}
+}
+
+[data-motion] figcaption,[data-motion] label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem 1rem}
+[data-motion] input{width:clamp(8rem,20vw,16rem);padding:0;accent-color:var(--accent);min-height:32px}
+[data-motion] text{paint-order:stroke;stroke:white;stroke-width:4px}
+[data-motion] label{color:var(--accent)}
+@media(min-width:651px) and (max-height:760px){
+  .project .drawings{min-height:61dvh;padding:.6rem}
+  .project figure svg{max-height:51dvh}
+  .project h1{font-size:clamp(1.5rem,2.55vw,2.5rem)}
+  .project .steps{margin-top:.45rem}
+}
+
+/* The original images stay intact. The opening frames the people first.
+   Returning to the picture shows the diagram above them and the full print. */
+.photo-window{aspect-ratio:2352/1800;position:relative;overflow:hidden;max-height:42dvh;max-width:100%;margin:auto}
+.photo-window img{width:100%;height:100%;object-fit:contain;display:block}
+.photo-window.long{aspect-ratio:3775/1947;max-height:42dvh}
+.photo-window.long:has(>img){aspect-ratio:4928/3264}
+.photo-window button{display:block;background:none;padding:0;width:100%;height:100%;cursor:zoom-in}
+.photo-window button:focus-visible{outline-offset:-3px}
+.photo-window button[aria-pressed=true]{cursor:zoom-out}
+/* Register the leaders to the photograph at every projection size. */
+.bridge-detail{display:block;position:relative;width:100%;height:100%}
+.photo-window button[aria-pressed=true] .bridge-detail{transform-origin:44% 47%;transform:scale(2.1)}
+.photo-window button[aria-pressed=true] .landmarks{visibility:hidden}
+figure svg.landmarks{position:absolute;inset:0;height:100%;max-height:none;font:600 36px var(--font-ui);text-anchor:middle}
+.landmarks path{stroke:white;stroke-width:5;fill:none;filter:drop-shadow(0 1px 2px #123)}
+.landmarks text{fill:#16334a;stroke:white;stroke-width:10px;stroke-linejoin:round;paint-order:stroke}
+.photo-window.long:has(button){aspect-ratio:3775/1947}
+.project .photo-window.long:has(button){max-height:55dvh}
+@media(min-width:651px) and (max-height:760px){
+  .project .photo-window.long:has(button){max-height:49dvh}
+}
+.opening .photo-window{aspect-ratio:2.6;max-height:50dvh}
+.opening img{object-fit:cover;object-position:50% 64%}
+.drawings:has(.opening){background:transparent;border:none;padding:0}
+.project .photo-window{max-height:55dvh}
+.project .opening .photo-window{max-height:69dvh}
+.project .stage:has([data-plate]:not([hidden]) .opening){padding-top:3.5rem}
+figcaption small{display:block;font-size:.8em;margin-top:.25rem}
+figcaption a{text-decoration:underline;text-underline-offset:3px}
+[data-position]{font-variant-numeric:tabular-nums;color:var(--muted);margin-right:.6rem;white-space:nowrap}
+.steps{margin-right:10rem}
+@media(min-width:651px) and (max-height:760px){
+  .project .photo-window:not(.opening .photo-window){max-height:48dvh}
+  .project .opening .photo-window{max-height:64dvh}
+}
+@media(min-width:651px) and (max-width:940px){
+  .steps{gap:.1rem}.steps button,.project .steps button{font-size:.95rem;padding-inline:.4rem}
+  .project h1{font-size:1.6rem}
+}
+@media(max-width:650px){
+  .steps{margin-right:0}.steps button,.project .steps button{font-size:.91rem;padding-inline:.32rem}
+  .paging [data-position]{order:1;margin:auto}.paging [data-next]{order:2}
+  .project .stage:has([data-plate]:not([hidden]) .opening){padding-top:1rem}
+  .drawings:has(.opening){min-height:0}.opening .photo-window{aspect-ratio:2}
+  .project .drawings:has(.opening){min-height:0}
+}
+
+/* Keep the discussion on the same girder and reveal one solution at a time. */
+.workshop{min-width:0;text-align:center}
+.topics{display:flex;justify-content:center;flex-wrap:wrap;gap:.1rem 1rem}
+.workshop h2{font:400 clamp(1.2rem,2.1vw,2.2rem)/1.18 var(--font-heading);margin:.6rem 0 .2rem}
+.workshop figure svg{max-height:34dvh}
+.workshop .katex{font-size:1.06em;color:var(--ink)}
+.project .workshop figure svg{max-height:38dvh}
+.project .topics button{font-size:clamp(1rem,1.55vw,1.65rem)}
+[data-name="Chair"] .compare,[data-name="Moments"] .compare{grid-template-columns:1.12fr 1fr}
+@media(min-width:651px) and (max-width:1080px){
+  .steps{gap:.05rem}
+  .steps button,.project .steps button{padding-inline:.45rem;font-size:1rem}
+}
+@media(min-width:651px) and (max-height:770px){
+  .project .workshop figure svg{max-height:32dvh}
+}
+@media(max-width:800px){
+  .topics{gap:0}.topics button{padding:.35rem .5rem}
+  .steps button,.project .steps button{font-size:.9rem;padding-inline:.25rem}
+}
+@media(max-width:650px){
+  [data-name="Chair"] .compare,[data-name="Moments"] .compare{grid-template-columns:1fr}
+  .topics{display:grid;grid-template-columns:1fr 1fr}
+  .workshop figcaption{font-size:1rem}
+}
+
+/* Give the drawing the available projection height. Range controls are
+   keyboard alternatives to dragging the load, the arms and the free end. */
+.experiment{min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.experiment figure svg{width:100%;height:clamp(210px,36dvh,480px);font-size:19px}
+.project .experiment figure svg{height:41dvh}
+.experiment .grip{cursor:grab;touch-action:none;user-select:none}
+.experiment .grip:active{cursor:grabbing}
+.experiment .limit{color:var(--accent)}
+.experiment figcaption{min-height:1.5em;color:var(--ink)}
+.lab-settings,.lab-actions{display:flex;justify-content:center;align-items:center;gap:1.4vw}
+.lab-settings{border-top:1px solid var(--line);margin-top:.85rem;padding:.85rem 1.3vw 0}
+.lab-settings label{display:grid;grid-template-columns:1fr auto;gap:0 .45rem;flex:1;max-width:19rem;font-size:clamp(.9rem,1.3vw,1.27rem)}
+.lab-settings output{color:var(--accent)}
+.lab-settings input{width:100%;grid-column:1/-1;padding:0;accent-color:var(--accent);min-height:32px}
+.lab-actions{gap:.35rem}
+.lab-actions button{color:var(--accent);font-size:clamp(.95rem,1.4vw,1.25rem);padding:.6rem}
+.lab-actions [data-reveal]{border:1px solid var(--accent);border-radius:.35rem}
+.lab-actions [data-reveal][aria-pressed=true]{box-shadow:none;background:var(--paper-deep)}
+@media(min-width:651px) and (max-height:760px){
+ .project .experiment figure svg{height:37dvh}
+ .lab-settings{margin-top:.5rem;padding-top:.5rem}
+}
+@media(max-width:1000px){
+ .lab-settings{padding-inline:0;gap:.75rem}
+ .lab-settings label{display:block}.lab-settings output{display:block}
+ .lab-actions button{padding:.45rem}
+}
+@media(max-width:650px){
+ .experiment figure svg,.project .experiment figure svg{height:auto;max-height:none;font-size:24px}
+ .lab-settings{display:grid;grid-template-columns:1fr 1fr}
+ .lab-actions{grid-column:1/-1}.lab-settings input{min-height:42px}
+ .experiment figcaption,.project .experiment figcaption{font-size:1rem}
+}
+
+/* The construction and test controls occupy a single row at projection size. */
+.trials,.beam-pair{display:flex;align-items:center;justify-content:center;gap:1.5rem}
+.trials button,[data-part],[data-discuss]{font-size:clamp(1rem,1.45vw,1.45rem)}
+[data-part][aria-pressed=true]::before{content:'✓ '}
+.experiment .vertical{cursor:ns-resize}
+.project [data-experiment="Crossing"] svg{height:35dvh}
+.project [data-experiment="Design"] svg{height:38dvh}
+.beam-pair svg{min-width:0;max-height:34dvh;max-width:46%;font:20px var(--font-ui)}
+.beam-pair svg:only-child{max-width:100%}
+.workshop .topics{margin-top:.75rem;border-top:1px solid var(--line)}
+.workshop [data-discuss]{color:var(--accent)}
+.workshop p{font-size:clamp(1.05rem,1.75vw,1.75rem);margin:.5em 0}
+.project .workshop .experiment figure svg{height:32dvh}
+[data-exercise="4"] [data-before] svg{max-height:29dvh}
+@media(min-width:651px) and (max-width:1250px){
+ [data-experiment="Design"] .lab-settings label{display:block}
+ [data-experiment="Design"] output{display:block}
+}
+@media(max-width:850px){
+ .lab-settings:has([data-part]){flex-wrap:wrap;gap:.25rem}
+ .lab-settings [data-part]{padding:.45rem}
+ .workshop .topics{gap:.1rem}.workshop .topics button{font-size:.92rem;padding-inline:.4rem}
+}
+@media(max-width:650px){
+ .trials,.beam-pair{gap:.35rem}
+ .project [data-experiment="Crossing"] svg,.project [data-experiment="Design"] svg,.project .workshop .experiment figure svg{height:auto}
+}
+
+.girder{min-width:0;text-align:center}
+.girder svg,.project .girder svg{max-height:35dvh;font-size:19px}
+.girder-pair{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:1rem}
+.girder-pair figure+figure{border-left:1px solid var(--line)}
+.girder-pair figcaption{color:var(--ink)}
+.girder p{font-size:clamp(1rem,1.7vw,1.85rem);margin:.8em auto;text-wrap:balance}
+.girder-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:.3rem .7rem;border-top:1px solid var(--line);padding-top:.6rem;margin-top:1rem}
+.girder-controls button{font-size:clamp(.98rem,1.45vw,1.4rem)}
+.girder-controls [data-compare]{color:var(--accent);border:1px solid currentColor;border-radius:.35rem}
+@media(max-width:940px){
+  .girder-controls button{padding:.4rem}
+  .girder-controls{gap:.2rem}
+}
+@media(max-width:650px){
+  .girder-pair{grid-template-columns:1fr}
+  .girder-pair figure+figure{border-left:0;border-top:1px solid var(--line)}
+}
+
+.verdict{display:flex;gap:.4em 1.3em;justify-content:center;flex-wrap:wrap;font-size:.91em}
+.project [data-experiment="Balance"] svg,.project [data-experiment="Design"] svg{height:34dvh}
+@media(max-width:650px){
+  .project [data-experiment="Balance"] svg,.project [data-experiment="Design"] svg{height:auto}
+  .verdict{display:grid}
+}
+
+/* Keep the platform at the same height across a prediction and its test. */
+.girder [data-panel]:has([data-question]){display:grid}
+.girder [data-panel] :is([data-question],[data-solution],[data-reason]){grid-area:1/1}
+.girder [data-panel]:not([hidden]) :is([data-solution],[data-reason])[hidden]{display:block!important;visibility:hidden}
+.girder-pair .katex{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+  .girder [data-solution]:not([hidden]) .sliding-plank{animation:slide-plank .52s ease-in both}
+  @keyframes slide-plank{from{transform:translateX(-18px)}to{transform:translateX(0)}}
+}
+
+[data-experiment="Design"] .grip.selected-handle,[data-experiment="Design"] .grip:focus-visible{
+  fill:rgba(151,73,47,.07);stroke:#97492f;stroke-width:1.2;stroke-dasharray:3 4;outline:none
+}
+[data-experiment="Design"] .grip:focus-visible{stroke-width:2.5;stroke-dasharray:none}
+
+/* The comparison keeps the support elevations aligned until the reveal. */
+.investigation{min-width:0;text-align:center}
+.investigation figure svg,.project .investigation figure svg{max-height:38dvh;font-size:20px}
+.investigation [data-handle]{touch-action:none;cursor:grab}
+.investigation [data-handle]:active{cursor:grabbing}
+.investigation p{font-size:clamp(1.05rem,1.7vw,1.8rem);margin:.5em auto}
+.investigation figcaption{color:var(--ink);text-wrap:balance}
+.investigation [data-discuss],.investigation [data-test-motion]{color:var(--accent);border:1px solid currentColor;border-radius:.35rem;box-shadow:none}
+.investigation [data-discuss]{margin-top:1rem}
+.three-views{display:grid;grid-template-columns:repeat(3,1fr);align-items:start}
+.three-views figure+figure{border-left:1px solid var(--line)}
+.three-views figcaption{padding-inline:.5rem;text-wrap:balance}
+.workshop .three-views figure svg,.project .workshop .three-views figure svg{max-height:25dvh}
+.workshop .investigation figure svg,.project .workshop .investigation figure svg{max-height:30dvh}
+.workshop .topics{gap:.1rem .5rem}
+.project .workshop .topics button{font-size:clamp(1rem,1.36vw,1.5rem);padding-inline:.52rem}
+@media(max-width:940px){
+  .workshop .topics button,.project .workshop .topics button{font-size:.95rem;padding:.25rem}
+}
+@media(max-width:650px){
+  .three-views{grid-template-columns:1fr}
+  .three-views figure+figure{border-left:none;border-top:1px solid var(--line)}
+  .investigation .lab-settings{flex-wrap:wrap}
+  .investigation .lab-settings label{flex-basis:100%}
+}

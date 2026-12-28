@@ -177,3 +177,8 @@ svg .shear-fill { color:var(--figure-member); }
         linear-gradient(-45deg,transparent 42%,currentColor 43% 57%,transparent 58%);
     vertical-align:0;
 }
+
+.site-footer a.lecture-link {
+    color:var(--accent); font-weight:600; text-decoration:underline;
+    text-underline-offset:.2em;
+}

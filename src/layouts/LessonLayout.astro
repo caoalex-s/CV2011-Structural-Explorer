@@ -28,7 +28,7 @@ const practicing = Astro.url.pathname.startsWith(base + 'practice/');
       {activity && <button id="settings-button" class="quiet">Session</button>}
     </header>
     <main id="main"><slot /></main>
-    <footer class="learn-footer site-footer"><span>CV2011 · Structural Analysis 1</span><span>Alex Sixie Cao · NTU Singapore</span></footer>
+    <footer class="learn-footer site-footer"><span>CV2011 · Structural Analysis 1</span><a class="lecture-link" href={base + 'lectures/'}>Concept lecture</a><span>Alex Sixie Cao · NTU Singapore</span></footer>
     {activity && <LearningSession />}
   </body>
 </html>
